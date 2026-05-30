@@ -1,65 +1,57 @@
-# Startup Ideas Platform
+# BuildFrom
 
-Starter workspace for a product built around the plan in `startupideas.plan.txt`.
+> Demand first. Build together.
+
+The platform where validated problems meet builders ready to ship. Post problems, let the community vote, and build what people actually want.
 
 ## Stack
 
-- Frontend: React + TypeScript + Vite
-- Backend: Express + GraphQL
-- Data/Auth foundation: Firebase
+- **Frontend**: React 19 + TypeScript + Vite + Apollo Client
+- **Backend**: Express + GraphQL (`graphql-http`)
+- **Auth & Data**: Firebase (Auth + Firestore)
 
 ## Project structure
 
 ```text
 apps/
-  backend/   Express + GraphQL + Firebase starter
-  frontend/  React + TypeScript MVP shell
+  backend/    Express + GraphQL API + Firebase Admin
+  frontend/   React SPA — full routing, pages, components
 ```
 
 ## Getting started
 
-1. Install dependencies:
+```powershell
+npm.cmd install
+```
 
-   ```powershell
-   npm.cmd install
-   ```
+Copy backend env and fill in Firebase credentials:
 
-2. Copy the backend environment file and fill in Firebase values when ready:
+```powershell
+Copy-Item apps/backend/.env.example apps/backend/.env
+```
 
-   ```powershell
-   Copy-Item apps/backend/.env.example apps/backend/.env
-   ```
+Start both apps:
 
-3. Start both apps:
-
-   ```powershell
-   npm.cmd run dev
-   ```
+```powershell
+npm.cmd run dev           # frontend + backend together
+npm.cmd run dev:frontend  # Vite on http://localhost:5173
+npm.cmd run dev:backend   # Express on http://localhost:4000
+```
 
 ## Scripts
 
-- `npm.cmd run dev` starts frontend and backend together
-- `npm.cmd run dev:frontend` starts only the React app
-- `npm.cmd run dev:backend` starts only the API
-- `npm.cmd run build` builds both apps
-- `npm.cmd run typecheck` runs TypeScript checks for both apps
+| Command | Description |
+| --- | --- |
+| `npm.cmd run dev` | Start frontend + backend |
+| `npm.cmd run build` | Build both apps |
+| `npm.cmd run typecheck` | TypeScript checks |
 
-## Frontend
+## Features
 
-The UI is intentionally focused on the MVP from the plan:
-
-- problem feed
-- validation actions
-- simple product roadmap framing
-
-## Backend
-
-The API exposes:
-
-- `health`
-- `firebaseConfigured`
-- `problems`
-- `postProblem`
-
-If Firebase is not configured yet, the server falls back to in-memory sample data so you can build the frontend immediately.
-
+- Problem feed with community upvoting
+- Ideas attached to problems, with best-idea selection
+- Builder profiles and project claiming
+- Build-in-public project updates
+- Waitlists for projects
+- Activity feed and following system
+- Leaderboard of top validated problems
