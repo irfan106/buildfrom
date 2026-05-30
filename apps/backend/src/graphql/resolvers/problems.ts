@@ -1,0 +1,212 @@
+import { Firestore } from "firebase-admin/firestore";
+import { ProblemRecord } from "../types.js";
+import { listIdeas, IdeaGQL } from "./ideas.js";
+import { listProjectsByProblem, ProjectGQL } from "./projects.js";
+
+type ProblemGQL = ProblemRecord & {
+  ideas: () => Promise<IdeaGQL[]>;
+  projects: () => Promise<ProjectGQL[]>;
+};
+
+const seedProblems: ProblemRecord[] = [
+  {
+    id: "problem-1",
+    title: "Indie hackers need a better way to validate startup demand",
+    description:
+      "People collect feedback in scattered tools instead of seeing demand signals in one place.",
+    category: "Validation",
+    tags: ["mvp", "validation", "saas"],
+    validationCount: 18,
+    notRelevantCount: 0,
+    commentCount: 0,
+    ideaCount: 0,
+    bestIdeaId: null,
+    userId: null,
+    createdAt: new Date().toISOString()
+  },
+  {
+    id: "problem-2",
+    title: "Non-technical founders need a path to builders",
+    description:
+      "Ideas often stall because the right collaborators never see the problem early enough.",
+    category: "Community",
+    tags: ["founders", "builders", "community"],
+    validationCount: 12,
+    notRelevantCount: 0,
+    commentCount: 0,
+    ideaCount: 0,
+    bestIdeaId: null,
+    userId: null,
+    createdAt: new Date().toISOString()
+  }
+];
+
+function docToProblem(doc: FirebaseFirestore.DocumentSnapshot): ProblemRecord {
+  const data = doc.data() as Omit<ProblemRecord, "id">;
+  return {
+    id: doc.id,
+    ...data,
+    bestIdeaId: data.bestIdeaId ?? null,
+    ideaCount: data.ideaCount ?? 0
+  };
+}
+
+function toProblemGQL(
+  record: ProblemRecord,
+  viewerId: string | null,
+  db: Firestore | null
+): ProblemGQL {
+  return {
+    ...record,
+    ideas: () => listIdeas(record.id, viewerId, db),
+    projects: () => db ? listProjectsByProblem(record.id, viewerId, db) : Promise.resolve([]),
+  };
+}
+
+export async function listProblems(
+  sort: string,
+  limit: number,
+  offset: number,
+  viewerId: string | null,
+  db: Firestore | null
+): Promise<ProblemGQL[]> {
+  if (!db) {
+    return seedProblems.map((p) => toProblemGQL(p, viewerId, db));
+  }
+
+  const sevenDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+  let query: FirebaseFirestore.Query = db.collection("problems");
+
+  if (sort === "LATEST") {
+    query = query.orderBy("createdAt", "desc");
+  } else if (sort === "MOST_VALIDATED") {
+    query = query.orderBy("validationCount", "desc");
+  } else {
+    query = query
+      .where("createdAt", ">=", sevenDaysAgo.toISOString())
+      .orderBy("createdAt", "desc")
+      .orderBy("validationCount", "desc");
+  }
+
+  const snapshot = await query.limit(limit).offset(offset).get();
+  return snapshot.docs.map((d) => toProblemGQL(docToProblem(d), viewerId, db));
+}
+
+export async function getProblem(
+  id: string,
+  viewerId: string | null,
+  db: Firestore | null
+): Promise<ProblemGQL | null> {
+  if (!db) {
+    const p = seedProblems.find((p) => p.id === id) ?? null;
+    return p ? toProblemGQL(p, viewerId, db) : null;
+  }
+
+  const doc = await db.collection("problems").doc(id).get();
+  if (!doc.exists) return null;
+  return toProblemGQL(docToProblem(doc), viewerId, db);
+}
+
+export async function createProblem(
+  input: { title: string; description: string; category?: string; tags?: string[] },
+  userId: string,
+  db: Firestore | null
+): Promise<ProblemGQL> {
+  const problem: ProblemRecord = {
+    id: crypto.randomUUID(),
+    title: input.title,
+    description: input.description,
+    category: input.category ?? null,
+    tags: input.tags ?? [],
+    validationCount: 0,
+    notRelevantCount: 0,
+    commentCount: 0,
+    ideaCount: 0,
+    bestIdeaId: null,
+    userId,
+    createdAt: new Date().toISOString()
+  };
+
+  if (!db) {
+    seedProblems.unshift(problem);
+    return toProblemGQL(problem, userId, db);
+  }
+
+  await db.collection("problems").doc(problem.id).set(problem);
+  return toProblemGQL(problem, userId, db);
+}
+
+export async function validateProblem(
+  problemId: string,
+  type: "FACE_THIS" | "NOT_RELEVANT",
+  userId: string,
+  db: Firestore
+): Promise<ProblemGQL> {
+  const problemRef = db.collection("problems").doc(problemId);
+  const validationRef = db
+    .collection("problems")
+    .doc(problemId)
+    .collection("validations")
+    .doc(userId);
+
+  const result = await db.runTransaction(async (tx) => {
+    const [problemDoc, validationDoc] = await Promise.all([
+      tx.get(problemRef),
+      tx.get(validationRef)
+    ]);
+
+    if (!problemDoc.exists) {
+      throw new Error(`Problem ${problemId} not found`);
+    }
+
+    const problemData = problemDoc.data() as Omit<ProblemRecord, "id">;
+
+    if (validationDoc.exists) {
+      const existing = validationDoc.data() as { type: "FACE_THIS" | "NOT_RELEVANT" };
+
+      if (existing.type === type) {
+        return { id: problemDoc.id, ...problemData, bestIdeaId: problemData.bestIdeaId ?? null, ideaCount: problemData.ideaCount ?? 0 };
+      }
+
+      const updates: Record<string, number> = {};
+      if (existing.type === "FACE_THIS") {
+        updates["validationCount"] = (problemData.validationCount ?? 0) - 1;
+        updates["notRelevantCount"] = (problemData.notRelevantCount ?? 0) + 1;
+      } else {
+        updates["notRelevantCount"] = (problemData.notRelevantCount ?? 0) - 1;
+        updates["validationCount"] = (problemData.validationCount ?? 0) + 1;
+      }
+
+      tx.update(problemRef, updates);
+      tx.set(validationRef, { userId, type, createdAt: new Date().toISOString() });
+
+      return {
+        id: problemDoc.id,
+        ...problemData,
+        bestIdeaId: problemData.bestIdeaId ?? null,
+        ideaCount: problemData.ideaCount ?? 0,
+        validationCount: updates["validationCount"] ?? problemData.validationCount,
+        notRelevantCount: updates["notRelevantCount"] ?? problemData.notRelevantCount
+      };
+    }
+
+    const updates: Record<string, number> =
+      type === "FACE_THIS"
+        ? { validationCount: (problemData.validationCount ?? 0) + 1 }
+        : { notRelevantCount: (problemData.notRelevantCount ?? 0) + 1 };
+
+    tx.update(problemRef, updates);
+    tx.set(validationRef, { userId, type, createdAt: new Date().toISOString() });
+
+    return {
+      id: problemDoc.id,
+      ...problemData,
+      bestIdeaId: problemData.bestIdeaId ?? null,
+      ideaCount: problemData.ideaCount ?? 0,
+      validationCount: updates["validationCount"] ?? problemData.validationCount,
+      notRelevantCount: updates["notRelevantCount"] ?? problemData.notRelevantCount
+    };
+  });
+
+  return toProblemGQL(result, userId, db);
+}

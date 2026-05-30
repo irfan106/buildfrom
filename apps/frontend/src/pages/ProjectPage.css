@@ -1,0 +1,54 @@
+/* ── Project page ────────────────────────────────────── */
+
+.project-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-4);
+}
+.project-header-left { flex: 1; min-width: 0; }
+.project-header-actions { display: flex; align-items: center; gap: var(--sp-2); flex-shrink: 0; flex-wrap: wrap; }
+
+.project-links {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-8);
+}
+.project-link-card {
+  display: flex; flex-direction: column; gap: var(--sp-1);
+  padding: var(--sp-4);
+  background: var(--light-surface);
+  border: 1px solid var(--light-border-soft);
+  border-radius: var(--radius-xl);
+  text-decoration: none;
+  transition: border-color 150ms, box-shadow 150ms;
+}
+a.project-link-card:hover { border-color: var(--emerald); box-shadow: var(--light-shadow-sm); }
+.project-link-card--static { cursor: default; }
+.project-link-label {
+  font-size: var(--fs-xs); font-weight: var(--fw-semibold);
+  color: var(--light-text-muted); text-transform: uppercase; letter-spacing: 0.05em;
+}
+.project-link-title { font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--light-text); }
+
+.project-builder-card {
+  display: flex; align-items: center; gap: var(--sp-4);
+  padding: var(--sp-5);
+  background: var(--light-surface);
+  border: 1px solid var(--light-border-soft);
+  border-radius: var(--radius-xl);
+  margin-bottom: var(--sp-8);
+}
+.project-builder-avatar {
+  width: 48px; height: 48px; border-radius: 50%;
+  background: var(--emerald-tint); color: var(--emerald-hover);
+  display: grid; place-items: center;
+  font-size: var(--fs-lg); font-weight: var(--fw-extrabold);
+  flex-shrink: 0;
+}
+.project-section { margin-bottom: var(--sp-8); }
+.project-builder-name { font-size: var(--fs-base); font-weight: var(--fw-semibold); color: var(--light-text); }
+.project-builder-name--link { text-decoration: none; transition: color var(--dur-fast); }
+.project-builder-name--link:hover { color: var(--emerald); }
+.project-builder-bio { font-size: var(--fs-sm); color: var(--light-text-muted); margin-top: 0.2rem; }

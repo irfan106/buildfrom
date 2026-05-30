@@ -1,0 +1,322 @@
+import { GraphQLError } from "graphql";
+import { firebase } from "../lib/firebase.js";
+import { listProblems, getProblem, createProblem, validateProblem } from "./resolvers/problems.js";
+import { getComments, addComment } from "./resolvers/comments.js";
+import { getUser, getMe, updateUserProfile } from "./resolvers/users.js";
+import { listIdeas, getIdea, createIdea, toggleIdeaVote, markBestIdea } from "./resolvers/ideas.js";
+import { upsertBuilderProfile, getBuilderProfile, listBuilders } from "./resolvers/builders.js";
+import { getProject, listMyProjects, listMyCollaborations, claimIdea, updateProject, leaveProject, abandonProject, listProjectsByIds } from "./resolvers/projects.js";
+import { requestToJoin, respondToJoinRequest, listMyJoinRequests } from "./resolvers/joinRequests.js";
+import { listProjectUpdates, getProjectUpdate, createProjectUpdate, editProjectUpdate, deleteProjectUpdate } from "./resolvers/projectUpdates.js";
+import { followProject, unfollowProject, listFollowedProjectIds, listProjectFollowerIds } from "./resolvers/projectFollowers.js";
+import { getActivityFeed } from "./resolvers/activityFeed.js";
+import { getUserById } from "./resolvers/users.js";
+import { joinWaitlist, leaveWaitlist, getMyWaitlistEntries } from "./resolvers/waitlist.js";
+import { recordPayIntent, clearPayIntent, getMyPayIntents } from "./resolvers/payIntents.js";
+import { getProjectAnalytics } from "./resolvers/analytics.js";
+import { topValidatedProjects } from "./resolvers/projects.js";
+import type { Skill, Availability, ProjectStatus, JoinRequestStatus, ProjectUpdateType, WaitlistSource, PriceWillingness } from "./types.js";
+
+type Context = { auth: { userId: string; email: string } | null };
+
+function requireAuth(auth: Context["auth"]): asserts auth is NonNullable<Context["auth"]> {
+  if (!auth) throw new GraphQLError("Not authenticated", { extensions: { code: "UNAUTHENTICATED" } });
+}
+
+function requireDb() {
+  if (!firebase.db) throw new GraphQLError("Firebase not configured");
+  return firebase.db;
+}
+
+export const root = {
+  // ── Queries ──────────────────────────────────────────────
+  health: () => "ok",
+  firebaseConfigured: () => firebase.configured,
+  problems: (
+    { sort = "TRENDING", limit = 25, offset = 0 }: { sort?: string; limit?: number; offset?: number },
+    context: Context
+  ) => listProblems(sort, limit, offset, context.auth?.userId ?? null, firebase.db),
+  problem: ({ id }: { id: string }, context: Context) =>
+    getProblem(id, context.auth?.userId ?? null, firebase.db),
+  comments: ({ problemId }: { problemId: string }) => getComments(problemId, firebase.db),
+  user: ({ id }: { id: string }) => getUser(id, firebase.db),
+  me: (_: unknown, context: Context) => {
+    requireAuth(context.auth);
+    return getMe(context.auth.userId, firebase.db);
+  },
+  ideas: ({ problemId }: { problemId: string }, context: Context) =>
+    listIdeas(problemId, context.auth?.userId ?? null, firebase.db),
+  idea: ({ id }: { id: string }, context: Context) =>
+    getIdea(id, context.auth?.userId ?? null, firebase.db),
+  project: ({ id }: { id: string }, context: Context) =>
+    getProject(id, context.auth?.userId ?? null, firebase.db),
+  myProjects: (_: unknown, context: Context) => {
+    requireAuth(context.auth);
+    return listMyProjects(context.auth.userId, requireDb());
+  },
+  myCollaborations: (_: unknown, context: Context) => {
+    requireAuth(context.auth);
+    return listMyCollaborations(context.auth.userId, requireDb());
+  },
+  myJoinRequests: ({ status }: { status?: JoinRequestStatus }, context: Context) => {
+    requireAuth(context.auth);
+    return listMyJoinRequests(context.auth.userId, status, requireDb());
+  },
+  builderProfile: ({ userId }: { userId: string }) =>
+    firebase.db ? getBuilderProfile(userId, firebase.db) : null,
+  builders: ({
+    skill,
+    availability,
+    limit,
+    offset,
+  }: { skill?: Skill; availability?: Availability; limit?: number; offset?: number }) =>
+    firebase.db ? listBuilders({ skill, availability, limit, offset }, firebase.db) : [],
+  projectUpdates: async (
+    { projectId, limit = 20, offset = 0 }: { projectId: string; limit?: number; offset?: number },
+    context: Context
+  ) => {
+    if (!firebase.db) return [];
+    const db = firebase.db;
+    const updates = await listProjectUpdates(projectId, limit, offset, db);
+    return updates.map((u) => ({
+      ...u,
+      author: () => getUserById(u.authorId, db),
+      project: () => getProject(u.projectId, context.auth?.userId ?? null, db),
+    }));
+  },
+  projectUpdate: async ({ id }: { id: string }, context: Context) => {
+    if (!firebase.db) return null;
+    const db = firebase.db;
+    const u = await getProjectUpdate(id, db);
+    if (!u) return null;
+    return {
+      ...u,
+      author: () => getUserById(u.authorId, db),
+      project: () => getProject(u.projectId, context.auth?.userId ?? null, db),
+    };
+  },
+  activityFeed: async (
+    { limit = 20, offset = 0 }: { limit?: number; offset?: number },
+    context: Context
+  ) => {
+    requireAuth(context.auth);
+    const db = requireDb();
+    const entries = await getActivityFeed(context.auth.userId, limit, offset, db);
+    return entries.map(({ update, projectId }) => ({
+      update: {
+        ...update,
+        author: () => getUserById(update.authorId, db),
+        project: () => getProject(projectId, context.auth!.userId, db),
+      },
+      project: () => getProject(projectId, context.auth!.userId, db),
+    }));
+  },
+  followedProjects: (_: unknown, context: Context) => {
+    requireAuth(context.auth);
+    return listFollowedProjectIds(context.auth.userId, requireDb()).then((ids) =>
+      listProjectsByIds(ids, context.auth!.userId, requireDb())
+    );
+  },
+  projectFollowers: async (
+    { projectId, limit = 20, offset = 0 }: { projectId: string; limit?: number; offset?: number }
+  ) => {
+    if (!firebase.db) return [];
+    const ids = await listProjectFollowerIds(projectId, limit, offset, firebase.db);
+    return Promise.all(ids.map((uid) => getUserById(uid, firebase.db!)));
+  },
+  projectAnalytics: ({ projectId, days = 30 }: { projectId: string; days?: number }, context: Context) => {
+    requireAuth(context.auth);
+    return getProjectAnalytics(projectId, days, context.auth.userId, requireDb());
+  },
+  myWaitlistEntries: async (_: unknown, context: Context) => {
+    requireAuth(context.auth);
+    const db = requireDb();
+    const entries = await getMyWaitlistEntries(context.auth.userId, db);
+    return entries.map((e) => ({
+      ...e,
+      project: () => getProject(e.projectId, context.auth!.userId, db),
+    }));
+  },
+  myPayIntents: async (_: unknown, context: Context) => {
+    requireAuth(context.auth);
+    const db = requireDb();
+    const intents = await getMyPayIntents(context.auth.userId, db);
+    return intents.map((i) => ({ ...i, user: () => getUserById(i.userId, db) }));
+  },
+  topValidatedProjects: (
+    { limit = 20, offset = 0 }: { limit?: number; offset?: number },
+    context: Context
+  ) => {
+    if (!firebase.db) return [];
+    return topValidatedProjects(limit, offset, context.auth?.userId ?? null, firebase.db);
+  },
+
+  // ── Mutations ─────────────────────────────────────────────
+  postProblem: (
+    { input }: { input: { title: string; description: string; category?: string; tags?: string[] } },
+    context: Context
+  ) => {
+    requireAuth(context.auth);
+    return createProblem(input, context.auth.userId, firebase.db);
+  },
+  validateProblem: (
+    { problemId, type }: { problemId: string; type: "FACE_THIS" | "NOT_RELEVANT" },
+    context: Context
+  ) => {
+    requireAuth(context.auth);
+    if (!firebase.db) throw new GraphQLError("Firebase not configured");
+    return validateProblem(problemId, type, context.auth.userId, firebase.db);
+  },
+  addComment: (
+    { problemId, text, parentId }: { problemId: string; text: string; parentId?: string },
+    context: Context
+  ) => {
+    requireAuth(context.auth);
+    if (!firebase.db) throw new GraphQLError("Firebase not configured");
+    return addComment(problemId, text, parentId ?? null, context.auth.userId, firebase.db);
+  },
+  updateUserProfile: (
+    { displayName, bio }: { displayName?: string; bio?: string },
+    context: Context
+  ) => {
+    requireAuth(context.auth);
+    if (!firebase.db) throw new GraphQLError("Firebase not configured");
+    return updateUserProfile(context.auth.userId, context.auth.email, displayName, bio, firebase.db);
+  },
+  postIdea: (
+    { input }: { input: { problemId: string; title: string; description: string; link?: string } },
+    context: Context
+  ) => {
+    requireAuth(context.auth);
+    if (!firebase.db) throw new GraphQLError("Firebase not configured");
+    return createIdea(input, context.auth.userId, firebase.db);
+  },
+  voteIdea: ({ ideaId }: { ideaId: string }, context: Context) => {
+    requireAuth(context.auth);
+    if (!firebase.db) throw new GraphQLError("Firebase not configured");
+    return toggleIdeaVote(ideaId, context.auth.userId, firebase.db);
+  },
+  markBestIdea: async (
+    { problemId, ideaId }: { problemId: string; ideaId?: string },
+    context: Context
+  ) => {
+    requireAuth(context.auth);
+    if (!firebase.db) throw new GraphQLError("Firebase not configured");
+    const problem = await markBestIdea(
+      problemId,
+      ideaId ?? null,
+      context.auth.userId,
+      firebase.db
+    );
+    return {
+      ...problem,
+      ideas: () => listIdeas(problem.id, context.auth!.userId, firebase.db!),
+      projects: () => [],
+    };
+  },
+  upsertBuilderProfile: (
+    { input }: { input: { skills: Skill[]; experienceLevel: string; availability: string; bio?: string; links?: string[] } },
+    context: Context
+  ) => {
+    requireAuth(context.auth);
+    return upsertBuilderProfile(input as Parameters<typeof upsertBuilderProfile>[0], context.auth.userId, requireDb());
+  },
+  claimIdea: ({ ideaId }: { ideaId: string }, context: Context) => {
+    requireAuth(context.auth);
+    return claimIdea(ideaId, context.auth.userId, requireDb());
+  },
+  updateProject: (
+    { projectId, input }: { projectId: string; input: { title?: string; description?: string; status?: ProjectStatus } },
+    context: Context
+  ) => {
+    requireAuth(context.auth);
+    return updateProject(projectId, input, context.auth.userId, requireDb());
+  },
+  requestToJoin: (
+    { projectId, message }: { projectId: string; message: string },
+    context: Context
+  ) => {
+    requireAuth(context.auth);
+    return requestToJoin(projectId, message, context.auth.userId, requireDb());
+  },
+  respondToJoinRequest: (
+    { requestId, accept }: { requestId: string; accept: boolean },
+    context: Context
+  ) => {
+    requireAuth(context.auth);
+    return respondToJoinRequest(requestId, accept, context.auth.userId, requireDb());
+  },
+  leaveProject: ({ projectId }: { projectId: string }, context: Context) => {
+    requireAuth(context.auth);
+    return leaveProject(projectId, context.auth.userId, requireDb());
+  },
+  abandonProject: ({ projectId }: { projectId: string }, context: Context) => {
+    requireAuth(context.auth);
+    return abandonProject(projectId, context.auth.userId, requireDb());
+  },
+  postProjectUpdate: (
+    { input }: { input: { projectId: string; type: ProjectUpdateType; title: string; body: string; imageUrls?: string[]; links?: string[] } },
+    context: Context
+  ) => {
+    requireAuth(context.auth);
+    const db = requireDb();
+    return createProjectUpdate(input, context.auth.userId, db).then((update) => ({
+      ...update,
+      author: () => getUserById(update.authorId, db),
+      project: () => getProject(update.projectId, context.auth!.userId, db),
+    }));
+  },
+  editProjectUpdate: (
+    { updateId, input }: { updateId: string; input: { title?: string; body?: string; imageUrls?: string[]; links?: string[]; type?: ProjectUpdateType } },
+    context: Context
+  ) => {
+    requireAuth(context.auth);
+    const db = requireDb();
+    return editProjectUpdate(updateId, input, context.auth.userId, db).then((update) => ({
+      ...update,
+      author: () => getUserById(update.authorId, db),
+      project: () => getProject(update.projectId, context.auth!.userId, db),
+    }));
+  },
+  deleteProjectUpdate: ({ updateId }: { updateId: string }, context: Context) => {
+    requireAuth(context.auth);
+    return deleteProjectUpdate(updateId, context.auth.userId, requireDb());
+  },
+  followProject: async ({ projectId }: { projectId: string }, context: Context) => {
+    requireAuth(context.auth);
+    const db = requireDb();
+    await followProject(projectId, context.auth.userId, db);
+    return getProject(projectId, context.auth.userId, db);
+  },
+  unfollowProject: async ({ projectId }: { projectId: string }, context: Context) => {
+    requireAuth(context.auth);
+    const db = requireDb();
+    await unfollowProject(projectId, context.auth.userId, db);
+    return getProject(projectId, context.auth.userId, db);
+  },
+  joinWaitlist: (
+    { input }: { input: { projectId: string; email: string; source?: WaitlistSource } },
+    context: Context
+  ) => {
+    return joinWaitlist(input, context.auth?.userId ?? null, requireDb());
+  },
+  leaveWaitlist: ({ projectId }: { projectId: string }, context: Context) => {
+    requireAuth(context.auth);
+    return leaveWaitlist(projectId, context.auth.userId, requireDb());
+  },
+  recordPayIntent: (
+    { input }: { input: { projectId: string; priceWillingness?: PriceWillingness; note?: string } },
+    context: Context
+  ) => {
+    requireAuth(context.auth);
+    const db = requireDb();
+    return recordPayIntent(input, context.auth.userId, db).then((i) => ({
+      ...i,
+      user: () => getUserById(i.userId, db),
+    }));
+  },
+  clearPayIntent: ({ projectId }: { projectId: string }, context: Context) => {
+    requireAuth(context.auth);
+    return clearPayIntent(projectId, context.auth.userId, requireDb());
+  },
+};

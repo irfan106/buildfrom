@@ -1,0 +1,53 @@
+/* ── Detail page ─────────────────────────────────────── */
+
+.detail-layout {
+  max-width: var(--max-w-sm);
+  margin: 0 auto;
+}
+
+.detail-card {
+  background: var(--light-surface);
+  border: 1px solid var(--light-border-soft);
+  border-radius: var(--radius-2xl);
+  padding: var(--sp-8);
+  margin-bottom: var(--sp-8);
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 12px 32px rgba(0,0,0,0.05);
+}
+
+.detail-card::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--emerald) 0%, var(--coral) 100%);
+}
+
+.detail-card h2 {
+  font-family: var(--font-display);
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-extrabold);
+  color: var(--light-text);
+  letter-spacing: var(--ls-snug);
+  margin: var(--sp-4) 0 var(--sp-3);
+}
+
+.detail-card p {
+  color: var(--light-text-sec);
+  font-size: var(--fs-base);
+  line-height: var(--lh-relaxed);
+}
+
+.detail-back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--light-text-muted);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  margin-bottom: var(--sp-6);
+  transition: color var(--dur-base) ease;
+}
+
+.detail-back:hover { color: var(--emerald); }

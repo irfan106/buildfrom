@@ -1,0 +1,21 @@
+node_modules
+dist
+.vite
+.DS_Store
+Thumbs.db
+
+# Environment
+.env
+.env.local
+apps/backend/.env
+apps/frontend/.env
+
+# Claude / tooling session files
+.claude
+.codegraph
+.playwright-mcp
+
+# Root-level debug screenshots
+*.png
+*.jpeg
+*.jpg

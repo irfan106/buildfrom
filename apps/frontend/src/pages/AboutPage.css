@@ -1,0 +1,193 @@
+/* ── About page ──────────────────────────────────────── */
+
+.about-hero {
+  background: var(--dark-bg);
+  position: relative;
+  overflow: hidden;
+  padding: calc(var(--nav-h) + 5rem) 0 5rem;
+  text-align: center;
+}
+
+.about-hero::before {
+  content: '';
+  position: absolute;
+  top: -20%; left: 50%;
+  transform: translateX(-50%);
+  width: 800px; height: 800px;
+  background: radial-gradient(circle, rgba(194, 160, 119, 0.12) 0%, transparent 65%);
+  pointer-events: none;
+}
+
+.about-hero-content {
+  position: relative;
+  z-index: 1;
+  width: min(var(--max-w), calc(100% - 2rem));
+  margin: 0 auto;
+}
+
+.about-hero h1 {
+  font-family: var(--font-display);
+  font-size: clamp(2.4rem, 5vw, 4.5rem);
+  font-weight: 800;
+  color: var(--dark-text);
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+  margin: var(--sp-4) 0 var(--sp-6);
+}
+
+.about-hero p {
+  font-size: var(--fs-lg);
+  color: var(--dark-text-muted);
+  max-width: 58ch;
+  margin: 0 auto;
+  line-height: var(--lh-relaxed);
+}
+
+.about-mission {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-12);
+  align-items: center;
+  margin: var(--sp-8) 0;
+}
+
+.about-mission-text h2 {
+  font-family: var(--font-display);
+  font-size: clamp(1.8rem, 3vw, 2.8rem);
+  font-weight: 800;
+  color: var(--light-text);
+  letter-spacing: var(--ls-tight);
+  margin: var(--sp-3) 0 var(--sp-5);
+}
+
+.about-mission-text p {
+  font-size: var(--fs-md);
+  color: var(--light-text-sec);
+  line-height: var(--lh-relaxed);
+  margin-bottom: var(--sp-4);
+}
+
+.about-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--sp-5);
+  margin: var(--sp-8) 0;
+}
+
+.about-stat-block {
+  background: var(--light-surface);
+  border: 1px solid var(--light-border-soft);
+  border-radius: var(--radius-xl);
+  padding: var(--sp-8);
+  text-align: center;
+  box-shadow: var(--light-shadow-md);
+}
+
+.about-stat-number {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 4vw, 3rem);
+  font-weight: 900;
+  color: var(--light-text);
+  letter-spacing: var(--ls-tight);
+  display: block;
+  line-height: 1;
+}
+
+.about-stat-label {
+  font-size: var(--fs-sm);
+  color: var(--light-text-muted);
+  margin-top: var(--sp-2);
+  display: block;
+}
+
+.values-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--sp-5);
+  margin-top: var(--sp-6);
+}
+
+.value-card {
+  background: var(--light-surface);
+  border: 1px solid var(--light-border-soft);
+  border-radius: var(--radius-xl);
+  padding: var(--sp-8);
+  box-shadow: var(--light-shadow-sm);
+  transition: box-shadow var(--dur-slow) ease, transform var(--dur-base) var(--ease-out);
+}
+
+.value-card:hover {
+  box-shadow: var(--light-shadow-md);
+  transform: translateY(-4px);
+}
+
+.value-icon {
+  font-size: 2rem;
+  margin-bottom: var(--sp-4);
+  display: block;
+}
+
+.value-card h3 {
+  font-family: var(--font-display);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-bold);
+  color: var(--light-text);
+  margin: 0 0 var(--sp-2);
+  letter-spacing: var(--ls-snug);
+}
+
+.value-card p {
+  font-size: var(--fs-sm);
+  color: var(--light-text-sec);
+  line-height: var(--lh-relaxed);
+  margin: 0;
+}
+
+.about-quote {
+  background: var(--emerald-tint);
+  border: 1px solid var(--emerald-lighter);
+  border-left: 4px solid var(--emerald);
+  border-radius: var(--radius-xl);
+  padding: var(--sp-8);
+  text-align: left;
+}
+
+.about-quote blockquote {
+  font-family: var(--font-display);
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-semibold);
+  color: var(--light-text);
+  line-height: var(--lh-snug);
+  margin: 0 0 var(--sp-3);
+  letter-spacing: var(--ls-snug);
+}
+
+.about-quote cite {
+  font-size: var(--fs-sm);
+  color: var(--light-text-muted);
+  font-style: normal;
+}
+
+.about-team-note {
+  background: var(--dark-bg);
+  border-radius: var(--radius-xl);
+  padding: var(--sp-12) var(--sp-8);
+  text-align: center;
+  margin: var(--sp-8) 0 0;
+}
+
+.about-team-note h3 {
+  font-family: var(--font-display);
+  font-size: var(--fs-2xl);
+  font-weight: var(--fw-bold);
+  color: var(--dark-text);
+  margin: 0 0 var(--sp-3);
+}
+
+.about-team-note p {
+  font-size: var(--fs-base);
+  color: var(--dark-text-muted);
+  margin: 0 auto;
+  max-width: 52ch;
+  line-height: var(--lh-relaxed);
+}

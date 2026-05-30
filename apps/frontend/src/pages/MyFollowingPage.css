@@ -1,0 +1,26 @@
+/* ── Following list ───────────────────────────────────── */
+
+.following-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.following-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-4);
+}
+
+.following-row-card { flex: 1; min-width: 0; }
+
+.following-row-action {
+  flex-shrink: 0;
+  padding-top: var(--sp-3);
+}
+
+
+@media (max-width: 640px) {
+  .following-row { flex-direction: column; gap: var(--sp-2); }
+  .following-row-action { padding-top: 0; }
+}

@@ -1,0 +1,150 @@
+/* ═══════════════════════════════════════════════════════════
+   BuildFrom — Design Tokens
+   Sage Green + Warm Gold | Earthy, calming, natural
+   ═══════════════════════════════════════════════════════════ */
+
+@import url("https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Inter:wght@400;500;600;700;800&display=swap");
+
+:root {
+  /* ── Brand variables (direct palette) ───────────────── */
+  --bg:           #fffef6;
+  --text:         #2c3a2c;
+  --accent1:      #6b8f71;
+  --accent2:      #d4a373;
+  --cta:          #3d5a40;
+  --card-bg:      #fefae0;
+  --card-bg-alt:  #ccd5ae;
+  --nav-bg:       rgba(205, 213, 174, 0.85);
+  --star-color:   rgba(61, 90, 64, 0.25);
+
+  /* ── Dark zone (navbar, hero, footer, CTA) ──────────── */
+  --dark-bg:         #2c3a2c;
+  --dark-surface:    #3d5a40;
+  --dark-elevated:   #4a6d4d;
+  --dark-border:     rgba(255, 255, 255, 0.10);
+  --dark-text:       #fefae0;
+  --dark-text-muted: rgba(254, 250, 224, 0.58);
+  --dark-glass:      rgba(44, 58, 44, 0.85);
+
+  /* ── Light zone (content, cards, forms) ─────────────── */
+  --light-bg:          #fffef6;
+  --light-surface:     #ffffff;
+  --light-elevated:    #f0f2e4;
+  --light-border:      #ccd5ae;
+  --light-border-soft: #dde4c0;
+  --light-text:        #2c3a2c;
+  --light-text-sec:    #3d5a40;
+  --light-text-muted:  #5e6e58;
+  --light-text-faint:  #8a9784;
+  --light-shadow-sm:   0 1px 3px rgba(44,58,44,0.07), 0 1px 2px rgba(44,58,44,0.05);
+  --light-shadow-md:   0 4px 16px rgba(44,58,44,0.09), 0 2px 6px rgba(44,58,44,0.05);
+  --light-shadow-lg:   0 12px 40px rgba(44,58,44,0.10), 0 4px 12px rgba(44,58,44,0.05);
+
+  /* ── Primary Accent: Sage Green ─────────────────────── */
+  --emerald:           #6b8f71;
+  --emerald-hover:     #3d5a40;
+  --emerald-light:     #8aab8e;
+  --emerald-lighter:   #ccd5ae;
+  --emerald-tint:      #e9edc9;
+  --emerald-tint-hover:#dde4ba;
+  --emerald-glow:      rgba(107, 143, 113, 0.18);
+
+  /* ── Secondary Accent: Warm Gold ────────────────────── */
+  --coral:             #d4a373;
+  --coral-light:       #e0bb95;
+  --coral-lighter:     #edd4b5;
+  --coral-tint:        #fdf5ec;
+  --coral-glow:        rgba(212, 163, 115, 0.15);
+
+  /* ── Semantic ───────────────────────────────────────── */
+  --success:       #10B981;
+  --success-tint:  #ECFDF5;
+  --warning:       #F59E0B;
+  --warning-tint:  #FFFBEB;
+  --danger:        #EF4444;
+  --danger-tint:   #FEF2F2;
+
+  /* ── Category accents ───────────────────────────────── */
+  --cat-saas:         #6b8f71;
+  --cat-saas-bg:      #e9edc9;
+  --cat-validation:   #F97316;
+  --cat-validation-bg:#FFF7ED;
+  --cat-community:    #7C6E9E;
+  --cat-community-bg: #F0EDF8;
+  --cat-productivity: #F59E0B;
+  --cat-productivity-bg:#FFFBEB;
+  --cat-other:        #6B7280;
+  --cat-other-bg:     #F3F4F6;
+
+  /* ── Glass surfaces ─────────────────────────────────── */
+  --glass-dark:        rgba(255, 255, 255, 0.07);
+  --glass-dark-border: rgba(255, 255, 255, 0.13);
+  --glass-light:       rgba(254, 250, 224, 0.80);
+  --glass-light-border:rgba(255, 255, 255, 0.90);
+
+  /* ── Typography ─────────────────────────────────────── */
+  --font-display: "Lora", Georgia, serif;
+  --font-body:    "Inter", system-ui, -apple-system, sans-serif;
+
+  --fs-xs:   0.75rem;
+  --fs-sm:   0.8125rem;
+  --fs-base: 0.9rem;
+  --fs-md:   0.95rem;
+  --fs-lg:   1.125rem;
+  --fs-xl:   1.35rem;
+  --fs-2xl:  1.75rem;
+  --fs-3xl:  2.5rem;
+  --fs-hero: clamp(3rem, 5.5vw, 4.8rem);
+
+  --fw-normal:    400;
+  --fw-medium:    500;
+  --fw-semibold:  600;
+  --fw-bold:      700;
+  --fw-extrabold: 800;
+  --fw-black:     900;
+
+  --lh-tight:    1.08;
+  --lh-snug:     1.28;
+  --lh-normal:   1.55;
+  --lh-relaxed:  1.72;
+
+  --ls-tight:  -0.045em;
+  --ls-snug:   -0.025em;
+  --ls-normal: -0.01em;
+
+  /* ── Spacing ────────────────────────────────────────── */
+  --sp-1:  0.25rem;
+  --sp-2:  0.5rem;
+  --sp-3:  0.75rem;
+  --sp-4:  1rem;
+  --sp-5:  1.25rem;
+  --sp-6:  1.5rem;
+  --sp-8:  2rem;
+  --sp-10: 2.5rem;
+  --sp-12: 3rem;
+  --sp-16: 4rem;
+  --sp-20: 5rem;
+  --sp-24: 6rem;
+
+  /* ── Radius ─────────────────────────────────────────── */
+  --radius-sm:   6px;
+  --radius-md:   10px;
+  --radius-lg:   14px;
+  --radius-xl:   18px;
+  --radius-2xl:  22px;
+  --radius-full: 9999px;
+
+  /* ── Transitions ────────────────────────────────────── */
+  --ease-out:   cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-bump:  cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dur-fast:   120ms;
+  --dur-base:   200ms;
+  --dur-slow:   350ms;
+  --dur-enter:  600ms;
+
+  /* ── Layout ─────────────────────────────────────────── */
+  --max-w:      1120px;
+  --max-w-sm:   640px;
+  --max-w-auth: 420px;
+  --nav-h:      72px;
+}

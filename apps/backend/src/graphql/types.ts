@@ -1,0 +1,161 @@
+export type UserRecord = {
+  id: string;
+  displayName: string;
+  bio: string | null;
+  email: string;
+  createdAt: string;
+};
+
+export type ProblemRecord = {
+  id: string;
+  title: string;
+  description: string;
+  category: string | null;
+  tags: string[];
+  validationCount: number;
+  notRelevantCount: number;
+  commentCount: number;
+  ideaCount: number;
+  bestIdeaId: string | null;
+  userId: string | null;
+  createdAt: string;
+};
+
+export type CommentRecord = {
+  id: string;
+  problemId: string;
+  userId: string;
+  text: string;
+  parentId: string | null;
+  createdAt: string;
+};
+
+export type ValidationRecord = {
+  userId: string;
+  type: "FACE_THIS" | "NOT_RELEVANT";
+  createdAt: string;
+};
+
+export type IdeaRecord = {
+  id: string;
+  problemId: string;
+  userId: string;
+  title: string;
+  description: string;
+  link: string | null;
+  voteCount: number;
+  projectId: string | null;
+  createdAt: string;
+};
+
+export type IdeaVoteRecord = {
+  ideaId: string;
+  userId: string;
+  createdAt: string;
+};
+
+export type Skill =
+  | "FRONTEND" | "BACKEND" | "FULLSTACK" | "MOBILE"
+  | "DESIGN" | "PRODUCT" | "MARKETING" | "DEVOPS" | "DATA";
+
+export type ExperienceLevel = "BEGINNER" | "INTERMEDIATE" | "ADVANCED" | "EXPERT";
+export type Availability = "FULL_TIME" | "PART_TIME" | "WEEKENDS" | "NOT_AVAILABLE";
+export type ProjectStatus = "ACTIVE" | "PAUSED" | "COMPLETED" | "ABANDONED";
+export type JoinRequestStatus = "PENDING" | "ACCEPTED" | "REJECTED";
+
+export type BuilderProfileRecord = {
+  userId: string;
+  skills: Skill[];
+  experienceLevel: ExperienceLevel;
+  availability: Availability;
+  bio: string | null;
+  links: string[];
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type WaitlistSource = "PROJECT_PAGE" | "ACTIVITY_FEED" | "OTHER";
+
+export type PriceWillingness =
+  | "FREE_ONLY"
+  | "UNDER_10"
+  | "UNDER_50"
+  | "UNDER_200"
+  | "MORE_THAN_200";
+
+export type WaitlistEntryRecord = {
+  id: string;
+  projectId: string;
+  email: string;
+  userId: string | null;
+  isVerified: boolean;
+  source: WaitlistSource;
+  createdAt: string;
+};
+
+export type PayIntentRecord = {
+  id: string;
+  projectId: string;
+  userId: string;
+  priceWillingness: PriceWillingness | null;
+  note: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type ProjectRecord = {
+  id: string;
+  problemId: string;
+  ideaId: string;
+  builderId: string;
+  status: ProjectStatus;
+  title: string;
+  description: string;
+  collaboratorIds: string[];
+  followerCount: number;
+  updateCount: number;
+  lastUpdateAt: string | null;
+  waitlistCount: number;
+  payIntentCount: number;
+  validationScore: number;
+  scoreUpdatedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type ProjectUpdateType =
+  | "GENERIC"
+  | "MILESTONE_DAY1"
+  | "MILESTONE_MVP"
+  | "MILESTONE_LAUNCH"
+  | "MILESTONE_OTHER";
+
+export type ProjectUpdateRecord = {
+  id: string;
+  projectId: string;
+  authorId: string;
+  type: ProjectUpdateType;
+  title: string;
+  body: string;
+  imageUrls: string[];
+  links: string[];
+  createdAt: string;
+  updatedAt: string;
+  deletedAt: string | null;
+};
+
+export type ProjectFollowerRecord = {
+  projectId: string;
+  userId: string;
+  createdAt: string;
+};
+
+export type JoinRequestRecord = {
+  id: string;
+  projectId: string;
+  userId: string;
+  message: string;
+  status: JoinRequestStatus;
+  createdAt: string;
+  resolvedAt: string | null;
+};

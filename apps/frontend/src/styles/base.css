@@ -1,0 +1,135 @@
+/* ═══════════════════════════════════════════════════════════
+   BuildFrom — Base Styles
+   Reset, globals, keyframes, 3D utilities
+   ═══════════════════════════════════════════════════════════ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: var(--font-body);
+  font-size: var(--fs-base);
+  font-weight: var(--fw-normal);
+  line-height: var(--lh-normal);
+  color: var(--light-text);
+  background:
+    radial-gradient(ellipse 70% 55% at 5% 0%, rgba(107, 143, 113, 0.12) 0%, transparent 55%),
+    radial-gradient(ellipse 55% 50% at 95% 100%, rgba(212, 163, 115, 0.09) 0%, transparent 55%),
+    radial-gradient(ellipse 45% 40% at 50% 50%, rgba(107, 143, 113, 0.05) 0%, transparent 60%),
+    #fffef6;
+  min-width: 320px;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+a { text-decoration: none; color: inherit; }
+button { font: inherit; border: none; background: none; cursor: pointer; color: inherit; }
+img { display: block; max-width: 100%; }
+ul, ol { list-style: none; }
+input, textarea, select { font: inherit; color: inherit; background: none; border: none; outline: none; }
+
+::selection {
+  background: var(--emerald-tint-hover);
+  color: var(--emerald-hover);
+}
+
+/* ── Scrollbar ────────────────────────────────────────── */
+
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(107,143,113,0.30); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(61,90,64,0.50); }
+
+/* ── Keyframes ────────────────────────────────────────── */
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(28px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes shimmer {
+  0%   { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes orbFloat1 {
+  0%   { transform: translate(0, 0) scale(1); }
+  25%  { transform: translate(60px, -40px) scale(1.1); }
+  50%  { transform: translate(20px, -80px) scale(0.95); }
+  75%  { transform: translate(-40px, -30px) scale(1.05); }
+  100% { transform: translate(0, 0) scale(1); }
+}
+
+@keyframes orbFloat2 {
+  0%   { transform: translate(0, 0) scale(1); }
+  25%  { transform: translate(-50px, 30px) scale(0.95); }
+  50%  { transform: translate(-20px, 60px) scale(1.08); }
+  75%  { transform: translate(30px, 20px) scale(0.98); }
+  100% { transform: translate(0, 0) scale(1); }
+}
+
+@keyframes orbFloat3 {
+  0%   { transform: translate(0, 0) scale(1); }
+  33%  { transform: translate(40px, 50px) scale(1.05); }
+  66%  { transform: translate(-30px, -20px) scale(0.95); }
+  100% { transform: translate(0, 0) scale(1); }
+}
+
+@keyframes floatCard {
+  0%, 100% { transform: perspective(600px) rotateX(4deg) rotateY(-3deg) translateY(0); }
+  50%      { transform: perspective(600px) rotateX(4deg) rotateY(-3deg) translateY(-10px); }
+}
+
+@keyframes floatCard2 {
+  0%, 100% { transform: perspective(600px) rotateX(-3deg) rotateY(5deg) translateY(0); }
+  50%      { transform: perspective(600px) rotateX(-3deg) rotateY(5deg) translateY(-12px); }
+}
+
+@keyframes gridScroll {
+  0%   { transform: perspective(400px) rotateX(55deg) translateY(0); }
+  100% { transform: perspective(400px) rotateX(55deg) translateY(60px); }
+}
+
+@keyframes pulseRing {
+  0%   { transform: scale(1); opacity: 0.5; }
+  50%  { transform: scale(1.08); opacity: 0.8; }
+  100% { transform: scale(1); opacity: 0.5; }
+}
+
+/* ── Utility ──────────────────────────────────────────── */
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px;
+  padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0,0,0,0); border: 0;
+}
+
+.truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.line-clamp-3 {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}

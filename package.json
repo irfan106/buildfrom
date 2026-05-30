@@ -1,0 +1,19 @@
+{
+  "name": "startup-ideas-platform",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev --workspace @startupideas/frontend\" \"npm run dev --workspace @startupideas/backend\"",
+    "dev:frontend": "npm run dev --workspace @startupideas/frontend",
+    "dev:backend": "npm run dev --workspace @startupideas/backend",
+    "build": "npm run build --workspaces",
+    "typecheck": "npm run typecheck --workspaces"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  }
+}
+

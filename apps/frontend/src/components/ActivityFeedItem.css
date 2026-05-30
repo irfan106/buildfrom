@@ -1,0 +1,61 @@
+.activity-feed-item {
+  display: block;
+  background: var(--light-surface);
+  border: 1px solid var(--light-border);
+  border-radius: var(--radius-xl);
+  padding: 1.25rem 1.4rem;
+  text-decoration: none;
+  color: inherit;
+  transition: border-color 200ms, box-shadow 200ms;
+}
+
+.activity-feed-item:hover {
+  border-color: rgba(43, 127, 255, 0.3);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.06);
+}
+
+.activity-feed-project-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--fs-xs, 0.78rem);
+  color: var(--light-text-muted);
+  margin-bottom: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.activity-feed-project-name {
+  color: var(--light-text);
+  font-weight: var(--fw-bold);
+}
+
+.activity-feed-dot { color: var(--light-border); }
+
+.activity-feed-update-header {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.activity-feed-update-title {
+  font-family: var(--font-display);
+  font-size: var(--fs-base);
+  font-weight: var(--fw-bold);
+  color: var(--light-text);
+  letter-spacing: var(--ls-snug);
+  margin: 0;
+}
+
+.activity-feed-update-body {
+  font-size: var(--fs-sm);
+  color: var(--light-text-sec);
+  line-height: var(--lh-relaxed);
+  margin: 0 0 0.5rem;
+}
+
+.activity-feed-meta {
+  font-size: 0.75rem;
+  color: var(--light-text-muted);
+}

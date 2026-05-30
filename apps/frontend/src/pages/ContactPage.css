@@ -1,0 +1,86 @@
+/* ── Contact page ────────────────────────────────────── */
+
+.contact-layout {
+  max-width: 620px;
+  margin: 0 auto;
+}
+
+.contact-header {
+  text-align: center;
+  margin-bottom: var(--sp-10);
+}
+
+.contact-header h2 {
+  font-family: var(--font-display);
+  font-size: clamp(1.8rem, 3vw, 2.5rem);
+  font-weight: 800;
+  color: var(--light-text);
+  letter-spacing: var(--ls-tight);
+  margin: var(--sp-2) 0 var(--sp-3);
+}
+
+.contact-header p {
+  font-size: var(--fs-base);
+  color: var(--light-text-muted);
+  margin: 0;
+}
+
+.contact-form {
+  background: var(--light-surface);
+  border: 1px solid var(--light-border-soft);
+  border-radius: var(--radius-xl);
+  padding: var(--sp-8);
+  box-shadow: var(--light-shadow-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+}
+
+.contact-form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-4);
+}
+
+.contact-success {
+  background: var(--light-surface);
+  border: 1px solid var(--light-border-soft);
+  border-radius: var(--radius-xl);
+  padding: var(--sp-16) var(--sp-8);
+  box-shadow: var(--light-shadow-md);
+  text-align: center;
+}
+
+.contact-success-icon {
+  font-size: 3rem;
+  display: block;
+  margin-bottom: var(--sp-4);
+}
+
+.contact-success h3 {
+  font-family: var(--font-display);
+  font-size: var(--fs-2xl);
+  font-weight: var(--fw-bold);
+  color: var(--light-text);
+  margin: 0 0 var(--sp-2);
+}
+
+.contact-success p {
+  font-size: var(--fs-base);
+  color: var(--light-text-muted);
+  margin: 0;
+}
+
+.contact-alt {
+  text-align: center;
+  margin-top: var(--sp-6);
+  font-size: var(--fs-sm);
+  color: var(--light-text-muted);
+}
+
+.contact-alt a {
+  color: var(--light-text);
+  font-weight: var(--fw-medium);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

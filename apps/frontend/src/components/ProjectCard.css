@@ -1,0 +1,6 @@
+/* ── Project card updates meta ────────────────────────── */
+
+.project-card-updates {
+  font-size: var(--fs-sm);
+  color: var(--light-text-sec);
+}

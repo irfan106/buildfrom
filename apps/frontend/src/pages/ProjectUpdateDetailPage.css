@@ -1,0 +1,37 @@
+/* ── Update detail page ──────────────────────────────── */
+
+.update-detail-project-header {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-4);
+}
+
+.update-detail-project-title {
+  font-family: var(--font-display);
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-bold);
+  color: var(--light-text);
+  text-decoration: none;
+  letter-spacing: var(--ls-snug);
+}
+
+.update-detail-project-title:hover {
+  color: var(--blue);
+  text-decoration: underline;
+}
+
+.update-detail-card-wrap .update-card::before {
+  display: none;
+}
+
+.update-detail-actions {
+  display: flex;
+  gap: var(--sp-3);
+  margin-top: var(--sp-4);
+}
+
+.btn-copied {
+  color: var(--success, #16a34a);
+  border-color: var(--success, #16a34a);
+}
