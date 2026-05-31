@@ -1,4 +1,5 @@
 import { Routes, Route } from "react-router-dom";
+import { ScrollToTop } from "./components/ScrollToTop";
 import { LandingPage } from "./pages/LandingPage";
 import { FeedPage } from "./pages/FeedPage";
 import { ProblemDetailPage } from "./pages/ProblemDetailPage";
@@ -30,7 +31,9 @@ import { ProtectedRoute } from "./components/ProtectedRoute";
 
 export default function App() {
   return (
-    <Routes>
+    <>
+      <ScrollToTop />
+      <Routes>
       <Route path="/" element={<LandingPage />} />
       <Route path="/feed" element={<FeedPage />} />
       <Route path="/feed/activity" element={<ProtectedRoute><ActivityFeedPage /></ProtectedRoute>} />
@@ -59,5 +62,6 @@ export default function App() {
       <Route path="/data-rights" element={<DataRightsPage />} />
       <Route path="/acceptable-use" element={<AcceptableUsePage />} />
     </Routes>
+    </>
   );
 }
