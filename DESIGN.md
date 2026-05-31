@@ -1,205 +1,258 @@
 # BuildFrom — Design System
 
-Reference: ChronoTask (https://dribbble.com/shots/25000009-ChronoTask-Landing-Page)
+> Sage green + warm gold. Editorial. Earthy. Calm.
 
-Every component, page, and UI element in this project must follow this spec exactly.
-No dark themes. No glassmorphism. No orange. No custom one-off styles.
+Source of truth for tokens lives in [`apps/frontend/src/styles/design-tokens.css`](apps/frontend/src/styles/design-tokens.css). This doc is the human-readable companion. If a value here disagrees with `design-tokens.css`, the CSS wins — update this doc.
+
+The aesthetic is two-zone: **dark zones** (navbar, hero bands, footer, CTA cards, login/contact brand panels) and **light zones** (content surfaces, cards, forms). Pages mix the two.
 
 ---
 
 ## Color Palette
 
+### Dark zone
 | Token | Value | Usage |
 |---|---|---|
-| `--blue` | `#2b7fff` | Primary buttons, links, active states, focus rings |
-| `--blue-hover` | `#1a6fef` | Primary button hover |
-| `--blue-tint` | `#eff5ff` | Button ghost bg, validation btn bg, selected bg |
-| `--blue-tint-hover` | `#daeaff` | Ghost button hover |
-| `--text-primary` | `#111111` | Headings, body text |
-| `--text-secondary` | `#555555` | Nav links, labels |
-| `--text-muted` | `#777777` | Descriptions, subtitles |
-| `--text-faint` | `#aaaaaa` | Meta info, timestamps, char counters |
-| `--text-placeholder` | `#999999` | Input placeholders, comment counts |
-| `--bg-page` | `#efefef` | Outer page background |
-| `--bg-card` | `#ffffff` | All cards, navbar, panels |
-| `--bg-input` | `#ffffff` | Form inputs |
-| `--bg-subtle` | `#f9f9f9` | Comment bubbles, secondary panels |
-| `--bg-tag` | `#f3f3f3` | Tag pills background |
-| `--bg-tab` | `#f0f0f0` | Tab bar background |
-| `--border` | `#ebebeb` | Card borders, dividers |
-| `--border-input` | `#dcdcdc` | Input borders |
-| `--border-pill` | `#cccccc` | Section pill label borders |
-| `--hero-dot` | `#d0d0d0` | Dot grid dots in hero background |
-| `--hero-bg` | `#f8f8f8` | Hero section background |
-| `--accent-card-bg` | `#2b7fff` | Blue accent info card |
+| `--dark-bg` | `#2c3a2c` | Hero bands, footer, dark CTA cards |
+| `--dark-surface` | `#3d5a40` | Raised dark surface |
+| `--dark-elevated` | `#4a6d4d` | Further-raised dark element |
+| `--dark-text` | `#fefae0` | Text on dark zones (cream) |
+| `--dark-text-muted` | `rgba(254,250,224,0.58)` | Secondary text on dark |
+| `--dark-border` | `rgba(255,255,255,0.10)` | Divider on dark |
+| `--dark-glass` | `rgba(44,58,44,0.85)` | Smoked dark glass |
+
+### Light zone
+| Token | Value | Usage |
+|---|---|---|
+| `--light-bg` | `#fffef6` | Outer page background (cream-white) |
+| `--light-surface` | `#ffffff` | Cards, panels |
+| `--light-elevated` | `#f0f2e4` | Subtle raised tint |
+| `--light-border` | `#ccd5ae` | Borders |
+| `--light-border-soft` | `#dde4c0` | Softer borders |
+| `--light-text` | `#2c3a2c` | Primary text |
+| `--light-text-sec` | `#3d5a40` | Secondary text |
+| `--light-text-muted` | `#5e6e58` | Muted text |
+| `--light-text-faint` | `#8a9784` | Meta, timestamps |
+
+### Brand accents
+| Token | Value | Usage |
+|---|---|---|
+| `--emerald` | `#6b8f71` | Primary CTA, links, active states |
+| `--emerald-hover` | `#3d5a40` | Button hover, deep accent |
+| `--emerald-light` | `#8aab8e` | Hover tint, soft accent |
+| `--emerald-lighter` | `#ccd5ae` | Card borders, hairlines |
+| `--emerald-tint` | `#e9edc9` | Selected bg, ghost button bg |
+| `--emerald-glow` | `rgba(107,143,113,0.18)` | Focus rings, soft glow |
+| `--coral` | `#d4a373` | Warm gold accent (secondary) |
+| `--coral-light` | `#e0bb95` | Soft warm tint |
+| `--coral-tint` | `#fdf5ec` | Pale warm bg |
+
+### Semantic
+| Token | Value | Usage |
+|---|---|---|
+| `--success` / `--success-tint` | `#10B981` / `#ECFDF5` | Confirmations |
+| `--warning` / `--warning-tint` | `#F59E0B` / `#FFFBEB` | Caution |
+| `--danger` / `--danger-tint` | `#EF4444` / `#FEF2F2` | Errors, destructive |
+
+### Category accents
+`--cat-saas`, `--cat-validation`, `--cat-community`, `--cat-productivity`, `--cat-other` — each with a `-bg` tint companion. Used on problem tag pills.
+
+### Glass surfaces
+| Token | Value |
+|---|---|
+| `--glass-dark` | `rgba(255,255,255,0.07)` |
+| `--glass-dark-border` | `rgba(255,255,255,0.13)` |
+| `--glass-light` | `rgba(254,250,224,0.80)` |
+| `--glass-light-border` | `rgba(255,255,255,0.90)` |
+
+`backdrop-filter: blur(...)` is **permitted** on these surfaces (it's part of the look). Do not extend to other elements.
 
 ---
 
 ## Typography
 
-- **Font family**: `"Manrope", system-ui, sans-serif`
-- **Import**: Google Fonts Manrope (weights 400, 500, 600, 700, 800)
-- **Color scheme**: `light` — never dark
+Two-font system. Display serif for editorial headings, sans for body / UI.
 
-| Role | Size | Weight | Color |
-|---|---|---|---|
-| Hero H1 | `clamp(2.6rem, 5vw, 4.6rem)` | 800 | `#111111` |
-| Hero H1 muted span | same | 800 | `#b0b0b0` |
-| Section H2 | `clamp(1.8rem, 3vw, 2.6rem)` | 700 | `#111111` |
-| Card H2 | `1.4rem` | 700 | `#111111` |
-| Card H3 | `1rem` | 600 | `#111111` |
-| Body / descriptions | `0.92rem–1rem` | 400 | `#777777` |
-| Nav links | `0.92rem` | 500 | `#555555` |
-| Section pill | `0.78rem` | 400 | `#777777` |
-| Tag pill | `0.75rem` | 500 | `#555555` |
-| Meta / timestamps | `0.8rem–0.82rem` | 500 | `#999999–#aaaaaa` |
-| Form label | `0.875rem` | 600 | `#333333` |
-| Form input | `0.92rem` | 400 | `#111111` |
+- `--font-display`: `"Lora", Georgia, serif` (weights 400/500/600/700, plus italics)
+- `--font-body`: `"Inter", system-ui, -apple-system, sans-serif` (weights 400/500/600/700/800)
 
-Letter spacing:
-- Hero H1: `-0.035em`
-- Section H2: `-0.025em`
-- Card H2: `-0.02em`
+Use **display** for: h1, h2, h3 in editorial/marketing pages (Landing, About, Contact, Login brand panel), hero headlines, page section titles. Use **body** for everything else.
+
+### Size scale
+| Token | Value |
+|---|---|
+| `--fs-xs` | `0.75rem` |
+| `--fs-sm` | `0.8125rem` |
+| `--fs-base` | `0.9rem` |
+| `--fs-md` | `0.95rem` |
+| `--fs-lg` | `1.125rem` |
+| `--fs-xl` | `1.35rem` |
+| `--fs-2xl` | `1.75rem` |
+| `--fs-3xl` | `2.5rem` |
+| `--fs-hero` | `clamp(3rem, 5.5vw, 4.8rem)` |
+
+### Weight scale
+`--fw-normal` 400 · `--fw-medium` 500 · `--fw-semibold` 600 · `--fw-bold` 700 · `--fw-extrabold` 800 · `--fw-black` 900.
+
+### Line height
+`--lh-tight` 1.08 · `--lh-snug` 1.28 · `--lh-normal` 1.55 · `--lh-relaxed` 1.72.
+
+### Letter spacing
+`--ls-tight` -0.045em (display headlines) · `--ls-snug` -0.025em (h2/h3) · `--ls-normal` -0.01em.
+
+---
+
+## Spacing
+
+`--sp-1` 0.25rem · `--sp-2` 0.5rem · `--sp-3` 0.75rem · `--sp-4` 1rem · `--sp-5` 1.25rem · `--sp-6` 1.5rem · `--sp-8` 2rem · `--sp-10` 2.5rem · `--sp-12` 3rem · `--sp-16` 4rem · `--sp-20` 5rem · `--sp-24` 6rem.
 
 ---
 
 ## Border Radius
 
-| Element | Radius |
-|---|---|
-| Navbar, hero section | `16–24px` |
-| Cards (problem, info, feature) | `20px` |
-| Buttons (primary, secondary) | `10px` |
-| Tag pills, section pills | `999px` (full round) |
-| Form inputs / textareas | `10px` |
-| Comment bubbles | `12px` |
-| Tab bar container | `10px` |
-| Tab bar active item | `7px` |
-| Validation buttons | `8px` |
-| Ghost "I face this too" button | `8px` |
+| Token | Value | Usage |
+|---|---|---|
+| `--radius-sm` | `6px` | Small chips, hairline corners |
+| `--radius-md` | `10px` | Buttons (legacy), tag pills |
+| `--radius-lg` | `14px` | Inputs, smaller cards |
+| `--radius-xl` | `18px` | Cards, panels |
+| `--radius-2xl` | `22px` | Large cards, leaderboard items, hero cards |
+| `--radius-full` | `9999px` | Pills, **buttons**, navbar shell, dividers |
+
+**Buttons are pill-shaped** (`--radius-full`). All three sizes (sm/md/lg). Arrow circles inside buttons stay `border-radius: 50%`.
 
 ---
 
 ## Shadows
 
-| Element | Shadow |
+| Token | Value |
 |---|---|
-| Navbar | `0 1px 6px rgba(0,0,0,0.06)` |
-| Cards (default) | `0 2px 12px rgba(0,0,0,0.05)` |
-| Cards (hover) | `0 10px 28px rgba(0,0,0,0.09)` |
-| Tab bar active | `0 1px 4px rgba(0,0,0,0.1)` |
-| Focus ring | `0 0 0 3px rgba(43,127,255,0.12)` |
+| `--light-shadow-sm` | `0 1px 3px rgba(44,58,44,0.07), 0 1px 2px rgba(44,58,44,0.05)` |
+| `--light-shadow-md` | `0 4px 16px rgba(44,58,44,0.09), 0 2px 6px rgba(44,58,44,0.05)` |
+| `--light-shadow-lg` | `0 12px 40px rgba(44,58,44,0.10), 0 4px 12px rgba(44,58,44,0.05)` |
 
-No heavy shadows. No colored shadows. No `backdrop-filter`.
-
----
-
-## Components
-
-### Navbar
-- White card (`#ffffff`), `border-radius: 16px`, subtle shadow
-- Left: logo (blue dot + brand name, bold)
-- Center: nav links (gray, hover → dark)
-- Right: "Sign in" text button + "Post a problem" primary button
-- On mobile (`< 920px`): hide center nav links
-
-### Section Pill Label
-- Small rounded badge above every section heading
-- `border: 1px solid #cccccc`, `background: #ffffff`, `color: #777777`
-- `border-radius: 999px`, `padding: 0.28rem 1rem`, `font-size: 0.78rem`
-- On blue accent cards: `background: rgba(255,255,255,0.15)`, `border-color: rgba(255,255,255,0.3)`, `color: #ffffff`
-
-### Hero Section
-- `background-color: #f8f8f8` with CSS dot grid: `radial-gradient(circle, #d0d0d0 1px, transparent 1px)` at `22px 22px`
-- `border-radius: 24px`, centered text, `padding: 5.5rem 2rem 4.5rem`
-- H1: bold dark + muted gray span for second line (like "all in one place")
-- Subtitle: gray, max 42ch wide
-- Two CTA buttons centered below
-
-### Primary Button
-- `background: #2b7fff`, `color: #ffffff`, `border-radius: 10px`
-- `padding: 0.7rem 1.5rem`, `font-weight: 600`, `font-size: 0.92rem`
-- Hover: `#1a6fef` + `translateY(-1px)`
-
-### Secondary / Outline Button
-- `background: #ffffff`, `border: 1px solid #cccccc`, `color: #111111`, `border-radius: 10px`
-- Hover: `border-color: #888888` + `translateY(-1px)`
-
-### Problem Card
-- White, `border: 1px solid #ebebeb`, `border-radius: 20px`, soft shadow
-- Top row: tag pill (category) + validation count
-- H3 title: 600 weight, dark
-- Excerpt: gray, small
-- Footer (border-top `#f0f0f0`): "👍 I face this too" ghost-blue button + comment count
-
-### Tag Pill
-- `background: #f3f3f3`, `color: #555555`, `border-radius: 999px`
-- `padding: 0.22rem 0.65rem`, `font-size: 0.75rem`, `font-weight: 500`
-
-### Info Card (white)
-- Same card style as problem card
-- Section pill label on top, then H2, then body text
-
-### Info Card (accent — blue)
-- `background: #2b7fff`, `border-color: #2b7fff`
-- H2: white; body/list: `rgba(255,255,255,0.85)`
-- Section pill adapted (white-tinted)
-
-### Tab Bar
-- Container: `background: #f0f0f0`, `border-radius: 10px`, `padding: 0.25rem`
-- Buttons: transparent, `color: #777777`, `border-radius: 7px`
-- Active: white bg, dark text, subtle shadow
-
-### Form Fields
-- Label: `0.875rem`, 600 weight, `#333333`
-- Input/textarea: white bg, `border: 1px solid #dcdcdc`, `border-radius: 10px`
-- Focus: `border-color: #2b7fff` + blue focus ring
-- Char counter: `0.76rem`, `#aaaaaa`, right-aligned
-
-### Auth Tabs
-- `border-bottom: 1px solid #ebebeb` on container
-- Each tab: transparent bg, `border-bottom: 2px solid transparent`
-- Active: `color: #2b7fff`, `border-bottom-color: #2b7fff`
-
-### Validation Buttons (👍 / 👎)
-- `border: 1px solid #ebebeb`, white bg, gray text, `border-radius: 8px`
-- Hover / active: `border-color: #2b7fff`, `color: #2b7fff`, `background: #eff5ff`
-
-### Comment / Reply
-- Comment: `background: #f9f9f9`, `border: 1px solid #ebebeb`, `border-radius: 12px`
-- Reply: `margin-left: 2rem` under parent
-- Author name: `0.82rem`, 600 weight, `#333333`
-- Text: `0.88rem`, `#555555`
-
-### Skeleton Loader
-- `background` shimmer: `linear-gradient(90deg, #f0f0f0 25%, #e4e4e4 50%, #f0f0f0 75%)`
-- `animation: shimmer 1.5s infinite`
-
-### Spinner
-- `36px` circle, `border: 3px solid #ebebeb`, `border-top-color: #2b7fff`
-- `animation: spin 0.7s linear infinite`
+Shadows are sage-tinted (RGB matches `--dark-bg`), not pure black. Keep opacity under `0.12`.
 
 ---
 
 ## Layout
 
-- Page shell: `width: min(1160px, calc(100% - 2rem))`, `margin: 0 auto`, `padding: 1.5rem 0 5rem`
-- Problem grid: `repeat(3, 1fr)`, `gap: 1rem` → collapses to `1fr` on mobile
-- Split panel: `repeat(2, 1fr)`, `gap: 1rem` → collapses to `1fr` on mobile
-- Section header: `text-align: center`, `margin: 3.5rem 0 1.75rem`
-- Breakpoint: `920px`
+| Token | Value | Notes |
+|---|---|---|
+| `--max-w` | `1120px` | Page content width |
+| `--max-w-sm` | `640px` | Narrow column (legal pages) |
+| `--max-w-auth` | `420px` | Auth form column |
+| `--nav-h` | `92px` | Navbar height + breathing room |
+| Breakpoint | `920px` | Tablet → mobile |
+| Breakpoint | `640px` | Phone |
+
+Page shell: `width: min(var(--max-w), calc(100% - 2rem))`, `margin: 0 auto`.
+
+Navbar is `position: fixed`, sits floating with `top: 1.6rem`. Page content needs `padding-top: var(--nav-h)` or sections use `scroll-margin-top: calc(var(--nav-h) + 1.5rem)`. Login + Contact pages use a split layout where the panels apply `padding-top: calc(var(--nav-h) + ...)` directly so the panels go edge-to-edge with no body bg showing.
+
+---
+
+## Components
+
+### Navbar (`mast`)
+- Cream pill `#fefae0`, `border-radius: 999px`, floats at `top: 1.6rem`
+- Brand badge: dark square `#1e2b1e` with cream stem SVG inside
+- Wordmark: "Build**From**" — "Build" dark, "From" emerald
+- Dividers: 1px vertical lines `rgba(30,43,30,0.14)` separating brand / nav rail / actions
+- Nav links: dot marker + label, active = dark pill bg `#1e2b1e` + cream text
+- Actions: user button (avatar + name + chevron) or "Sign in" link, then "Post a problem" dark CTA
+
+### Footer
+- Cream zone with brand column (logo badge + wordmark + tagline + CTAs) + 3-column links grid (Product / Company / Account) + Legal & Policies row + bottom copyright
+- Account column is **auth-aware**: signed in shows profile/projects/waitlists/builder/sign-out, signed out shows sign-in/get-started
+- Brand badge: cream `#fefae0` rounded square with sage + tan blobs inside
+
+### Buttons (`<Button />`)
+Polymorphic component. Variants:
+- `contained` (default) — emerald solid bg, cream text. On dark zones: cream bg, dark text.
+- `outlined` — transparent bg, sage border. On dark: cream border + text.
+- `text` — bare link-style.
+- `ghost` — emerald tint bg, no border.
+
+Modifiers: `size` (`sm` / `md` / `lg`), `onDark`, `trailingArrow` (renders a circle with arrow on hover), `fullWidth`, `loading`, polymorphic `as` / `to` for Link integration.
+
+Shape: pill (`border-radius: 999px`) at every size. Arrow circle inside is `50%`.
+
+### Hero (editorial, two-tone split — landing page)
+- Dark column on the left (`--dark-bg`): h1 in display serif, cream copy, CTA row, stats row, animated entrance
+- Light column on the right: live feed / illustrative content card
+- Optional scroll-driven `lp-hero-recede` animation on the inner block (be careful — known footgun: !important transform applied at scrollY=0 distorts the hero at page load)
+
+### Hero (centered band — About, Contact)
+- Solid `--dark-bg` band, optional radial green glow behind text
+- Section pill ("About", "Contact") + display-serif h1 + muted cream paragraph
+
+### Cards
+- Light surface `#ffffff`, border `var(--light-border-soft)`, `border-radius: var(--radius-xl)`, `var(--light-shadow-sm)` (hover → `-md`)
+- Top accent variants: `border-top: 3px solid var(--emerald)` for stat cards, `border-left: 4px solid var(--emerald)` for quote/leaderboard
+
+### Section Pill
+- Small uppercase label above section headings
+- Light: `background: var(--emerald-tint)`, `color: var(--emerald-hover)`, `border-radius: 999px`, `font-size: var(--fs-xs)`, `letter-spacing: 0.08em`
+- Dark variant: `section-pill section-pill--dark` — translucent cream on dark zones
+
+### Form fields
+- Label: `var(--fs-sm)`, semibold, `var(--light-text-sec)`
+- Input: white bg, `border: 1px solid var(--light-border)`, `border-radius: var(--radius-lg)`
+- Focus: `border-color: var(--emerald)` + emerald glow ring
+- Dark zone variant: rgba-white fill, cream text, emerald focus
+
+### Tabs (login + contact)
+- Container: `background: var(--light-surface)`, 1px soft border, `border-radius: var(--radius-xl)`, `padding: 3px`
+- Tab: transparent → active = white bg + small shadow + dark text. Each tab `border-radius: calc(var(--radius-xl) - 2px)`.
+
+### Toast
+- Bottom-center stack via `ToastContext`
+- Variants: success (emerald), error (danger), info
+
+### Skeleton / Spinner
+- Shimmer: `linear-gradient(90deg, var(--light-elevated) 25%, var(--light-surface) 50%, var(--light-elevated) 75%)`, `animation: shimmer 1.5s infinite`
+- Spinner: 36px circle, 3px sage border, top emerald, `animation: spin 0.7s linear infinite`
+
+---
+
+## Animation
+
+- `--ease-out` — content entrances
+- `--ease-bump` — emphasis (CTA pulse, badge ping)
+- `--dur-fast` 120ms — micro interactions (hover, focus)
+- `--dur-base` 200ms — most transitions
+- `--dur-slow` 350ms — layout shifts
+- `--dur-enter` 600ms — page / section entrances
+
+Respect `prefers-reduced-motion`.
 
 ---
 
 ## What to NEVER do
 
-- No dark backgrounds, dark cards, or dark modals
-- No glassmorphism (`backdrop-filter`, semi-transparent dark overlays)
-- No orange (`#f8a92f`) anywhere
-- No heavy drop shadows (`box-shadow` opacity above `0.12`)
-- No `text-transform: uppercase` on body text or headings
-- No colored text other than blue (`#2b7fff`) for interactive elements
-- No border-radius above `24px` on any element
-- No gradient backgrounds on cards (solid colors only)
-- No custom one-off inline styles — always use a CSS class
-- No extra fonts — Manrope only
+- No emoji icons inside primary UI chrome (navbar, buttons, headings). Use SVG. Emoji is OK in body copy, footer signal blocks, footer link icons sparingly.
+- No pure black (`#000`). Use `--light-text` (`#2c3a2c`).
+- No glassmorphism outside the four `--glass-*` tokens. No `backdrop-filter` on cards or modals.
+- No heavy shadows (opacity > `0.12`).
+- No hardcoded hex values in component CSS — use tokens. (Exception: SVG fills inside JSX components for the logo badge.)
+- No gradient backgrounds on regular cards — only the dark-zone brand panels and the LP hero use gradients.
+- No `text-transform: uppercase` on body or h1/h2. Allowed on small labels (section pills, channel labels, masthead "BUILDFROM" mark).
+- No fonts beyond Lora + Inter.
+- No new top-level CSS files. Edit `design-tokens.css` / `base.css` / `components.css` / `page-primitives.css`, or scope to a `PageName.css` next to the page.
+- No inline `style={{ ... }}` — always a CSS class.
+
+---
+
+## File layout
+
+```
+apps/frontend/src/styles/
+  design-tokens.css   — :root variables (source of truth)
+  base.css            — resets, body, scrollbar, focus ring
+  components.css      — Navbar, Footer, Buttons, cards, forms, badges, etc.
+  page-primitives.css — page-shell, section-header, section-pill, content-wrap, cta-section
+  detail-page.css     — shared layout for problem / project detail pages
+  pages.css           — page-specific styles for older pages (mostly LandingPage)
+apps/frontend/src/pages/<PageName>.css — per-page styles
+```
