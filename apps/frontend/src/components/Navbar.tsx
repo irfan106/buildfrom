@@ -31,6 +31,7 @@ export function Navbar() {
     { to: "/discover", label: "Discover" },
     { to: "/builders", label: "Builders" },
     { to: "/about", label: "About" },
+    { to: "/contact", label: "Contact" },
   ];
 
   return (

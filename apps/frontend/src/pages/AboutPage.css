@@ -175,30 +175,59 @@
   margin: 0;
 }
 
-/* ── Team note ───────────────────────────────────────── */
+/* ── Closing card ────────────────────────────────────── */
 
-.about-team-note {
+.about-closing {
   background: var(--dark-bg);
   border-radius: var(--radius-xl);
-  padding: var(--sp-12) var(--sp-8);
-  text-align: center;
+  padding: var(--sp-12);
   margin: var(--sp-8) 0 0;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: var(--sp-10);
+  align-items: center;
 }
 
-.about-team-note h3 {
+.about-closing-divider {
+  width: 1px;
+  align-self: stretch;
+  background: rgba(254, 250, 224, 0.12);
+}
+
+.about-closing-note h3 {
   font-family: var(--font-display);
-  font-size: var(--fs-2xl);
+  font-size: clamp(1.5rem, 2.4vw, 2.2rem);
   font-weight: var(--fw-bold);
   color: var(--dark-text);
+  letter-spacing: var(--ls-tight);
+  line-height: 1.12;
+  margin: 0 0 var(--sp-4);
+}
+
+.about-closing-note p {
+  font-size: var(--fs-base);
+  color: var(--dark-text-muted);
+  line-height: var(--lh-relaxed);
+  margin: 0;
+  max-width: 38ch;
+}
+
+.about-closing-cta h2 {
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 2.4vw, 2.2rem);
+  font-weight: var(--fw-bold);
+  color: var(--dark-text);
+  letter-spacing: var(--ls-tight);
+  line-height: 1.12;
   margin: 0 0 var(--sp-3);
 }
 
-.about-team-note p {
+.about-closing-cta p {
   font-size: var(--fs-base);
   color: var(--dark-text-muted);
-  margin: 0 auto;
-  max-width: 52ch;
   line-height: var(--lh-relaxed);
+  margin: 0;
+  max-width: 40ch;
 }
 
 /* ── CTA buttons row ─────────────────────────────────── */
@@ -206,7 +235,6 @@
 .about-cta-buttons {
   display: flex;
   gap: var(--sp-4);
-  justify-content: center;
   flex-wrap: wrap;
   margin-top: var(--sp-6);
 }
@@ -217,6 +245,8 @@
   .about-mission { grid-template-columns: 1fr; gap: var(--sp-6); }
   .about-stat-grid { grid-template-columns: repeat(3, 1fr); }
   .values-grid { grid-template-columns: 1fr 1fr; }
+  .about-closing { grid-template-columns: 1fr; }
+  .about-closing-divider { width: auto; height: 1px; align-self: auto; }
 }
 
 @media (max-width: 640px) {

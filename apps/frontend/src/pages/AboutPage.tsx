@@ -146,24 +146,25 @@ export function AboutPage() {
           </div>
         </section>
 
-        {/* Team note */}
+        {/* Closing card: team note + CTA */}
         <section>
-          <div className="about-team-note">
-            <h3>Built by founders, for founders.</h3>
-            <p>
-              BuildFrom is an indie project born from the frustration of building products
-              nobody asked for. We've been there. We wanted a better way — so we built it.
-            </p>
-          </div>
-        </section>
-
-        {/* CTA */}
-        <section className="cta-section">
-          <h2>Ready to build something real?</h2>
-          <p>Browse validated problems and find your next project — one that people actually want.</p>
-          <div className="about-cta-buttons">
-            <Button to="/feed">Browse the feed</Button>
-            <Button variant="outlined" to="/contact">Get in touch</Button>
+          <div className="about-closing">
+            <div className="about-closing-note">
+              <h3>Built by founders,<br />for founders.</h3>
+              <p>
+                BuildFrom is an indie project born from the frustration of building products
+                nobody asked for. We've been there. We wanted a better way — so we built it.
+              </p>
+            </div>
+            <div className="about-closing-divider" aria-hidden="true" />
+            <div className="about-closing-cta">
+              <h2>Ready to build something real?</h2>
+              <p>Browse validated problems and find your next project — one that people actually want.</p>
+              <div className="about-cta-buttons">
+                <Button to="/feed" onDark trailingArrow>Browse the feed</Button>
+                <Button variant="outlined" onDark to="/contact">Get in touch</Button>
+              </div>
+            </div>
           </div>
         </section>
       </div>
