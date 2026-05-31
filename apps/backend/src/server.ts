@@ -13,7 +13,11 @@ export async function startServer() {
 
   app.use(
     cors({
-      origin: env.clientUrl
+      origin: (origin, cb) => {
+        if (!origin || origin.startsWith("http://localhost:")) return cb(null, true);
+        if (origin === env.clientUrl) return cb(null, true);
+        cb(new Error("CORS not allowed"));
+      },
     })
   );
 

@@ -3,7 +3,7 @@ import { gql } from "@apollo/client";
 export const POST_PROBLEM = gql`
   mutation PostProblem($input: CreateProblemInput!) {
     postProblem(input: $input) {
-      id title description category tags
+      id title description category tags audience frequency severity workaround
       validationCount notRelevantCount commentCount userId createdAt
     }
   }
@@ -102,7 +102,7 @@ export const CLAIM_IDEA = gql`
 export const UPSERT_BUILDER_PROFILE = gql`
   mutation UpsertBuilderProfile($input: UpsertBuilderProfileInput!) {
     upsertBuilderProfile(input: $input) {
-      userId skills experienceLevel availability bio links updatedAt
+      userId skills experienceLevel availability bio links lookingFor focusAreas timezone updatedAt
     }
   }
 `;
@@ -175,9 +175,23 @@ export const LEAVE_WAITLIST = gql`
 `;
 
 export const UPDATE_USER_PROFILE = gql`
-  mutation UpdateUserProfile($displayName: String, $bio: String) {
-    updateUserProfile(displayName: $displayName, bio: $bio) {
-      id displayName bio email createdAt
+  mutation UpdateUserProfile(
+    $displayName: String
+    $bio: String
+    $location: String
+    $website: String
+    $github: String
+    $twitter: String
+  ) {
+    updateUserProfile(
+      displayName: $displayName
+      bio: $bio
+      location: $location
+      website: $website
+      github: $github
+      twitter: $twitter
+    ) {
+      id displayName bio email location website github twitter createdAt
       problemsPosted {
         id title category validationCount commentCount createdAt
       }

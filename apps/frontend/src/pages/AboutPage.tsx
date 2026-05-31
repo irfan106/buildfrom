@@ -1,5 +1,6 @@
 import "./AboutPage.css";
 import { Link } from "react-router-dom";
+import { Button } from "../components/Button";
 import { Navbar } from "../components/Navbar";
 import { Footer } from "../components/Footer";
 
@@ -59,8 +60,6 @@ export function AboutPage() {
           </p>
         </div>
       </div>
-
-      <div className="hero-fade" />
 
       <div className="content-wrap">
         {/* Mission */}
@@ -162,9 +161,9 @@ export function AboutPage() {
         <section className="cta-section">
           <h2>Ready to build something real?</h2>
           <p>Browse validated problems and find your next project — one that people actually want.</p>
-          <div style={{ display: "flex", gap: "1rem", justifyContent: "center", flexWrap: "wrap" }}>
-            <Link to="/feed" className="btn-primary">Browse the feed</Link>
-            <Link to="/contact" className="btn-ghost">Get in touch</Link>
+          <div className="about-cta-buttons">
+            <Button to="/feed">Browse the feed</Button>
+            <Button variant="outlined" to="/contact">Get in touch</Button>
           </div>
         </section>
       </div>

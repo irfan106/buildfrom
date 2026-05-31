@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Button } from "./Button";
 
 type CommentAuthor = { id: string; displayName: string };
 
@@ -43,12 +44,12 @@ function ReplyForm({ onSubmit, onCancel }: ReplyFormProps) {
         autoFocus
       />
       <div className="comment-reply-actions">
-        <button type="submit" className="btn-primary btn-sm" disabled={loading || !text.trim()}>
+        <Button type="submit" size="sm" disabled={loading || !text.trim()} loading={loading}>
           {loading ? "Posting..." : "Reply"}
-        </button>
-        <button type="button" className="btn-ghost btn-sm" onClick={onCancel}>
+        </Button>
+        <Button variant="outlined" size="sm" onClick={onCancel}>
           Cancel
-        </button>
+        </Button>
       </div>
     </form>
   );

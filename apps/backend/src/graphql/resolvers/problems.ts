@@ -16,6 +16,10 @@ const seedProblems: ProblemRecord[] = [
       "People collect feedback in scattered tools instead of seeing demand signals in one place.",
     category: "Validation",
     tags: ["mvp", "validation", "saas"],
+    audience: "Indie hackers and solo founders",
+    frequency: "DAILY",
+    severity: "HIGH",
+    workaround: "Posting in Reddit/Twitter and manually counting reactions",
     validationCount: 18,
     notRelevantCount: 0,
     commentCount: 0,
@@ -31,6 +35,10 @@ const seedProblems: ProblemRecord[] = [
       "Ideas often stall because the right collaborators never see the problem early enough.",
     category: "Community",
     tags: ["founders", "builders", "community"],
+    audience: "Non-technical founders with validated ideas",
+    frequency: "WEEKLY",
+    severity: "BLOCKING",
+    workaround: "Posting on LinkedIn, cold outreach, or hiring agencies",
     validationCount: 12,
     notRelevantCount: 0,
     commentCount: 0,
@@ -47,7 +55,11 @@ function docToProblem(doc: FirebaseFirestore.DocumentSnapshot): ProblemRecord {
     id: doc.id,
     ...data,
     bestIdeaId: data.bestIdeaId ?? null,
-    ideaCount: data.ideaCount ?? 0
+    ideaCount: data.ideaCount ?? 0,
+    audience: data.audience ?? null,
+    frequency: data.frequency ?? null,
+    severity: data.severity ?? null,
+    workaround: data.workaround ?? null,
   };
 }
 
@@ -92,6 +104,30 @@ export async function listProblems(
   return snapshot.docs.map((d) => toProblemGQL(docToProblem(d), viewerId, db));
 }
 
+export async function countProblems(
+  sort: string,
+  db: Firestore | null
+): Promise<number> {
+  if (!db) return seedProblems.length;
+
+  const sevenDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+  let query: FirebaseFirestore.Query = db.collection("problems");
+
+  if (sort === "LATEST") {
+    query = query.orderBy("createdAt", "desc");
+  } else if (sort === "MOST_VALIDATED") {
+    query = query.orderBy("validationCount", "desc");
+  } else {
+    query = query
+      .where("createdAt", ">=", sevenDaysAgo.toISOString())
+      .orderBy("createdAt", "desc")
+      .orderBy("validationCount", "desc");
+  }
+
+  const snapshot = await query.select().get();
+  return snapshot.size;
+}
+
 export async function getProblem(
   id: string,
   viewerId: string | null,
@@ -108,7 +144,7 @@ export async function getProblem(
 }
 
 export async function createProblem(
-  input: { title: string; description: string; category?: string; tags?: string[] },
+  input: { title: string; description: string; category?: string; tags?: string[]; audience?: string; frequency?: string; severity?: string; workaround?: string },
   userId: string,
   db: Firestore | null
 ): Promise<ProblemGQL> {
@@ -118,6 +154,10 @@ export async function createProblem(
     description: input.description,
     category: input.category ?? null,
     tags: input.tags ?? [],
+    audience: input.audience ?? null,
+    frequency: (input.frequency as ProblemRecord["frequency"]) ?? null,
+    severity: (input.severity as ProblemRecord["severity"]) ?? null,
+    workaround: input.workaround ?? null,
     validationCount: 0,
     notRelevantCount: 0,
     commentCount: 0,

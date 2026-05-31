@@ -45,36 +45,28 @@
   margin-top: var(--sp-10);
 }
 
-/* ── Step cards — Floating 3D ────────────────────────── */
+/* ── Step cards ──────────────────────────────────────── */
 
 .step-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--sp-5);
   margin-top: var(--sp-6);
-  perspective: 1200px;
 }
 
 .step-card {
   background: var(--light-surface);
   border: 1px solid var(--light-border-soft);
+  border-top: 3px solid var(--light-border-soft);
   border-radius: var(--radius-xl);
   padding: var(--sp-6);
-  transition: box-shadow var(--dur-slow) ease, border-color var(--dur-slow) ease, transform var(--dur-base) var(--ease-out);
-  box-shadow: 0 4px 12px rgba(0,0,0,0.03), 0 1px 2px rgba(0,0,0,0.02);
-  transform-style: preserve-3d;
+  transition: box-shadow 150ms, border-top-color 150ms;
+  box-shadow: var(--light-shadow-sm);
 }
 
-/* Give them a subtle continuous float */
-.step-card:nth-child(1) { animation: floatCard 6s ease-in-out infinite; }
-.step-card:nth-child(2) { animation: floatCard2 7s ease-in-out infinite 0.5s; }
-.step-card:nth-child(3) { animation: floatCard 6.5s ease-in-out infinite 1s; }
-
 .step-card:hover {
-  animation-play-state: paused;
-  box-shadow: 0 12px 32px rgba(0,0,0,0.06), 0 4px 8px rgba(0,0,0,0.03);
-  border-color: var(--emerald-lighter);
-  transform: perspective(600px) rotateX(0deg) rotateY(0deg) translateY(-8px) scale(1.02) !important;
+  box-shadow: var(--light-shadow-md);
+  border-top-color: var(--emerald-light);
 }
 
 .step-number {
@@ -84,14 +76,12 @@
   align-items: center;
   justify-content: center;
   background: var(--emerald-tint);
-  color: var(--emerald);
+  color: var(--emerald-hover);
   font-family: var(--font-display);
   font-size: var(--fs-xs);
   font-weight: var(--fw-extrabold);
   margin-bottom: var(--sp-4);
   border: 1px solid var(--emerald-lighter);
-  transform: translateZ(20px);
-  box-shadow: 0 4px 8px rgba(99,102,241,0.1);
 }
 
 .step-card h3 {
@@ -101,7 +91,6 @@
   color: var(--light-text);
   margin: 0 0 var(--sp-2);
   letter-spacing: var(--ls-snug);
-  transform: translateZ(10px);
 }
 
 .step-card p {
@@ -109,7 +98,6 @@
   color: var(--light-text-sec);
   line-height: var(--lh-relaxed);
   margin: 0;
-  transform: translateZ(5px);
 }
 
 /* ── Split / info panels ─────────────────────────────── */
@@ -283,7 +271,7 @@
   .hero-stat-divider { display: none; }
   .step-grid, .split-panel { grid-template-columns: 1fr; }
   .section-header { margin: var(--sp-12) 0 var(--sp-6); }
-  .step-card { transform: none !important; animation: none !important; }
+  .step-card { border-top-width: 1px; }
   .detail-card { padding: var(--sp-5); }
   .detail-layout { padding: 0 var(--sp-2); }
   .project-header { flex-direction: column; }

@@ -1,6 +1,6 @@
 import { GraphQLError } from "graphql";
 import { firebase } from "../lib/firebase.js";
-import { listProblems, getProblem, createProblem, validateProblem } from "./resolvers/problems.js";
+import { listProblems, countProblems, getProblem, createProblem, validateProblem } from "./resolvers/problems.js";
 import { getComments, addComment } from "./resolvers/comments.js";
 import { getUser, getMe, updateUserProfile } from "./resolvers/users.js";
 import { listIdeas, getIdea, createIdea, toggleIdeaVote, markBestIdea } from "./resolvers/ideas.js";
@@ -36,13 +36,16 @@ export const root = {
     { sort = "TRENDING", limit = 25, offset = 0 }: { sort?: string; limit?: number; offset?: number },
     context: Context
   ) => listProblems(sort, limit, offset, context.auth?.userId ?? null, firebase.db),
+  problemsCount: (
+    { sort = "TRENDING" }: { sort?: string }
+  ) => countProblems(sort, firebase.db),
   problem: ({ id }: { id: string }, context: Context) =>
     getProblem(id, context.auth?.userId ?? null, firebase.db),
   comments: ({ problemId }: { problemId: string }) => getComments(problemId, firebase.db),
   user: ({ id }: { id: string }) => getUser(id, firebase.db),
   me: (_: unknown, context: Context) => {
     requireAuth(context.auth);
-    return getMe(context.auth.userId, firebase.db);
+    return getMe(context.auth.userId, context.auth.email, firebase.db);
   },
   ideas: ({ problemId }: { problemId: string }, context: Context) =>
     listIdeas(problemId, context.auth?.userId ?? null, firebase.db),
@@ -153,7 +156,7 @@ export const root = {
 
   // ── Mutations ─────────────────────────────────────────────
   postProblem: (
-    { input }: { input: { title: string; description: string; category?: string; tags?: string[] } },
+    { input }: { input: { title: string; description: string; category?: string; tags?: string[]; audience?: string; frequency?: string; severity?: string; workaround?: string } },
     context: Context
   ) => {
     requireAuth(context.auth);
@@ -176,12 +179,12 @@ export const root = {
     return addComment(problemId, text, parentId ?? null, context.auth.userId, firebase.db);
   },
   updateUserProfile: (
-    { displayName, bio }: { displayName?: string; bio?: string },
+    { displayName, bio, location, website, github, twitter }: { displayName?: string; bio?: string; location?: string; website?: string; github?: string; twitter?: string },
     context: Context
   ) => {
     requireAuth(context.auth);
     if (!firebase.db) throw new GraphQLError("Firebase not configured");
-    return updateUserProfile(context.auth.userId, context.auth.email, displayName, bio, firebase.db);
+    return updateUserProfile(context.auth.userId, context.auth.email, displayName, bio, location, website, github, twitter, firebase.db);
   },
   postIdea: (
     { input }: { input: { problemId: string; title: string; description: string; link?: string } },
@@ -215,7 +218,7 @@ export const root = {
     };
   },
   upsertBuilderProfile: (
-    { input }: { input: { skills: Skill[]; experienceLevel: string; availability: string; bio?: string; links?: string[] } },
+    { input }: { input: { skills: Skill[]; experienceLevel: string; availability: string; bio?: string; links?: string[]; lookingFor?: string[]; focusAreas?: string[]; timezone?: string } },
     context: Context
   ) => {
     requireAuth(context.auth);

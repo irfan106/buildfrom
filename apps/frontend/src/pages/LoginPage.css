@@ -1,0 +1,290 @@
+/* ── Login page — split panel ─────────────────────────── */
+
+.login-wrap {
+  min-height: 100vh;
+  display: flex;
+  align-items: stretch;
+}
+
+.login-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: 100%;
+}
+
+/* ── Brand panel (left) ───────────────────────────────── */
+
+.login-brand {
+  background: linear-gradient(160deg, var(--emerald-hover) 0%, var(--emerald) 100%);
+  padding: var(--sp-16, 4rem) var(--sp-12, 3rem);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.login-brand::after {
+  content: "";
+  position: absolute;
+  bottom: -80px;
+  right: -80px;
+  width: 320px;
+  height: 320px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.05);
+  pointer-events: none;
+}
+
+.login-brand-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-10, 2.5rem);
+}
+
+.login-brand-mark-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.8);
+}
+
+.login-brand-mark-name {
+  font-family: var(--font-display);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.login-brand-headline {
+  font-family: var(--font-display);
+  font-size: clamp(1.8rem, 3vw, 2.6rem);
+  font-weight: var(--fw-extrabold);
+  color: #fff;
+  letter-spacing: var(--ls-tight);
+  line-height: 1.15;
+  margin: 0 0 var(--sp-4);
+}
+
+.login-brand-sub {
+  font-size: var(--fs-base);
+  color: rgba(255, 255, 255, 0.75);
+  line-height: 1.6;
+  margin: 0 0 var(--sp-10, 2.5rem);
+  max-width: 340px;
+}
+
+.login-brand-features {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.login-brand-feature {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+}
+
+.login-brand-feature-check {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 2px;
+}
+
+.login-brand-feature-check svg {
+  display: block;
+}
+
+.login-brand-feature-text {
+  font-size: var(--fs-sm);
+  color: rgba(255, 255, 255, 0.8);
+  line-height: 1.5;
+}
+
+/* ── Form panel (right) ───────────────────────────────── */
+
+.login-form-panel {
+  background: var(--light-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-12, 3rem) var(--sp-8);
+}
+
+.login-form-inner {
+  width: 100%;
+  max-width: 400px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-6);
+}
+
+/* ── Header ───────────────────────────────────────────── */
+
+.login-form-heading {
+  font-family: var(--font-display);
+  font-size: clamp(1.4rem, 2.5vw, 1.9rem);
+  font-weight: var(--fw-extrabold);
+  color: var(--light-text);
+  letter-spacing: var(--ls-tight);
+  margin: 0;
+}
+
+.login-form-sub {
+  font-size: var(--fs-sm);
+  color: var(--light-text-muted);
+  margin: var(--sp-1) 0 0;
+}
+
+.login-context-note {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--emerald-tint);
+  border: 1px solid var(--emerald-lighter);
+  border-radius: var(--radius-lg);
+  font-size: var(--fs-xs);
+  color: var(--emerald-hover);
+}
+
+.login-context-note-icon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  color: var(--emerald);
+}
+
+/* ── Tabs ─────────────────────────────────────────────── */
+
+.login-tabs {
+  display: flex;
+  background: var(--light-surface);
+  border: 1px solid var(--light-border-soft);
+  border-radius: var(--radius-xl);
+  padding: 3px;
+  gap: 3px;
+}
+
+.login-tab {
+  flex: 1;
+  background: transparent;
+  border: none;
+  border-radius: calc(var(--radius-xl) - 2px);
+  padding: var(--sp-2) var(--sp-4);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--light-text-muted);
+  cursor: pointer;
+  transition: background var(--dur-base), color var(--dur-base), box-shadow var(--dur-base);
+}
+
+.login-tab:hover:not(.login-tab--active) {
+  color: var(--light-text);
+}
+
+.login-tab--active {
+  background: var(--light-surface);
+  color: var(--light-text);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+/* ── Form fields ──────────────────────────────────────── */
+
+.login-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+/* ── Divider ──────────────────────────────────────────── */
+
+.login-divider {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  font-size: var(--fs-xs);
+  color: var(--light-text-faint);
+}
+
+.login-divider::before,
+.login-divider::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--light-border);
+}
+
+/* ── Error ────────────────────────────────────────────── */
+
+.login-error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--danger-tint, #fff5f5);
+  border: 1px solid var(--danger-lighter, #fca5a5);
+  border-radius: var(--radius-lg);
+  font-size: var(--fs-sm);
+  color: var(--danger, #dc2626);
+}
+
+/* ── Back link ────────────────────────────────────────── */
+
+.login-back-link {
+  display: inline-flex;
+  align-items: center;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  color: var(--light-text-muted);
+  text-decoration: none;
+  transition: color 120ms;
+}
+
+.login-back-link:hover { color: var(--emerald); }
+
+/* ── Footer note ──────────────────────────────────────── */
+
+.login-footer-note {
+  text-align: center;
+  font-size: var(--fs-xs);
+  color: var(--light-text-faint);
+  line-height: 1.5;
+}
+
+/* ── Responsive ──────────────────────────────────────── */
+
+@media (max-width: 768px) {
+  .login-split {
+    grid-template-columns: 1fr;
+  }
+
+  .login-brand {
+    padding: var(--sp-10) var(--sp-6) var(--sp-8);
+    min-height: 220px;
+    justify-content: flex-start;
+  }
+
+  .login-brand-mark { margin-bottom: var(--sp-4); }
+  .login-brand-headline { font-size: 1.5rem; }
+  .login-brand-sub { display: none; }
+  .login-brand-features { display: none; }
+  .login-brand::after { display: none; }
+
+  .login-form-panel {
+    padding: var(--sp-8) var(--sp-5);
+    align-items: flex-start;
+  }
+
+  .login-form-inner { max-width: 100%; }
+}

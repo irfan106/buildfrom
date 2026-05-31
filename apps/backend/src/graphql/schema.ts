@@ -2,12 +2,30 @@ import { buildSchema } from "graphql";
 export { root } from "./root.js";
 
 export const schema = buildSchema(`
+  enum ProblemFrequency {
+    DAILY
+    WEEKLY
+    MONTHLY
+    RARELY
+  }
+
+  enum ProblemSeverity {
+    LOW
+    MEDIUM
+    HIGH
+    BLOCKING
+  }
+
   type Problem {
     id: ID!
     title: String!
     description: String!
     category: String
     tags: [String!]!
+    audience: String
+    frequency: ProblemFrequency
+    severity: ProblemSeverity
+    workaround: String
     validationCount: Int!
     notRelevantCount: Int!
     commentCount: Int!
@@ -44,6 +62,10 @@ export const schema = buildSchema(`
     displayName: String!
     bio: String
     email: String!
+    location: String
+    website: String
+    github: String
+    twitter: String
     createdAt: String!
     problemsPosted: [Problem!]!
     builderProfile: BuilderProfile
@@ -139,6 +161,13 @@ export const schema = buildSchema(`
     timeline: [AnalyticsTimePoint!]!
   }
 
+  enum CollaborationType {
+    CO_FOUNDER
+    CONTRACTOR
+    SIDE_PROJECT
+    OPEN_SOURCE
+  }
+
   type BuilderProfile {
     userId: ID!
     user: User!
@@ -147,6 +176,9 @@ export const schema = buildSchema(`
     availability: Availability!
     bio: String
     links: [String!]!
+    lookingFor: [CollaborationType!]!
+    focusAreas: [String!]!
+    timezone: String
     createdAt: String!
     updatedAt: String!
   }
@@ -204,6 +236,10 @@ export const schema = buildSchema(`
     description: String!
     category: String
     tags: [String!]
+    audience: String
+    frequency: ProblemFrequency
+    severity: ProblemSeverity
+    workaround: String
   }
 
   input CreateIdeaInput {
@@ -219,6 +255,9 @@ export const schema = buildSchema(`
     availability: Availability!
     bio: String
     links: [String!]
+    lookingFor: [CollaborationType!]
+    focusAreas: [String!]
+    timezone: String
   }
 
   input UpdateProjectInput {
@@ -260,6 +299,7 @@ export const schema = buildSchema(`
     health: String!
     firebaseConfigured: Boolean!
     problems(sort: SortOrder, limit: Int, offset: Int): [Problem!]!
+    problemsCount(sort: SortOrder): Int!
     problem(id: ID!): Problem
     comments(problemId: ID!): [Comment!]!
     user(id: ID!): User
@@ -287,7 +327,7 @@ export const schema = buildSchema(`
     postProblem(input: CreateProblemInput!): Problem!
     validateProblem(problemId: ID!, type: ValidationType!): Problem!
     addComment(problemId: ID!, text: String!, parentId: ID): Comment!
-    updateUserProfile(displayName: String, bio: String): User!
+    updateUserProfile(displayName: String, bio: String, location: String, website: String, github: String, twitter: String): User!
     postIdea(input: CreateIdeaInput!): Idea!
     voteIdea(ideaId: ID!): Idea!
     markBestIdea(problemId: ID!, ideaId: ID): Problem!

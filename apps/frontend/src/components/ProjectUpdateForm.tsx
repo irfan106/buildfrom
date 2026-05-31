@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useMutation } from "@apollo/client/react";
 import { UpdateType } from "./MilestoneTypeBadge";
+import { Button } from "./Button";
 import { useToast } from "../context/ToastContext";
 import { POST_PROJECT_UPDATE } from "../graphql/mutations";
 import { ProjectUpdate } from "./ProjectUpdateCard";
@@ -81,9 +82,9 @@ export function ProjectUpdateForm({ projectId, onPosted }: Props) {
 
   if (!open) {
     return (
-      <button className="btn-primary btn-sm" onClick={() => setOpen(true)}>
+      <Button size="sm" onClick={() => setOpen(true)}>
         + Post update
-      </button>
+      </Button>
     );
   }
 
@@ -156,8 +157,8 @@ export function ProjectUpdateForm({ projectId, onPosted }: Props) {
         </div>
 
         <div className="idea-form-actions">
-          <button type="submit" className="btn-primary" disabled={loading}>{loading ? "Posting…" : "Post update"}</button>
-          <button type="button" className="btn-ghost" onClick={reset}>Cancel</button>
+          <Button type="submit" loading={loading}>{loading ? "Posting…" : "Post update"}</Button>
+          <Button variant="outlined" onClick={reset}>Cancel</Button>
         </div>
       </form>
     </div>

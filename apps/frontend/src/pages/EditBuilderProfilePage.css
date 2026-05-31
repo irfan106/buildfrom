@@ -1,0 +1,170 @@
+/* ── Builder edit page layout ─────────────────────────── */
+
+.builder-edit-layout {
+  display: grid;
+  grid-template-columns: 1fr 280px;
+  gap: var(--sp-6);
+  align-items: start;
+}
+
+/* ── Form card ────────────────────────────────────────── */
+
+.builder-edit-card {
+  background: var(--light-surface);
+  border: 1px solid var(--light-border-soft);
+  border-top: 3px solid var(--emerald);
+  border-radius: var(--radius-2xl);
+  padding: var(--sp-8);
+  box-shadow: var(--light-shadow-sm);
+}
+
+.builder-edit-header {
+  margin-bottom: var(--sp-7);
+}
+
+.builder-edit-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 2.5vw, 2rem);
+  font-weight: var(--fw-extrabold);
+  color: var(--light-text);
+  letter-spacing: var(--ls-tight);
+  margin: var(--sp-3) 0 var(--sp-2);
+}
+
+.builder-edit-subtitle {
+  font-size: var(--fs-sm);
+  color: var(--light-text-sec);
+  margin: 0;
+  line-height: var(--lh-relaxed);
+}
+
+/* ── Form internals ───────────────────────────────────── */
+
+.builder-form-two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-5);
+}
+
+.builder-form-two-col--pills {
+  margin-top: var(--sp-1);
+}
+
+.builder-form-submit {
+  margin-top: var(--sp-2);
+}
+
+/* ── Sidebar ──────────────────────────────────────────── */
+
+.builder-edit-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  position: sticky;
+  top: calc(var(--nav-h) + var(--sp-4));
+}
+
+.builder-edit-tips {
+  background: var(--light-surface);
+  border: 1px solid var(--light-border-soft);
+  border-top: 3px solid var(--emerald-lighter);
+  border-radius: var(--radius-xl);
+  padding: var(--sp-6);
+  box-shadow: var(--light-shadow-sm);
+}
+
+.builder-edit-tips--collab {
+  border-top-color: var(--light-border-soft);
+}
+
+.builder-tips-title {
+  font-size: 0.7rem;
+  font-weight: var(--fw-bold);
+  color: var(--light-text-muted);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin: 0 0 var(--sp-4);
+}
+
+.builder-tips-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.builder-tips-list li {
+  display: flex;
+  gap: var(--sp-3);
+  align-items: flex-start;
+}
+
+.builder-tip-icon {
+  font-size: 1rem;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.builder-tips-list li div strong {
+  display: block;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--light-text);
+  margin-bottom: var(--sp-1);
+}
+
+.builder-tips-list li div p {
+  font-size: var(--fs-xs);
+  color: var(--light-text-sec);
+  margin: 0;
+  line-height: 1.5;
+}
+
+/* ── Collab guide ─────────────────────────────────────── */
+
+.builder-collab-guide {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.builder-collab-guide dt {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--light-text);
+}
+
+.builder-collab-guide dd {
+  font-size: var(--fs-xs);
+  color: var(--light-text-sec);
+  margin: 0 0 var(--sp-1);
+  line-height: 1.4;
+}
+
+/* ── Responsive ──────────────────────────────────────── */
+
+@media (max-width: 920px) {
+  .builder-edit-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .builder-edit-sidebar {
+    position: static;
+    order: -1;
+  }
+
+  .builder-edit-tips--collab { display: none; }
+}
+
+@media (max-width: 640px) {
+  .builder-form-two-col {
+    grid-template-columns: 1fr;
+  }
+
+  .builder-edit-card {
+    padding: var(--sp-6);
+  }
+}

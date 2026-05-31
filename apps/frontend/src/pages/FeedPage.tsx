@@ -4,9 +4,10 @@ import { useNavigate } from "react-router-dom";
 import { useQuery } from "@apollo/client/react";
 import { Navbar } from "../components/Navbar";
 import { ProblemCard } from "../components/ProblemCard";
+import { Pagination } from "../components/Pagination";
 import { EmptyState } from "../components/EmptyState";
 import { Footer } from "../components/Footer";
-import { GET_PROBLEMS } from "../graphql/queries";
+import { GET_PROBLEMS, GET_PROBLEMS_COUNT } from "../graphql/queries";
 
 type SortOrder = "TRENDING" | "LATEST" | "MOST_VALIDATED";
 
@@ -16,14 +17,35 @@ const SORT_LABELS: Record<SortOrder, string> = {
   MOST_VALIDATED: "Most Validated",
 };
 
+const CATEGORIES = ["SaaS", "Productivity", "Community", "Validation", "Other"];
+const PAGE_SIZE = 10;
+
 export function FeedPage() {
   const navigate = useNavigate();
   const [sort, setSort] = useState<SortOrder>("TRENDING");
+  const [page, setPage] = useState(1);
+
   const { data, loading, error } = useQuery(GET_PROBLEMS, {
-    variables: { sort, limit: 25 },
+    variables: { sort, limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE },
+  });
+
+  const { data: countData } = useQuery(GET_PROBLEMS_COUNT, {
+    variables: { sort },
   });
 
   const problems = (data as { problems: Parameters<typeof ProblemCard>[0]["problem"][] })?.problems;
+  const total: number = (countData as { problemsCount: number })?.problemsCount ?? 0;
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+
+  function handleSortChange(s: SortOrder) {
+    setSort(s);
+    setPage(1);
+  }
+
+  function handlePageChange(p: number) {
+    setPage(p);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
 
   return (
     <>
@@ -31,47 +53,96 @@ export function FeedPage() {
       <div className="page-shell">
         <div className="feed-header">
           <h1>Problem Feed</h1>
-          <p>Discover real problems. Validate what matters. Build what's needed.</p>
+          <p>Real problems, validated by the community. Find what's worth building.</p>
         </div>
 
-        <div className="feed-controls">
-          <div className="tab-bar">
-            {(Object.keys(SORT_LABELS) as SortOrder[]).map((s) => (
-              <button
-                key={s}
-                className={sort === s ? "active" : ""}
-                onClick={() => setSort(s)}
-              >
-                {SORT_LABELS[s]}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {error && <p className="error-msg">{error.message}</p>}
-
-        {!loading && problems?.length === 0 ? (
-          <EmptyState
-            icon="💡"
-            title="No problems yet"
-            description="Be the first to post a problem the community can validate and build on."
-            action={{ label: "Post a problem", onClick: () => navigate("/post") }}
-          />
-        ) : (
-          <div className="problem-grid">
-            {loading
-              ? Array.from({ length: 6 }).map((_, i) => (
-                  <div key={i} className="skeleton-card">
-                    <div className="skeleton" style={{ height: "0.8rem", width: "40%" }} />
-                    <div className="skeleton" style={{ height: "1.2rem", width: "85%", marginTop: "0.5rem" }} />
-                    <div className="skeleton" style={{ height: "0.9rem", width: "70%", marginTop: "0.4rem" }} />
-                  </div>
-                ))
-              : problems?.map((p) => (
-                  <ProblemCard key={p.id} problem={p} />
+        <div className="problems-feed-layout">
+          <main className="feed-main">
+            <div className="feed-controls">
+              <div className="tab-bar">
+                {(Object.keys(SORT_LABELS) as SortOrder[]).map((s) => (
+                  <button
+                    key={s}
+                    className={sort === s ? "active" : ""}
+                    onClick={() => handleSortChange(s)}
+                  >
+                    {SORT_LABELS[s]}
+                  </button>
                 ))}
-          </div>
-        )}
+              </div>
+              {total > 0 && (
+                <span className="feed-count">{total} problems</span>
+              )}
+            </div>
+
+            {error && <p className="error-msg">{error.message}</p>}
+
+            {!loading && problems?.length === 0 ? (
+              <EmptyState
+                icon="💡"
+                title="No problems yet"
+                description="Be the first to post a problem the community can validate and build on."
+                action={{ label: "Post a problem", onClick: () => navigate("/post") }}
+              />
+            ) : (
+              <>
+                <div className="problem-grid">
+                  {loading
+                    ? Array.from({ length: PAGE_SIZE }).map((_, i) => (
+                        <div key={i} className="lp-fcard lp-fcard--skel">
+                          <div className="skeleton lp-fcard-skel-tag" />
+                          <div className="skeleton lp-fcard-skel-title" />
+                          <div className="skeleton lp-fcard-skel-desc" />
+                        </div>
+                      ))
+                    : problems?.map((p) => (
+                        <ProblemCard key={p.id} problem={p} />
+                      ))}
+                </div>
+
+                <Pagination
+                  page={page}
+                  totalPages={totalPages}
+                  onPageChange={handlePageChange}
+                />
+              </>
+            )}
+          </main>
+
+          <aside className="feed-sidebar">
+            <div className="sidebar-card sidebar-cta-card">
+              <p className="sidebar-cta-label">Got a problem?</p>
+              <p className="sidebar-cta-heading">Post it. Let the community decide if it's worth building.</p>
+              <p className="sidebar-cta-body">Under 2 minutes. Free forever.</p>
+              <button
+                type="button"
+                className="sidebar-cta-btn"
+                onClick={() => navigate("/post")}
+              >
+                Post a problem →
+              </button>
+            </div>
+
+            <div className="sidebar-card">
+              <h3 className="sidebar-heading">Categories</h3>
+              <div className="sidebar-categories">
+                {CATEGORIES.map((cat) => (
+                  <span key={cat} className="sidebar-cat-pill">{cat}</span>
+                ))}
+              </div>
+            </div>
+
+            <div className="sidebar-card">
+              <h3 className="sidebar-heading">How it works</h3>
+              <ol className="sidebar-steps">
+                <li><span className="sidebar-step-n">1</span>Post a real problem you face</li>
+                <li><span className="sidebar-step-n">2</span>Community validates with upvotes</li>
+                <li><span className="sidebar-step-n">3</span>Builders propose ideas</li>
+                <li><span className="sidebar-step-n">4</span>Best idea gets shipped</li>
+              </ol>
+            </div>
+          </aside>
+        </div>
       </div>
       <Footer />
     </>

@@ -1,8 +1,10 @@
-import "../styles/detail-page.css";
+import "./MyJoinRequestsPage.css";
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { Button } from "../components/Button";
 import { useQuery } from "@apollo/client/react";
 import { Navbar } from "../components/Navbar";
+import { Footer } from "../components/Footer";
 import { EmptyState } from "../components/EmptyState";
 import { GET_MY_JOIN_REQUESTS } from "../graphql/queries";
 
@@ -22,7 +24,6 @@ type JoinRequest = {
 };
 
 type QueryData = { myJoinRequests: JoinRequest[] };
-
 type StatusFilter = "ALL" | "PENDING" | "ACCEPTED" | "REJECTED";
 
 const STATUS_FILTERS: { label: string; value: StatusFilter }[] = [
@@ -32,9 +33,22 @@ const STATUS_FILTERS: { label: string; value: StatusFilter }[] = [
   { label: "Rejected", value: "REJECTED" },
 ];
 
+const STATUS_ACCENT: Record<string, string> = {
+  PENDING:  "req-card--pending",
+  ACCEPTED: "req-card--accepted",
+  REJECTED: "req-card--rejected",
+};
+
+function formatDate(iso: string) {
+  return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+}
+
 function RequestStatusBadge({ status }: { status: string }) {
-  const cls = `join-request-status join-request-status--${status.toLowerCase()}`;
-  return <span className={cls}>{status.charAt(0) + status.slice(1).toLowerCase()}</span>;
+  return (
+    <span className={`join-request-status join-request-status--${status.toLowerCase()}`}>
+      {status.charAt(0) + status.slice(1).toLowerCase()}
+    </span>
+  );
 }
 
 export function MyJoinRequestsPage() {
@@ -47,76 +61,133 @@ export function MyJoinRequestsPage() {
 
   const requests = (data as QueryData | undefined)?.myJoinRequests ?? [];
 
+  const pendingCount  = requests.filter((r) => r.status === "PENDING").length;
+  const acceptedCount = requests.filter((r) => r.status === "ACCEPTED").length;
+  const rejectedCount = requests.filter((r) => r.status === "REJECTED").length;
+
   return (
     <>
       <Navbar />
       <div className="page-shell">
-        <div className="detail-layout">
-          <h2 style={{ marginBottom: "1.5rem", fontFamily: "var(--font-display)", fontWeight: 800 }}>
-            My Join Requests
-          </h2>
 
-          {/* Filter tabs */}
-          <div className="requests-filter" role="tablist" aria-label="Filter by status">
-            {STATUS_FILTERS.map(({ label, value }) => (
-              <button
-                key={value}
-                role="tab"
-                aria-selected={filter === value}
-                className={`requests-filter-btn${filter === value ? " requests-filter-btn--active" : ""}`}
-                onClick={() => setFilter(value)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+        {/* Hero */}
+        <div className="req-hero">
+          <span className="section-pill">My account</span>
+          <h1 className="req-hero-title">Join Requests</h1>
+          <p className="req-hero-sub">Track your applications to join builder teams</p>
+        </div>
 
-          {loading && requests.length === 0 ? (
-            <div className="spinner" style={{ marginTop: "2rem" }} />
-          ) : requests.length === 0 ? (
-            <EmptyState
-              icon="📬"
-              title="No requests"
-              description={filter === "ALL" ? "You haven't applied to join any projects yet." : `No ${filter.toLowerCase()} requests.`}
-            />
-          ) : (
-            <div className="requests-list">
-              {requests.map((req) => (
-                <div key={req.id} className="request-card">
-                  <div className="request-card-header">
-                    <div>
-                      {req.project ? (
-                        <Link to={`/projects/${req.project.id}`} className="request-project-title">
-                          {req.project.title}
-                        </Link>
-                      ) : (
-                        <span className="request-project-title">(Project removed)</span>
-                      )}
-                      {req.project?.problem && (
-                        <div className="request-problem-title">
-                          <Link to={`/problems/${req.project.problem.id}`} style={{ color: "var(--light-text-muted)", fontSize: "var(--fs-xs)" }}>
-                            ↳ {req.project.problem.title}
-                          </Link>
-                        </div>
-                      )}
-                    </div>
-                    <RequestStatusBadge status={req.status} />
-                  </div>
+        <div className="req-layout">
 
-                  <p className="request-message">{req.message}</p>
-
-                  <div className="request-dates">
-                    <span>Applied {new Date(req.createdAt).toLocaleDateString()}</span>
-                    {req.resolvedAt && (
-                      <span> · Resolved {new Date(req.resolvedAt).toLocaleDateString()}</span>
-                    )}
-                  </div>
-                </div>
+          {/* Main */}
+          <main className="req-main">
+            {/* Filter pills */}
+            <div className="requests-filter" role="tablist" aria-label="Filter by status">
+              {STATUS_FILTERS.map(({ label, value }) => (
+                <button
+                  key={value}
+                  role="tab"
+                  aria-selected={filter === value}
+                  className={`requests-filter-btn${filter === value ? " requests-filter-btn--active" : ""}`}
+                  onClick={() => setFilter(value)}
+                >
+                  {label}
+                </button>
               ))}
             </div>
-          )}
+
+            {loading && requests.length === 0 ? (
+              <div className="spinner" style={{ marginTop: "2rem" }} />
+            ) : requests.length === 0 ? (
+              <EmptyState
+                icon="📬"
+                title="No requests"
+                description={
+                  filter === "ALL"
+                    ? "You haven't applied to join any projects yet."
+                    : `No ${filter.toLowerCase()} requests.`
+                }
+                action={
+                  filter === "ALL" ? (
+                    <Button to="/discover">Browse projects</Button>
+                  ) : undefined
+                }
+              />
+            ) : (
+              <div className="requests-list">
+                {requests.map((req) => (
+                  <div key={req.id} className={`request-card ${STATUS_ACCENT[req.status] ?? ""}`}>
+                    <div className="request-card-header">
+                      <div className="request-card-project">
+                        {req.project ? (
+                          <Link to={`/projects/${req.project.id}`} className="request-project-title">
+                            {req.project.title}
+                          </Link>
+                        ) : (
+                          <span className="request-project-title">(Project removed)</span>
+                        )}
+                        {req.project?.problem && (
+                          <Link
+                            to={`/problems/${req.project.problem.id}`}
+                            className="request-problem-link"
+                          >
+                            ↳ {req.project.problem.title}
+                          </Link>
+                        )}
+                      </div>
+                      <RequestStatusBadge status={req.status} />
+                    </div>
+
+                    <p className="request-message">{req.message}</p>
+
+                    <div className="request-dates">
+                      <span>Applied {formatDate(req.createdAt)}</span>
+                      {req.resolvedAt && (
+                        <span> · Resolved {formatDate(req.resolvedAt)}</span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </main>
+
+          {/* Sidebar */}
+          <aside className="req-sidebar">
+            <div className="req-sidebar-card">
+              <p className="req-sidebar-title">Summary</p>
+              <dl className="req-stats">
+                <div className="req-stat-row">
+                  <dt>Pending</dt>
+                  <dd className="req-stat-val req-stat-val--pending">{pendingCount}</dd>
+                </div>
+                <div className="req-stat-row">
+                  <dt>Accepted</dt>
+                  <dd className="req-stat-val req-stat-val--accepted">{acceptedCount}</dd>
+                </div>
+                <div className="req-stat-row">
+                  <dt>Rejected</dt>
+                  <dd className="req-stat-val req-stat-val--rejected">{rejectedCount}</dd>
+                </div>
+              </dl>
+            </div>
+
+            <div className="req-sidebar-card req-sidebar-card--tip">
+              <p className="req-sidebar-title">Tips</p>
+              <ul className="req-tips-list">
+                <li>Personalise your message — explain exactly what you bring to the project.</li>
+                <li>Accepted? Go to the project page to coordinate with the builder.</li>
+                <li>Rejected doesn't mean forever — builders may reconsider as their needs change.</li>
+              </ul>
+            </div>
+
+            <Link to="/discover" className="req-sidebar-cta">
+              Browse more projects →
+            </Link>
+          </aside>
         </div>
       </div>
+      <Footer />
     </>
   );
 }

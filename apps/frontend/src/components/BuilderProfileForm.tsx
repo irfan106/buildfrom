@@ -1,23 +1,36 @@
 import { useState } from "react";
 import { SKILL_LABELS } from "./SkillBadge";
+import { Button } from "./Button";
 
 const ALL_SKILLS = [
   "FRONTEND", "BACKEND", "FULLSTACK", "MOBILE",
   "DESIGN", "PRODUCT", "MARKETING", "DEVOPS", "DATA",
 ];
 
-const EXPERIENCE_LEVELS = [
-  { value: "BEGINNER", label: "Beginner" },
-  { value: "INTERMEDIATE", label: "Intermediate" },
-  { value: "ADVANCED", label: "Advanced" },
-  { value: "EXPERT", label: "Expert" },
+const EXPERIENCE_OPTIONS = [
+  { value: "BEGINNER", label: "Beginner", sub: "0–1 years" },
+  { value: "INTERMEDIATE", label: "Intermediate", sub: "1–3 years" },
+  { value: "ADVANCED", label: "Advanced", sub: "3–6 years" },
+  { value: "EXPERT", label: "Expert", sub: "6+ years" },
 ];
 
-const AVAILABILITIES = [
-  { value: "FULL_TIME", label: "Full time" },
-  { value: "PART_TIME", label: "Part time" },
-  { value: "WEEKENDS", label: "Weekends only" },
-  { value: "NOT_AVAILABLE", label: "Not available" },
+const AVAILABILITY_OPTIONS = [
+  { value: "FULL_TIME", label: "Full time", sub: "40+ hrs/week" },
+  { value: "PART_TIME", label: "Part time", sub: "10–20 hrs/week" },
+  { value: "WEEKENDS", label: "Weekends", sub: "Evenings & weekends" },
+  { value: "NOT_AVAILABLE", label: "Not available", sub: "Just browsing" },
+];
+
+const LOOKING_FOR_OPTIONS = [
+  { value: "CO_FOUNDER", label: "Co-founder", sub: "Equity-based" },
+  { value: "CONTRACTOR", label: "Contractor", sub: "Paid work" },
+  { value: "SIDE_PROJECT", label: "Side project", sub: "Low commitment" },
+  { value: "OPEN_SOURCE", label: "Open source", sub: "Unpaid / community" },
+];
+
+const FOCUS_AREA_OPTIONS = [
+  "SaaS", "Consumer Apps", "Developer Tools", "Productivity",
+  "Community", "AI / ML", "Fintech", "Health", "Other",
 ];
 
 type BuilderProfileInput = {
@@ -26,6 +39,9 @@ type BuilderProfileInput = {
   availability: string;
   bio?: string;
   links: string[];
+  lookingFor: string[];
+  focusAreas: string[];
+  timezone?: string;
 };
 
 type Initial = {
@@ -34,6 +50,9 @@ type Initial = {
   availability?: string;
   bio?: string | null;
   links?: string[];
+  lookingFor?: string[];
+  focusAreas?: string[];
+  timezone?: string | null;
 };
 
 type Props = {
@@ -44,13 +63,12 @@ type Props = {
 
 export function BuilderProfileForm({ initial, onSubmit, loading }: Props) {
   const [skills, setSkills] = useState<string[]>(initial?.skills ?? []);
-  const [experienceLevel, setExperienceLevel] = useState(
-    initial?.experienceLevel ?? "BEGINNER"
-  );
-  const [availability, setAvailability] = useState(
-    initial?.availability ?? "PART_TIME"
-  );
+  const [experienceLevel, setExperienceLevel] = useState(initial?.experienceLevel ?? "INTERMEDIATE");
+  const [availability, setAvailability] = useState(initial?.availability ?? "PART_TIME");
+  const [lookingFor, setLookingFor] = useState<string[]>(initial?.lookingFor ?? []);
+  const [focusAreas, setFocusAreas] = useState<string[]>(initial?.focusAreas ?? []);
   const [bio, setBio] = useState(initial?.bio ?? "");
+  const [timezone, setTimezone] = useState(initial?.timezone ?? "");
   const [links, setLinks] = useState<string[]>(
     initial?.links?.length ? initial.links : [""]
   );
@@ -59,6 +77,18 @@ export function BuilderProfileForm({ initial, onSubmit, loading }: Props) {
   function toggleSkill(skill: string) {
     setSkills((prev) =>
       prev.includes(skill) ? prev.filter((s) => s !== skill) : [...prev, skill]
+    );
+  }
+
+  function toggleLookingFor(val: string) {
+    setLookingFor((prev) =>
+      prev.includes(val) ? prev.filter((v) => v !== val) : [...prev, val]
+    );
+  }
+
+  function toggleFocusArea(val: string) {
+    setFocusAreas((prev) =>
+      prev.includes(val) ? prev.filter((v) => v !== val) : [...prev, val]
     );
   }
 
@@ -103,6 +133,9 @@ export function BuilderProfileForm({ initial, onSubmit, loading }: Props) {
         availability,
         bio: bio.trim() || undefined,
         links: validLinks,
+        lookingFor,
+        focusAreas,
+        timezone: timezone.trim() || undefined,
       });
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Failed to save profile");
@@ -117,9 +150,11 @@ export function BuilderProfileForm({ initial, onSubmit, loading }: Props) {
         </p>
       )}
 
+      {/* Skills */}
       <div className="form-field">
         <label className="form-label">
-          Skills <span className="form-label-hint">(select all that apply)</span>
+          Skills <span className="form-required">*</span>
+          <span className="form-label-hint"> — select all that apply</span>
         </label>
         <div className="skills-pill-group">
           {ALL_SKILLS.map((s) => (
@@ -136,56 +171,120 @@ export function BuilderProfileForm({ initial, onSubmit, loading }: Props) {
         </div>
       </div>
 
-      <div className="form-field">
-        <label className="form-label">Experience level</label>
-        <select
-          className="form-input"
-          value={experienceLevel}
-          onChange={(e) => setExperienceLevel(e.target.value)}
-        >
-          {EXPERIENCE_LEVELS.map(({ value, label }) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
+      {/* Experience + Availability side-by-side */}
+      <div className="builder-form-two-col">
+        <div className="form-field">
+          <label className="form-label">Experience level</label>
+          <div className="option-pills">
+            {EXPERIENCE_OPTIONS.map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                className={`option-pill${experienceLevel === opt.value ? " active" : ""}`}
+                onClick={() => setExperienceLevel(opt.value)}
+              >
+                <span className="option-pill-label">{opt.label}</span>
+                <span className="option-pill-sub">{opt.sub}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="form-field">
+          <label className="form-label">Availability</label>
+          <div className="option-pills">
+            {AVAILABILITY_OPTIONS.map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                className={`option-pill${availability === opt.value ? " active" : ""}`}
+                onClick={() => setAvailability(opt.value)}
+              >
+                <span className="option-pill-label">{opt.label}</span>
+                <span className="option-pill-sub">{opt.sub}</span>
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
 
-      <div className="form-field">
-        <label className="form-label">Availability</label>
-        <select
-          className="form-input"
-          value={availability}
-          onChange={(e) => setAvailability(e.target.value)}
-        >
-          {AVAILABILITIES.map(({ value, label }) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </div>
-
+      {/* Looking for */}
       <div className="form-field">
         <label className="form-label">
-          Builder bio{" "}
-          <span className="form-label-hint">(optional, max 500 chars)</span>
+          What kind of collaboration are you open to?
+          <span className="form-label-hint"> — select all that apply</span>
+        </label>
+        <div className="builder-form-two-col builder-form-two-col--pills">
+          {LOOKING_FOR_OPTIONS.map((opt) => (
+            <button
+              key={opt.value}
+              type="button"
+              className={`option-pill${lookingFor.includes(opt.value) ? " active" : ""}`}
+              onClick={() => toggleLookingFor(opt.value)}
+            >
+              <span className="option-pill-label">{opt.label}</span>
+              <span className="option-pill-sub">{opt.sub}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Focus areas */}
+      <div className="form-field">
+        <label className="form-label">
+          Problem domains you're interested in
+          <span className="form-label-hint"> — optional</span>
+        </label>
+        <div className="category-pills">
+          {FOCUS_AREA_OPTIONS.map((area) => (
+            <button
+              key={area}
+              type="button"
+              className={`category-pill${focusAreas.includes(area) ? " active" : ""}`}
+              onClick={() => toggleFocusArea(area)}
+            >
+              {area}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Bio */}
+      <div className="form-field">
+        <label className="form-label">
+          About you <span className="form-label-hint"> — optional, max 500 chars</span>
         </label>
         <textarea
           className="form-textarea"
           value={bio}
           onChange={(e) => setBio(e.target.value)}
-          rows={3}
+          rows={4}
           maxLength={500}
-          placeholder="What you're building, your background, what you're looking for in a team..."
+          placeholder="What you're building, your background, what kind of team you're looking for..."
         />
-        <span className="char-counter">{bio.length}/500</span>
+        <span className={`char-counter${bio.length > 480 ? " char-counter--over" : ""}`}>
+          {bio.length}/500
+        </span>
       </div>
 
+      {/* Timezone */}
       <div className="form-field">
         <label className="form-label">
-          Links{" "}
-          <span className="form-label-hint">(up to 5, must start with https://)</span>
+          Timezone / Location <span className="form-label-hint"> — optional</span>
+        </label>
+        <input
+          className="form-input"
+          value={timezone}
+          onChange={(e) => setTimezone(e.target.value)}
+          placeholder="e.g. UTC+5:30, London, San Francisco"
+        />
+        <span className="form-hint">Helps collaborators know when you're available.</span>
+      </div>
+
+      {/* Links */}
+      <div className="form-field">
+        <label className="form-label">
+          Links <span className="form-label-hint"> — up to 5 (GitHub, portfolio, LinkedIn…)</span>
         </label>
         <div className="builder-links-list">
           {links.map((link, i) => (
@@ -197,29 +296,29 @@ export function BuilderProfileForm({ initial, onSubmit, loading }: Props) {
                 placeholder="https://..."
                 type="url"
               />
-              <button
-                type="button"
-                className="btn-ghost btn-sm"
-                onClick={() => removeLink(i)}
-                aria-label="Remove link"
-              >
-                ✕
-              </button>
+              {links.length > 1 && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => removeLink(i)}
+                  aria-label="Remove link"
+                >
+                  ✕
+                </Button>
+              )}
             </div>
           ))}
           {links.length < 5 && (
-            <button type="button" className="btn-ghost btn-sm" onClick={addLink}>
+            <Button variant="outlined" size="sm" onClick={addLink}>
               + Add link
-            </button>
+            </Button>
           )}
         </div>
       </div>
 
-      <div className="idea-form-actions">
-        <button type="submit" className="btn-primary" disabled={loading}>
-          {loading ? "Saving…" : "Save builder profile"}
-        </button>
-      </div>
+      <Button type="submit" fullWidth loading={loading} className="builder-form-submit">
+        {loading ? "Saving…" : "Save builder profile"}
+      </Button>
     </form>
   );
 }

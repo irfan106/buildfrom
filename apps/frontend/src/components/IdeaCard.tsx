@@ -84,7 +84,10 @@ export function IdeaCard({ idea, onVote, onMarkBest, isOwner, isLoggedIn }: Idea
             aria-label={idea.hasVoted ? `Remove vote (${idea.voteCount})` : `Vote for this idea (${idea.voteCount})`}
             title={!isLoggedIn ? "Sign in to vote" : undefined}
           >
-            ▲ {idea.voteCount}
+            <svg width="9" height="9" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
+              <path d="M6 1L11.196 9.5H0.804L6 1Z"/>
+            </svg>
+            {idea.voteCount}
           </button>
         </div>
       </div>

@@ -38,29 +38,27 @@ export function Navbar() {
       <div className="mast-main">
         <div className="mast-main-inner">
           <Link to="/" className="mast-brand">
-            <svg className="mast-logo-svg" viewBox="0 0 36 36" width="36" height="36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-              <defs>
-                <clipPath id="upper-bump">
-                  <rect x="10" y="3" width="20" height="15.5"/>
-                </clipPath>
-                <clipPath id="lower-bump">
-                  <rect x="10" y="17.5" width="22" height="16"/>
-                </clipPath>
-              </defs>
-              {/* Stem */}
-              <rect x="3" y="3" width="7" height="30" rx="3" fill="#2c3a2c"/>
-              {/* Upper bump: perfect circle clipped, sage */}
-              <circle cx="17.5" cy="11" r="8" fill="#6b8f71" clipPath="url(#upper-bump)"/>
-              {/* Lower bump: perfect circle clipped, gold, wider */}
-              <circle cx="19" cy="25.5" r="10" fill="#d4a373" clipPath="url(#lower-bump)"/>
-            </svg>
-            <div className="mast-wordmark">
-              <span className="mast-wordmark-name">
-                Build<span className="mast-wordmark-accent">From</span>
-              </span>
-              <span className="mast-wordmark-tag">Demand first. Build together.</span>
-            </div>
+            <span className="mast-logo-badge" aria-hidden="true">
+              <svg viewBox="0 0 36 36" width="20" height="20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <clipPath id="upper-bump">
+                    <rect x="10" y="3" width="20" height="15.5"/>
+                  </clipPath>
+                  <clipPath id="lower-bump">
+                    <rect x="10" y="17.5" width="22" height="16"/>
+                  </clipPath>
+                </defs>
+                <rect x="3" y="3" width="7" height="30" rx="3" fill="#fefae0"/>
+                <circle cx="17.5" cy="11" r="8" fill="#8fba97" clipPath="url(#upper-bump)"/>
+                <circle cx="19" cy="25.5" r="10" fill="#d4a373" clipPath="url(#lower-bump)"/>
+              </svg>
+            </span>
+            <span className="mast-wordmark-name">
+              Build<span className="mast-wordmark-accent">From</span>
+            </span>
           </Link>
+
+          <span className="mast-sep" aria-hidden="true" />
 
           {/* Nav rail */}
           <ul className="mast-nav">
@@ -80,6 +78,8 @@ export function Navbar() {
               );
             })}
           </ul>
+
+          <span className="mast-sep mast-sep--push" aria-hidden="true" />
 
           {/* Actions */}
           <div className="mast-actions">

@@ -1,5 +1,4 @@
 import { useNavigate } from "react-router-dom";
-import { useTilt } from "../hooks/useTilt";
 
 type Problem = {
   id: string;
@@ -24,39 +23,32 @@ function relativeTime(dateStr: string): string {
   return new Date(dateStr).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
-const CATEGORY_CLASSES: Record<string, string> = {
-  SaaS: "",
-  Validation: "tag-pill--cyan",
-  Community: "tag-pill--success",
-  Productivity: "tag-pill--warning",
-};
-
 export function ProblemCard({ problem }: { problem: Problem }) {
   const navigate = useNavigate();
-  const tilt = useTilt(6); // 6 degrees max tilt
 
   return (
-    <article 
-      className="problem-card" 
+    <article
+      className="lp-fcard"
       onClick={() => navigate(`/problems/${problem.id}`)}
-      ref={tilt.ref}
-      onMouseMove={tilt.onMouseMove}
-      onMouseLeave={tilt.onMouseLeave}
     >
-      <div className="problem-meta">
-        {problem.category && (
-          <span className={`tag-pill ${CATEGORY_CLASSES[problem.category] ?? ""}`}>
-            {problem.category}
-          </span>
-        )}
-        <span className="problem-meta-stat">
-          🔥 {problem.validationCount}
+      <div className="lp-fcard-top">
+        <span className="lp-fcard-tag">{problem.category ?? "General"}</span>
+        <span className="lp-fcard-vote">
+          <svg width="10" height="10" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
+            <path d="M6 1L11.196 9.5H0.804L6 1Z"/>
+          </svg>
+          {problem.validationCount}
         </span>
       </div>
-      <h3>{problem.title}</h3>
-      <p>{problem.description}</p>
-      <div className="problem-footer">
-        <span>💬 {problem.commentCount} comments</span>
+      <p className="lp-fcard-title">{problem.title}</p>
+      <p className="lp-fcard-desc">{problem.description}</p>
+      <div className="lp-fcard-footer">
+        <span className="lp-fcard-comments">
+          <svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true">
+            <path d="M10.5 1.5h-9a1 1 0 00-1 1v5a1 1 0 001 1H4L6 10.5 8 8.5h2.5a1 1 0 001-1v-5a1 1 0 00-1-1z"/>
+          </svg>
+          {problem.commentCount}
+        </span>
         <span>{relativeTime(problem.createdAt)}</span>
       </div>
     </article>

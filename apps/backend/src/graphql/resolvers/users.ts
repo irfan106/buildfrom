@@ -35,12 +35,22 @@ async function fetchUserGQL(
   return {
     id,
     ...data,
+    location: data.location ?? null,
+    website:  data.website  ?? null,
+    github:   data.github   ?? null,
+    twitter:  data.twitter  ?? null,
     problemsPosted,
     builderProfile: async () => {
       const bpDoc = await db.collection("builderProfiles").doc(id).get();
       if (!bpDoc.exists) return null;
       const bpData = bpDoc.data() as BuilderProfileRecord;
-      return { ...bpData, user: () => getUserById(id, db) };
+      return {
+        ...bpData,
+        lookingFor: bpData.lookingFor ?? [],
+        focusAreas: bpData.focusAreas ?? [],
+        timezone: bpData.timezone ?? null,
+        user: () => getUserById(id, db),
+      };
     },
     followedProjects: async () => {
       if (!isSelf) return [];
@@ -60,10 +70,40 @@ export async function getUser(
 
 export async function getMe(
   userId: string,
+  email: string,
   db: Firestore | null
-): Promise<UserGQL | null> {
-  if (!db) return null;
-  return fetchUserGQL(userId, db, userId);
+): Promise<UserGQL> {
+  if (!db) {
+    const displayName = email.split("@")[0] ?? email;
+    return {
+      id: userId,
+      displayName,
+      email,
+      bio: null,
+      location: null,
+      website: null,
+      github: null,
+      twitter: null,
+      createdAt: new Date().toISOString(),
+      problemsPosted: [],
+      builderProfile: async () => null,
+      followedProjects: async () => [],
+    };
+  }
+  return (await fetchUserGQL(userId, db, userId)) ?? {
+    id: userId,
+    displayName: email.split("@")[0] ?? email,
+    email,
+    bio: null,
+    location: null,
+    website: null,
+    github: null,
+    twitter: null,
+    createdAt: new Date().toISOString(),
+    problemsPosted: [],
+    builderProfile: async () => null,
+    followedProjects: async () => [],
+  };
 }
 
 export async function getUserById(userId: string, db: Firestore): Promise<UserRecord | null> {
@@ -78,6 +118,10 @@ export async function updateUserProfile(
   email: string,
   displayName: string | undefined,
   bio: string | undefined,
+  location: string | undefined,
+  website: string | undefined,
+  github: string | undefined,
+  twitter: string | undefined,
   db: Firestore
 ): Promise<UserGQL> {
   const now = new Date().toISOString();
@@ -87,7 +131,11 @@ export async function updateUserProfile(
     {
       email,
       ...(displayName !== undefined && { displayName }),
-      ...(bio !== undefined && { bio }),
+      ...(bio       !== undefined && { bio }),
+      ...(location  !== undefined && { location }),
+      ...(website   !== undefined && { website }),
+      ...(github    !== undefined && { github }),
+      ...(twitter   !== undefined && { twitter }),
       createdAt: now,
       updatedAt: now
     },
@@ -122,7 +170,13 @@ export async function updateUserProfile(
       const bpDoc = await db.collection("builderProfiles").doc(userId).get();
       if (!bpDoc.exists) return null;
       const bpData = bpDoc.data() as BuilderProfileRecord;
-      return { ...bpData, user: () => getUserById(userId, db) };
+      return {
+        ...bpData,
+        lookingFor: bpData.lookingFor ?? [],
+        focusAreas: bpData.focusAreas ?? [],
+        timezone: bpData.timezone ?? null,
+        user: () => getUserById(userId, db),
+      };
     },
     followedProjects: async () => {
       const ids = await listFollowedProjectIds(userId, db);

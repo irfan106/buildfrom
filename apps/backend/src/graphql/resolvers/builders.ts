@@ -1,6 +1,6 @@
 import { Firestore } from "firebase-admin/firestore";
 import { GraphQLError } from "graphql";
-import { BuilderProfileRecord, Skill, ExperienceLevel, Availability } from "../types.js";
+import { BuilderProfileRecord, Skill, ExperienceLevel, Availability, CollaborationType } from "../types.js";
 import { getUserById } from "./users.js";
 
 const VALID_SKILLS = new Set<string>([
@@ -19,6 +19,9 @@ export async function upsertBuilderProfile(
     availability: Availability;
     bio?: string | null;
     links?: string[];
+    lookingFor?: CollaborationType[];
+    focusAreas?: string[];
+    timezone?: string | null;
   },
   userId: string,
   db: Firestore
@@ -60,6 +63,9 @@ export async function upsertBuilderProfile(
     availability: input.availability,
     bio,
     links,
+    lookingFor: input.lookingFor ?? [],
+    focusAreas: input.focusAreas ?? [],
+    timezone: input.timezone?.trim() ?? null,
     createdAt,
     updatedAt: now,
   };
@@ -68,13 +74,22 @@ export async function upsertBuilderProfile(
   return { ...record, user: () => getUserById(userId, db) };
 }
 
+function normalizeProfile(data: BuilderProfileRecord): BuilderProfileRecord {
+  return {
+    ...data,
+    lookingFor: data.lookingFor ?? [],
+    focusAreas: data.focusAreas ?? [],
+    timezone: data.timezone ?? null,
+  };
+}
+
 export async function getBuilderProfile(
   userId: string,
   db: Firestore
 ): Promise<BuilderProfileGQL | null> {
   const doc = await db.collection("builderProfiles").doc(userId).get();
   if (!doc.exists) return null;
-  const data = doc.data() as BuilderProfileRecord;
+  const data = normalizeProfile(doc.data() as BuilderProfileRecord);
   return { ...data, user: () => getUserById(data.userId, db) };
 }
 
@@ -98,7 +113,7 @@ export async function listBuilders(
   query = query.orderBy("updatedAt", "desc").limit(limit).offset(offset);
   const snap = await query.get();
   return snap.docs.map((d) => {
-    const data = d.data() as BuilderProfileRecord;
+    const data = normalizeProfile(d.data() as BuilderProfileRecord);
     return { ...data, user: () => getUserById(data.userId, db) };
   });
 }

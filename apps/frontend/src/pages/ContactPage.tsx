@@ -1,5 +1,6 @@
 import "./ContactPage.css";
 import { useState } from "react";
+import { Button } from "../components/Button";
 import { Navbar } from "../components/Navbar";
 import { Footer } from "../components/Footer";
 
@@ -123,14 +124,14 @@ export function ContactPage() {
                 />
               </div>
 
-              <button
+              <Button
                 type="submit"
-                className="btn-primary"
+                fullWidth
+                loading={loading}
                 disabled={loading}
-                style={{ width: "100%" }}
               >
                 {loading ? "Sending…" : "Send message"}
-              </button>
+              </Button>
             </form>
           )}
 

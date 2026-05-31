@@ -1,8 +1,10 @@
 import "../styles/detail-page.css";
 import { useState } from "react";
 import { useParams, Link } from "react-router-dom";
+import { Button } from "../components/Button";
 import { useQuery, useMutation } from "@apollo/client/react";
 import { Navbar } from "../components/Navbar";
+import { Footer } from "../components/Footer";
 import { CommentThread } from "../components/CommentThread";
 import { IdeaCard, Idea } from "../components/IdeaCard";
 import { PostIdeaForm } from "../components/PostIdeaForm";
@@ -39,26 +41,6 @@ type CommentsData = {
   }[];
 };
 type IdeasData = { ideas: Idea[] };
-
-function IdeaSkeletonCard() {
-  return (
-    <div className="idea-card" aria-hidden="true">
-      <div className="skeleton skel-line skel-line--lg skel-line--w-60" />
-      <div className="skeleton skel-line skel-line--w-full" />
-      <div className="skeleton skel-line skel-line--w-75" />
-    </div>
-  );
-}
-
-function CommentSkeletonCard() {
-  return (
-    <div className="comment" aria-hidden="true">
-      <div className="skeleton skel-line skel-line--w-30" />
-      <div className="skeleton skel-line skel-line--w-full" />
-      <div className="skeleton skel-line skel-line--w-60" />
-    </div>
-  );
-}
 
 export function ProblemDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -135,9 +117,7 @@ export function ProblemDetailPage() {
     return (
       <>
         <Navbar />
-        <div className="page-shell">
-          <div className="spinner" />
-        </div>
+        <div className="page-shell"><div className="spinner" /></div>
       </>
     );
   }
@@ -157,93 +137,107 @@ export function ProblemDetailPage() {
   const ideas = (ideasData as IdeasData | undefined)?.ideas ?? [];
   const comments = (commentsData as CommentsData | undefined)?.comments ?? [];
   const isOwner = !!currentUser && currentUser.uid === problem.userId;
+  const postedDate = new Date(problem.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
   return (
     <>
       <Navbar />
       <div className="page-shell">
-        <div className="detail-layout">
-          <Link to="/feed" className="detail-back">← Back to feed</Link>
+        <Link to="/feed" className="detail-back">← Back to feed</Link>
 
-          <article className="detail-card">
-            <div className="problem-meta">
+        {/* Hero */}
+        <article className="detail-hero">
+          <div className="detail-hero-top">
+            <div className="detail-hero-meta">
               {problem.category && <span className="tag-pill">{problem.category}</span>}
-              {problem.tags?.map((t: string) => (
-                <span key={t} className="tag-pill tag-pill--cyan">{t}</span>
-              ))}
             </div>
-            <h2>{problem.title}</h2>
-            <p>{problem.description}</p>
+            <span className="detail-hero-date">{postedDate}</span>
+          </div>
 
-            <div className="validation-buttons" style={{ marginTop: "1.5rem" }}>
-              <button
-                className="validation-btn"
-                onClick={() => handleValidate("FACE_THIS")}
-                disabled={!currentUser}
-                aria-label={`I face this problem too (${problem.validationCount} validations)`}
-                title={!currentUser ? "Sign in to validate" : undefined}
-              >
-                🔥 I face this too ({problem.validationCount})
-              </button>
-              <button
-                className="validation-btn"
-                onClick={() => handleValidate("NOT_RELEVANT")}
-                disabled={!currentUser}
-                aria-label={`Mark as not relevant (${problem.notRelevantCount} votes)`}
-                title={!currentUser ? "Sign in to validate" : undefined}
-              >
-                👎 Not relevant ({problem.notRelevantCount})
-              </button>
-            </div>
-          </article>
+          <h1 className="detail-hero-title">{problem.title}</h1>
+          <p className="detail-hero-desc">{problem.description}</p>
 
-          <section aria-label="Ideas">
-            <h3 className="section-heading">Ideas ({problem.ideaCount})</h3>
+          <div className="detail-validate">
+            <button
+              className="validate-btn-face"
+              onClick={() => handleValidate("FACE_THIS")}
+              disabled={!currentUser}
+              title={!currentUser ? "Sign in to validate" : undefined}
+            >
+              <svg width="11" height="11" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
+                <path d="M6 1L11.196 9.5H0.804L6 1Z"/>
+              </svg>
+              I face this too ({problem.validationCount})
+            </button>
+            <button
+              className="validate-btn-irrelevant"
+              onClick={() => handleValidate("NOT_RELEVANT")}
+              disabled={!currentUser}
+              title={!currentUser ? "Sign in to validate" : undefined}
+            >
+              Not relevant ({problem.notRelevantCount})
+            </button>
+          </div>
+        </article>
 
-            {currentUser ? (
-              <div style={{ marginBottom: "1.5rem" }}>
-                <PostIdeaForm problemId={id!} />
+        {/* Body */}
+        <div className="detail-body">
+          <div className="detail-main">
+
+            {/* Ideas */}
+            <section aria-label="Ideas">
+              <div className="detail-section-head">
+                <h2 className="detail-section-title">Ideas</h2>
+                <span className="detail-section-count">{problem.ideaCount}</span>
               </div>
-            ) : (
-              <p style={{ color: "var(--light-text-muted)", marginBottom: "1.5rem" }}>
-                <Link to="/login" style={{ color: "var(--emerald)" }}>Sign in</Link> to share an idea.
-              </p>
-            )}
 
-            {ideasLoading ? (
-              <div className="idea-list" aria-label="Loading ideas">
-                <IdeaSkeletonCard />
-                <IdeaSkeletonCard />
-                <IdeaSkeletonCard />
+              {currentUser ? (
+                <div className="detail-idea-form-wrap">
+                  <PostIdeaForm problemId={id!} />
+                </div>
+              ) : (
+                <p className="detail-signin-nudge">
+                  <Link to="/login">Sign in</Link> to share an idea.
+                </p>
+              )}
+
+              {ideasLoading ? (
+                <div className="idea-list" aria-label="Loading ideas">
+                  {Array.from({ length: 2 }).map((_, i) => (
+                    <div key={i} className="idea-card" aria-hidden="true">
+                      <div className="skeleton skel-line skel-line--lg skel-line--w-60" />
+                      <div className="skeleton skel-line skel-line--w-full" />
+                      <div className="skeleton skel-line skel-line--w-75" />
+                    </div>
+                  ))}
+                </div>
+              ) : ideas.length === 0 ? (
+                <EmptyState icon="💡" title="No ideas yet" description="Be the first to propose a solution for this problem." />
+              ) : (
+                <div className="idea-list">
+                  {ideas.map((idea) => (
+                    <IdeaCard
+                      key={idea.id}
+                      idea={idea}
+                      onVote={handleVote}
+                      onMarkBest={handleMarkBest}
+                      isOwner={isOwner}
+                      isLoggedIn={!!currentUser}
+                    />
+                  ))}
+                </div>
+              )}
+            </section>
+
+            {/* Comments */}
+            <section aria-label="Comments">
+              <div className="detail-section-head">
+                <h2 className="detail-section-title">Comments</h2>
+                <span className="detail-section-count">{problem.commentCount}</span>
               </div>
-            ) : ideas.length === 0 ? (
-              <EmptyState
-                icon="💡"
-                title="No ideas yet"
-                description="Be the first to propose a solution for this problem."
-              />
-            ) : (
-              <div className="idea-list">
-                {ideas.map((idea) => (
-                  <IdeaCard
-                    key={idea.id}
-                    idea={idea}
-                    onVote={handleVote}
-                    onMarkBest={handleMarkBest}
-                    isOwner={isOwner}
-                    isLoggedIn={!!currentUser}
-                  />
-                ))}
-              </div>
-            )}
-          </section>
 
-          <section aria-label="Comments">
-            <h3 className="section-heading">Comments ({problem.commentCount})</h3>
-
-            {currentUser ? (
-              <form onSubmit={handleComment} style={{ marginBottom: "1.5rem" }}>
-                <div className="form-field">
+              {currentUser ? (
+                <form className="detail-comment-form" onSubmit={handleComment}>
                   <textarea
                     className="form-textarea"
                     value={commentText}
@@ -252,43 +246,82 @@ export function ProblemDetailPage() {
                     rows={3}
                     aria-label="Comment text"
                   />
-                </div>
-                <button
-                  type="submit"
-                  className="btn-primary"
-                  disabled={commentLoading || !commentText.trim()}
-                  style={{ marginTop: "0.5rem" }}
-                >
-                  {commentLoading ? "Posting..." : "Post comment"}
-                </button>
-              </form>
-            ) : (
-              <p style={{ color: "var(--light-text-muted)", marginBottom: "1.5rem" }}>
-                <Link to="/login" style={{ color: "var(--emerald)" }}>Sign in</Link> to leave a comment.
-              </p>
-            )}
+                  <div>
+                    <Button
+                      type="submit"
+                      disabled={commentLoading || !commentText.trim()}
+                      loading={commentLoading}
+                    >
+                      {commentLoading ? "Posting..." : "Post comment"}
+                    </Button>
+                  </div>
+                </form>
+              ) : (
+                <p className="detail-signin-nudge">
+                  <Link to="/login">Sign in</Link> to leave a comment.
+                </p>
+              )}
 
-            {commentsLoading ? (
-              <div className="comment-thread" aria-label="Loading comments">
-                <CommentSkeletonCard />
-                <CommentSkeletonCard />
+              {commentsLoading ? (
+                <div className="comment-thread" aria-label="Loading comments">
+                  {Array.from({ length: 2 }).map((_, i) => (
+                    <div key={i} className="comment" aria-hidden="true">
+                      <div className="skeleton skel-line skel-line--w-30" />
+                      <div className="skeleton skel-line skel-line--w-full" />
+                      <div className="skeleton skel-line skel-line--w-60" />
+                    </div>
+                  ))}
+                </div>
+              ) : comments.length === 0 ? (
+                <EmptyState icon="💬" title="No comments yet" description="Be the first to share your thoughts on this problem." />
+              ) : (
+                <CommentThread comments={comments} onReply={handleReply} isLoggedIn={!!currentUser} />
+              )}
+            </section>
+          </div>
+
+          {/* Sidebar */}
+          <aside className="detail-sidebar">
+            <div className="detail-stat-card">
+              <p className="detail-stat-card-title">Community signal</p>
+              <div className="detail-stats-list">
+                <div className="detail-stat-row">
+                  <span className="detail-stat-label">Validations</span>
+                  <span className="detail-stat-value">{problem.validationCount}</span>
+                </div>
+                <div className="detail-stat-row">
+                  <span className="detail-stat-label">Not relevant</span>
+                  <span className="detail-stat-value">{problem.notRelevantCount}</span>
+                </div>
+                <div className="detail-stat-row">
+                  <span className="detail-stat-label">Ideas</span>
+                  <span className="detail-stat-value">{problem.ideaCount}</span>
+                </div>
+                <div className="detail-stat-row">
+                  <span className="detail-stat-label">Comments</span>
+                  <span className="detail-stat-value">{problem.commentCount}</span>
+                </div>
+                <div className="detail-stat-row">
+                  <span className="detail-stat-label">Posted</span>
+                  <span className="detail-stat-value">{postedDate}</span>
+                </div>
               </div>
-            ) : comments.length === 0 ? (
-              <EmptyState
-                icon="💬"
-                title="No comments yet"
-                description="Be the first to share your thoughts on this problem."
-              />
-            ) : (
-              <CommentThread
-                comments={comments}
-                onReply={handleReply}
-                isLoggedIn={!!currentUser}
-              />
+            </div>
+
+            {problem.tags?.length > 0 && (
+              <div className="detail-stat-card">
+                <p className="detail-stat-card-title">Tags</p>
+                <div className="detail-tags-list">
+                  {problem.tags.map((t: string) => (
+                    <span key={t} className="tag-pill tag-pill--cyan">{t.startsWith("#") ? t : `#${t}`}</span>
+                  ))}
+                </div>
+              </div>
             )}
-          </section>
+          </aside>
         </div>
       </div>
+      <Footer />
     </>
   );
 }

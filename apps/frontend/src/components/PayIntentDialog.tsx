@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useMutation } from "@apollo/client/react";
 import { useToast } from "../context/ToastContext";
 import { RECORD_PAY_INTENT } from "../graphql/mutations";
+import { Button } from "./Button";
 
 const PRICE_OPTIONS = [
   { value: "", label: "— Not sure yet —" },
@@ -100,10 +101,10 @@ export function PayIntentDialog({ projectId, existing, onRecorded, onClose }: Pr
           </div>
 
           <div className="modal-actions">
-            <button type="button" className="btn-ghost" onClick={onClose}>Cancel</button>
-            <button type="submit" className="btn-primary" disabled={loading}>
+            <Button variant="outlined" onClick={onClose}>Cancel</Button>
+            <Button type="submit" loading={loading}>
               {loading ? "Saving…" : existing ? "Update intent" : "Record intent"}
-            </button>
+            </Button>
           </div>
         </form>
       </div>

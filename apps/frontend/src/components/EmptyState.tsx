@@ -1,4 +1,5 @@
 import { ReactNode } from "react";
+import { Button } from "./Button";
 
 type Props = {
   icon?: string;
@@ -20,9 +21,7 @@ export function EmptyState({ icon = "🔍", title, description, action }: Props)
       {action && (
         <div style={{ marginTop: "1.25rem" }}>
           {isLegacyAction(action) ? (
-            <button type="button" className="btn-primary" onClick={action.onClick}>
-              {action.label}
-            </button>
+            <Button onClick={action.onClick}>{action.label}</Button>
           ) : (
             action as ReactNode
           )}

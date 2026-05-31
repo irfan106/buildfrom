@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useMutation } from "@apollo/client/react";
 import { REQUEST_TO_JOIN } from "../graphql/mutations";
+import { Button } from "./Button";
 import { GET_PROJECT } from "../graphql/queries";
 import { useToast } from "../context/ToastContext";
 
@@ -64,13 +65,13 @@ export function JoinRequestForm({ projectId, wasRejected }: Props) {
           />
           <span className="char-counter">{message.length}/500</span>
         </div>
-        <button
+        <Button
           type="submit"
-          className="btn-primary"
+          loading={loading}
           disabled={loading || message.trim().length < 10}
         >
           {loading ? "Sending…" : "Send request"}
-        </button>
+        </Button>
       </form>
     </div>
   );

@@ -4,17 +4,17 @@
   background: var(--dark-bg);
   position: relative;
   overflow: hidden;
-  padding: calc(var(--nav-h) + 5rem) 0 5rem;
+  padding: calc(var(--nav-h) + 4rem) 0 5rem;
   text-align: center;
 }
 
 .about-hero::before {
   content: '';
   position: absolute;
-  top: -20%; left: 50%;
+  top: -10%; left: 50%;
   transform: translateX(-50%);
-  width: 800px; height: 800px;
-  background: radial-gradient(circle, rgba(194, 160, 119, 0.12) 0%, transparent 65%);
+  width: 600px; height: 600px;
+  background: radial-gradient(circle, rgba(107, 143, 113, 0.14) 0%, transparent 65%);
   pointer-events: none;
 }
 
@@ -27,33 +27,35 @@
 
 .about-hero h1 {
   font-family: var(--font-display);
-  font-size: clamp(2.4rem, 5vw, 4.5rem);
+  font-size: clamp(2.2rem, 4.5vw, 4rem);
   font-weight: 800;
   color: var(--dark-text);
   letter-spacing: -0.04em;
-  line-height: 1.05;
-  margin: var(--sp-4) 0 var(--sp-6);
+  line-height: 1.08;
+  margin: var(--sp-4) 0 var(--sp-5);
 }
 
 .about-hero p {
   font-size: var(--fs-lg);
   color: var(--dark-text-muted);
-  max-width: 58ch;
+  max-width: 52ch;
   margin: 0 auto;
   line-height: var(--lh-relaxed);
 }
 
+/* ── Mission ─────────────────────────────────────────── */
+
 .about-mission {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: var(--sp-12);
+  gap: var(--sp-10);
   align-items: center;
   margin: var(--sp-8) 0;
 }
 
 .about-mission-text h2 {
   font-family: var(--font-display);
-  font-size: clamp(1.8rem, 3vw, 2.8rem);
+  font-size: clamp(1.7rem, 2.8vw, 2.5rem);
   font-weight: 800;
   color: var(--light-text);
   letter-spacing: var(--ls-tight);
@@ -67,20 +69,47 @@
   margin-bottom: var(--sp-4);
 }
 
+.about-quote {
+  background: var(--emerald-tint);
+  border: 1px solid var(--emerald-lighter);
+  border-left: 4px solid var(--emerald);
+  border-radius: var(--radius-xl);
+  padding: var(--sp-8);
+}
+
+.about-quote blockquote {
+  font-family: var(--font-display);
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-semibold);
+  color: var(--light-text);
+  line-height: var(--lh-snug);
+  margin: 0 0 var(--sp-3);
+  letter-spacing: var(--ls-snug);
+}
+
+.about-quote cite {
+  font-size: var(--fs-sm);
+  color: var(--light-text-muted);
+  font-style: normal;
+}
+
+/* ── Stats ───────────────────────────────────────────── */
+
 .about-stat-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: var(--sp-5);
-  margin: var(--sp-8) 0;
+  margin: var(--sp-6) 0;
 }
 
 .about-stat-block {
   background: var(--light-surface);
   border: 1px solid var(--light-border-soft);
+  border-top: 3px solid var(--emerald);
   border-radius: var(--radius-xl);
   padding: var(--sp-8);
   text-align: center;
-  box-shadow: var(--light-shadow-md);
+  box-shadow: var(--light-shadow-sm);
 }
 
 .about-stat-number {
@@ -100,6 +129,8 @@
   display: block;
 }
 
+/* ── Values ──────────────────────────────────────────── */
+
 .values-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -110,19 +141,20 @@
 .value-card {
   background: var(--light-surface);
   border: 1px solid var(--light-border-soft);
+  border-top: 3px solid var(--light-border-soft);
   border-radius: var(--radius-xl);
   padding: var(--sp-8);
   box-shadow: var(--light-shadow-sm);
-  transition: box-shadow var(--dur-slow) ease, transform var(--dur-base) var(--ease-out);
+  transition: box-shadow 150ms, border-top-color 150ms;
 }
 
 .value-card:hover {
   box-shadow: var(--light-shadow-md);
-  transform: translateY(-4px);
+  border-top-color: var(--emerald-light);
 }
 
 .value-icon {
-  font-size: 2rem;
+  font-size: 1.75rem;
   margin-bottom: var(--sp-4);
   display: block;
 }
@@ -143,30 +175,7 @@
   margin: 0;
 }
 
-.about-quote {
-  background: var(--emerald-tint);
-  border: 1px solid var(--emerald-lighter);
-  border-left: 4px solid var(--emerald);
-  border-radius: var(--radius-xl);
-  padding: var(--sp-8);
-  text-align: left;
-}
-
-.about-quote blockquote {
-  font-family: var(--font-display);
-  font-size: var(--fs-xl);
-  font-weight: var(--fw-semibold);
-  color: var(--light-text);
-  line-height: var(--lh-snug);
-  margin: 0 0 var(--sp-3);
-  letter-spacing: var(--ls-snug);
-}
-
-.about-quote cite {
-  font-size: var(--fs-sm);
-  color: var(--light-text-muted);
-  font-style: normal;
-}
+/* ── Team note ───────────────────────────────────────── */
 
 .about-team-note {
   background: var(--dark-bg);
@@ -190,4 +199,29 @@
   margin: 0 auto;
   max-width: 52ch;
   line-height: var(--lh-relaxed);
+}
+
+/* ── CTA buttons row ─────────────────────────────────── */
+
+.about-cta-buttons {
+  display: flex;
+  gap: var(--sp-4);
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: var(--sp-6);
+}
+
+/* ── Responsive ──────────────────────────────────────── */
+
+@media (max-width: 920px) {
+  .about-mission { grid-template-columns: 1fr; gap: var(--sp-6); }
+  .about-stat-grid { grid-template-columns: repeat(3, 1fr); }
+  .values-grid { grid-template-columns: 1fr 1fr; }
+}
+
+@media (max-width: 640px) {
+  .about-hero h1 { font-size: 2rem; }
+  .about-hero p { font-size: var(--fs-base); }
+  .about-stat-grid { grid-template-columns: 1fr; }
+  .values-grid { grid-template-columns: 1fr; }
 }

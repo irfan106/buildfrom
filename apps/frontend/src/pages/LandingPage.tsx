@@ -7,6 +7,7 @@ import { TopProjectsList } from "../components/TopProjectsList";
 import type { TopProject } from "../components/TopProjectsList";
 import { Footer } from "../components/Footer";
 import { GET_PROBLEMS, GET_TOP_VALIDATED_PROJECTS } from "../graphql/queries";
+import { Button } from "../components/Button";
 
 const TICKER_TAGS = [
   "#saas-billing",
@@ -190,16 +191,11 @@ export function LandingPage() {
           FULL-WIDTH IMMERSIVE DARK HERO
          ══════════════════════════════════════════ */}
       <div className="lp-hero-new">
-        {/* Abstract 3D Gradients mimicking the inspiration */}
-        <div className="lp-hero-bg-orb lp-hero-bg-orb--1" aria-hidden="true" />
-        <div className="lp-hero-bg-orb lp-hero-bg-orb--2" aria-hidden="true" />
-        <div className="lp-hero-bg-orb lp-hero-bg-orb--3" aria-hidden="true" />
-        <div className="lp-hero-bg-glass" aria-hidden="true">
-          <div className="lp-hero-bg-lines" />
-        </div>
+        <div className="lp-hero-bg-texture" aria-hidden="true" />
 
         <div className="lp-hero-new-inner">
           <div className="lp-hero-new-left">
+            <span className="lp-hero-eyebrow">Problem-first startup network</span>
             <h1 className="lp-hero-new-headline">
               Build<br />
               from<br />
@@ -208,16 +204,14 @@ export function LandingPage() {
             <p className="lp-hero-new-lede">
               Most startups die building things nobody asked for. We invert the playbook: real users post real pain, the crowd validates the signal, and then a builder writes the first line of code.
             </p>
-            
+
             <div className="lp-hero-new-action">
-              <button
-                type="button"
-                className="lp-hero-new-btn"
-                onClick={() => navigate("/feed")}
-              >
-                <span className="lp-hero-new-btn-text">READ THE FEED</span>
-                <span className="lp-hero-new-btn-arr" aria-hidden="true">→</span>
-              </button>
+              <Button variant="contained" size="lg" trailingArrow onDark onClick={() => navigate("/feed")}>
+                Browse problems
+              </Button>
+              <Button variant="outlined" size="lg" onDark onClick={() => navigate("/post")}>
+                Post a problem
+              </Button>
             </div>
 
             <div className="lp-hero-new-stats">
@@ -451,9 +445,7 @@ export function LandingPage() {
               </div>
               <TopProjectsList projects={topProjects} />
               <div className="leaderboard-cta">
-                <Link to="/discover" className="btn-ghost">
-                  See full leaderboard →
-                </Link>
+                <Button variant="outlined" to="/discover">See full leaderboard →</Button>
               </div>
             </section>
           )}
@@ -478,14 +470,10 @@ export function LandingPage() {
                     Stop guessing. Start building.
                   </p>
                   <div className="lp-manifesto-btns">
-                    <button
-                      type="button"
-                      className="lp-manifesto-cta-btn"
-                      onClick={() => navigate("/post")}
-                    >
+                    <Button variant="contained" onClick={() => navigate("/post")}>
                       Post your first problem →
-                    </button>
-                    <Link to="/about" className="btn-ghost">Our story →</Link>
+                    </Button>
+                    <Button variant="outlined" to="/about">Our story →</Button>
                   </div>
                   <span className="lp-manifesto-social">
                     Join 890 builders shipping products people already want.

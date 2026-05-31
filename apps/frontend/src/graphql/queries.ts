@@ -10,6 +10,12 @@ export const GET_PROBLEMS = gql`
   }
 `;
 
+export const GET_PROBLEMS_COUNT = gql`
+  query GetProblemsCount($sort: SortOrder) {
+    problemsCount(sort: $sort)
+  }
+`;
+
 export const GET_PROBLEM = gql`
   query GetProblem($id: ID!) {
     problem(id: $id) {
@@ -43,12 +49,12 @@ export const GET_COMMENTS = gql`
 export const GET_USER = gql`
   query GetUser($id: ID!) {
     user(id: $id) {
-      id displayName bio createdAt
+      id displayName bio email location website github twitter createdAt
       problemsPosted {
         id title category validationCount commentCount createdAt
       }
       builderProfile {
-        userId skills experienceLevel availability bio links
+        userId skills experienceLevel availability bio links lookingFor focusAreas timezone
       }
     }
   }
@@ -147,12 +153,12 @@ export const GET_MY_JOIN_REQUESTS = gql`
 export const GET_ME = gql`
   query GetMe {
     me {
-      id displayName bio email createdAt
+      id displayName bio email location website github twitter createdAt
       problemsPosted {
         id title category validationCount commentCount createdAt
       }
       builderProfile {
-        userId skills experienceLevel availability bio links
+        userId skills experienceLevel availability bio links lookingFor focusAreas timezone
       }
     }
   }
@@ -228,7 +234,7 @@ export const GET_MY_COLLABORATIONS = gql`
 export const GET_BUILDER_PROFILE = gql`
   query GetBuilderProfile($userId: ID!) {
     builderProfile(userId: $userId) {
-      userId skills experienceLevel availability bio links createdAt updatedAt
+      userId skills experienceLevel availability bio links lookingFor focusAreas timezone createdAt updatedAt
       user { id displayName bio }
     }
   }

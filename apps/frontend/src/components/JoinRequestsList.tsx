@@ -1,4 +1,5 @@
 import { useMutation } from "@apollo/client/react";
+import { Button } from "./Button";
 import { RESPOND_TO_JOIN_REQUEST } from "../graphql/mutations";
 import { GET_PROJECT } from "../graphql/queries";
 import { useToast } from "../context/ToastContext";
@@ -47,22 +48,23 @@ export function JoinRequestsList({ requests, projectId }: Props) {
               </span>
             </div>
             <div className="join-request-actions">
-              <button
-                className="btn-primary btn-sm"
+              <Button
+                size="sm"
                 onClick={() => handleRespond(req.id, true, req.user.displayName)}
                 disabled={loading}
                 aria-label={`Accept ${req.user.displayName}'s request`}
               >
                 Accept
-              </button>
-              <button
-                className="btn-ghost btn-sm"
+              </Button>
+              <Button
+                variant="outlined"
+                size="sm"
                 onClick={() => handleRespond(req.id, false, req.user.displayName)}
                 disabled={loading}
                 aria-label={`Reject ${req.user.displayName}'s request`}
               >
                 Reject
-              </button>
+              </Button>
             </div>
           </div>
         ))}

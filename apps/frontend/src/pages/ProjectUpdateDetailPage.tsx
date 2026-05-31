@@ -2,6 +2,7 @@ import "../styles/detail-page.css";
 import "./ProjectUpdateDetailPage.css";
 import { useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
+import { Button } from "../components/Button";
 import { useQuery } from "@apollo/client/react";
 import { Navbar } from "../components/Navbar";
 import { EmptyState } from "../components/EmptyState";
@@ -59,7 +60,7 @@ export function ProjectUpdateDetailPage() {
             icon="🔍"
             title="Update not found"
             description="This update may have been deleted or the link is incorrect."
-            action={<Link to={`/projects/${projectId}`} className="btn-ghost">Back to project</Link>}
+            action={<Button variant="outlined" to={`/projects/${projectId}`}>Back to project</Button>}
           />
         </div>
       </>
@@ -95,13 +96,15 @@ export function ProjectUpdateDetailPage() {
           </div>
 
           <div className="update-detail-actions">
-            <button
-              className={`btn-ghost btn-sm${copied ? " btn-copied" : ""}`}
+            <Button
+              variant="outlined"
+              size="sm"
+              success={copied}
               onClick={handleCopy}
               aria-label="Copy permalink"
             >
               {copied ? "✓ Copied!" : "🔗 Copy link"}
-            </button>
+            </Button>
           </div>
 
         </div>

@@ -1,0 +1,223 @@
+/* ── Base ─────────────────────────────────────────────────── */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-family: var(--font-body);
+  font-weight: var(--fw-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+  text-decoration: none;
+  transition:
+    background 150ms ease,
+    color 150ms ease,
+    border-color 150ms ease,
+    transform 150ms ease,
+    box-shadow 150ms ease,
+    opacity 150ms ease;
+}
+
+.btn:disabled,
+.btn.btn--loading {
+  opacity: 0.55;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.btn--full-width {
+  width: 100%;
+}
+
+/* ── Sizes ────────────────────────────────────────────────── */
+
+.btn--sm {
+  height: 30px;
+  padding: 0 0.7rem;
+  font-size: var(--fs-xs);
+}
+
+.btn--md {
+  height: 38px;
+  padding: 0 1.1rem;
+  font-size: var(--fs-sm);
+}
+
+.btn--lg {
+  height: 50px;
+  padding: 0 1.5rem;
+  font-size: var(--fs-base);
+  border-radius: 999px;
+}
+
+/* ── Trailing arrow ───────────────────────────────────────── */
+
+.btn--trailing-arrow {
+  padding-right: 0.35rem;
+}
+
+.btn__arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  font-size: 0.9rem;
+  line-height: 1;
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+}
+
+.btn--sm .btn__arrow  { width: 20px; height: 20px; font-size: 0.72rem; }
+.btn--lg .btn__arrow  { width: 36px; height: 36px; font-size: 1.1rem; }
+
+.btn--contained .btn__arrow {
+  background: rgba(0, 0, 0, 0.16);
+  color: #fff;
+}
+
+/* ── Loading spinner ──────────────────────────────────────── */
+
+.btn__spinner {
+  width: 13px;
+  height: 13px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: btn-spin 0.6s linear infinite;
+  flex-shrink: 0;
+  opacity: 0.7;
+}
+
+@keyframes btn-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ── Variant: contained ───────────────────────────────────── */
+
+.btn--contained {
+  background: var(--emerald);
+  color: #fff;
+  box-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.1),
+    0 2px 4px rgba(107, 143, 113, 0.2);
+}
+
+.btn--contained:hover:not(:disabled):not(.btn--loading) {
+  background: var(--emerald-hover);
+  transform: translateY(-1px);
+  box-shadow:
+    0 2px 0 rgba(0, 0, 0, 0.08),
+    0 6px 16px rgba(107, 143, 113, 0.22);
+}
+
+.btn--contained:active:not(:disabled):not(.btn--loading) {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
+/* ── Variant: outlined ────────────────────────────────────── */
+
+.btn--outlined {
+  background: transparent;
+  color: var(--light-text-sec);
+  border-color: var(--light-border);
+}
+
+.btn--outlined:hover:not(:disabled):not(.btn--loading) {
+  background: var(--light-elevated);
+  border-color: var(--light-border-soft);
+}
+
+/* ── Variant: ghost ───────────────────────────────────────── */
+
+.btn--ghost {
+  background: transparent;
+  color: var(--light-text-sec);
+  border-color: transparent;
+}
+
+.btn--ghost:hover:not(:disabled):not(.btn--loading) {
+  background: var(--light-elevated);
+}
+
+/* ── Variant: text ────────────────────────────────────────── */
+
+.btn--text {
+  background: transparent;
+  color: var(--emerald-hover);
+  border-color: transparent;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.btn--text:hover:not(:disabled):not(.btn--loading) {
+  color: var(--emerald);
+  text-decoration: underline;
+}
+
+/* ── Destructive modifier ─────────────────────────────────── */
+
+.btn--contained.btn--destructive {
+  background: var(--danger);
+  color: #fff;
+  box-shadow: none;
+}
+
+.btn--contained.btn--destructive:hover:not(:disabled):not(.btn--loading) {
+  background: #b91c1c;
+  transform: translateY(-1px);
+}
+
+.btn--outlined.btn--destructive,
+.btn--ghost.btn--destructive {
+  color: var(--danger);
+  border-color: rgba(220, 38, 38, 0.25);
+}
+
+.btn--outlined.btn--destructive:hover:not(:disabled):not(.btn--loading),
+.btn--ghost.btn--destructive:hover:not(:disabled):not(.btn--loading) {
+  background: var(--danger-tint);
+}
+
+/* ── Success modifier ─────────────────────────────────────── */
+
+.btn--success {
+  color: var(--success, #16a34a) !important;
+  border-color: var(--success, #16a34a) !important;
+}
+
+/* ── On-dark modifier (dark background contexts) ──────────── */
+
+.btn--on-dark.btn--contained {
+  background: #fefae0;
+  color: #1e2b1e;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.btn--on-dark.btn--contained:hover:not(:disabled):not(.btn--loading) {
+  background: #fff;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+.btn--on-dark.btn--contained .btn__arrow {
+  background: #1e2b1e;
+  color: #fefae0;
+}
+
+.btn--on-dark.btn--outlined {
+  color: rgba(254, 250, 224, 0.78);
+  border-color: rgba(254, 250, 224, 0.25);
+  background: transparent;
+}
+
+.btn--on-dark.btn--outlined:hover:not(:disabled):not(.btn--loading) {
+  border-color: rgba(254, 250, 224, 0.6);
+  color: #fefae0;
+  background: transparent;
+}

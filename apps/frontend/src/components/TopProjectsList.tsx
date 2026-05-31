@@ -27,8 +27,9 @@ export function TopProjectsList({ projects }: Props) {
       {projects.map((project, index) => {
         const rank = index + 1;
         const rankMod = rank <= 3 ? ` leaderboard-rank--${rank}` : "";
+        const rowRankMod = rank <= 3 ? ` leaderboard-row--rank-${rank}` : "";
         return (
-          <Link key={project.id} to={`/projects/${project.id}`} className="leaderboard-row">
+          <Link key={project.id} to={`/projects/${project.id}`} className={`leaderboard-row${rowRankMod}`}>
             <span className={`leaderboard-rank${rankMod}`} aria-label={`Rank ${rank}`}>
               {rank}
             </span>

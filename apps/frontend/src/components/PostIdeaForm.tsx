@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useMutation } from "@apollo/client/react";
 import { POST_IDEA } from "../graphql/mutations";
+import { Button } from "./Button";
 import { GET_IDEAS } from "../graphql/queries";
 import { useToast } from "../context/ToastContext";
 
@@ -64,9 +65,9 @@ export function PostIdeaForm({ problemId }: PostIdeaFormProps) {
 
   if (!open) {
     return (
-      <button className="btn-primary" onClick={() => setOpen(true)}>
+      <Button onClick={() => setOpen(true)}>
         + Share your idea
-      </button>
+      </Button>
     );
   }
 
@@ -118,12 +119,12 @@ export function PostIdeaForm({ problemId }: PostIdeaFormProps) {
       </div>
 
       <div className="idea-form-actions">
-        <button type="submit" className="btn-primary" disabled={loading}>
+        <Button type="submit" loading={loading}>
           {loading ? "Posting..." : "Post idea"}
-        </button>
-        <button type="button" className="btn-ghost" onClick={resetForm}>
+        </Button>
+        <Button variant="outlined" onClick={resetForm}>
           Cancel
-        </button>
+        </Button>
       </div>
     </form>
   );

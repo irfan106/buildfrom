@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useMutation } from "@apollo/client/react";
 import { useAuth } from "../context/AuthContext";
+import { Button } from "./Button";
 import { useToast } from "../context/ToastContext";
 import { JOIN_WAITLIST } from "../graphql/mutations";
 
@@ -41,13 +42,14 @@ export function WaitlistForm({ projectId, onJoined }: Props) {
         aria-label="Email address for waitlist"
         required
       />
-      <button
+      <Button
         type="submit"
-        className="btn-primary"
+        fullWidth
+        loading={loading}
         disabled={loading || !email.trim()}
       >
         {loading ? "Joining…" : "Join waitlist"}
-      </button>
+      </Button>
     </form>
   );
 }

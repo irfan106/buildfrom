@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useMutation } from "@apollo/client/react";
 import { MilestoneTypeBadge, UpdateType } from "./MilestoneTypeBadge";
+import { Button } from "./Button";
 import { ImageGrid } from "./ImageGrid";
 import { LinkList } from "./LinkList";
 import { useToast } from "../context/ToastContext";
@@ -160,8 +161,8 @@ export function ProjectUpdateCard({ update, isAuthor, onDeleted, onUpdated }: Pr
           </div>
 
           <div className="idea-form-actions">
-            <button type="submit" className="btn-primary" disabled={saving}>{saving ? "Saving…" : "Save"}</button>
-            <button type="button" className="btn-ghost" onClick={() => setEditing(false)}>Cancel</button>
+            <Button type="submit" size="sm" loading={saving}>{saving ? "Saving…" : "Save"}</Button>
+            <Button variant="outlined" size="sm" onClick={() => setEditing(false)}>Cancel</Button>
           </div>
         </form>
       </div>
@@ -174,10 +175,10 @@ export function ProjectUpdateCard({ update, isAuthor, onDeleted, onUpdated }: Pr
         <MilestoneTypeBadge type={update.type} />
         {isAuthor && (
           <div className="update-card-actions">
-            <button className="btn-ghost btn-sm" onClick={startEdit}>Edit</button>
-            <button className="btn-danger btn-sm" onClick={handleDelete} disabled={deleting}>
+            <Button variant="outlined" size="sm" onClick={startEdit}>Edit</Button>
+            <Button variant="outlined" size="sm" destructive onClick={handleDelete} disabled={deleting}>
               {deleting ? "Deleting…" : "Delete"}
-            </button>
+            </Button>
           </div>
         )}
       </div>

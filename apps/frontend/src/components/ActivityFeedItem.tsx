@@ -1,7 +1,6 @@
 import "./ActivityFeedItem.css";
 import { Link } from "react-router-dom";
 import { MilestoneTypeBadge, UpdateType } from "./MilestoneTypeBadge";
-import { ProjectStatusBadge } from "./ProjectStatusBadge";
 
 type FeedEntry = {
   update: {
@@ -20,6 +19,14 @@ type FeedEntry = {
   };
 };
 
+const TYPE_ACCENT: Record<UpdateType, string> = {
+  GENERIC:          "feed-item--generic",
+  MILESTONE_DAY1:   "feed-item--day1",
+  MILESTONE_MVP:    "feed-item--mvp",
+  MILESTONE_LAUNCH: "feed-item--launch",
+  MILESTONE_OTHER:  "feed-item--other",
+};
+
 function formatDate(iso: string) {
   const d = new Date(iso);
   const now = Date.now();
@@ -33,32 +40,43 @@ function formatDate(iso: string) {
   return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
-const BODY_LIMIT = 160;
+const BODY_LIMIT = 180;
 
 export function ActivityFeedItem({ update, project }: FeedEntry) {
   const truncated = update.body.length > BODY_LIMIT
     ? update.body.slice(0, BODY_LIMIT).trimEnd() + "…"
     : update.body;
 
+  const accentClass = TYPE_ACCENT[update.type] ?? TYPE_ACCENT.GENERIC;
+
   return (
-    <Link to={`/projects/${project.id}/updates/${update.id}`} className="activity-feed-item">
-      <div className="activity-feed-project-row">
-        <ProjectStatusBadge status={project.status} />
-        <span className="activity-feed-project-name">{project.title}</span>
-        <span className="activity-feed-dot">·</span>
-        <span>{formatDate(update.createdAt)}</span>
+    <Link
+      to={`/projects/${project.id}/updates/${update.id}`}
+      className={`activity-feed-item ${accentClass}`}
+    >
+      {/* Project meta row */}
+      <div className="feed-item-project-row">
+        <span className="feed-item-project-name">{project.title}</span>
+        <span className="feed-item-sep">·</span>
+        <span className="feed-item-date">{formatDate(update.createdAt)}</span>
       </div>
 
-      <div className="activity-feed-update-header">
-        <MilestoneTypeBadge type={update.type} />
-        <h4 className="activity-feed-update-title">{update.title}</h4>
+      {/* Update content */}
+      <div className="feed-item-body">
+        <div className="feed-item-type-row">
+          <MilestoneTypeBadge type={update.type} />
+        </div>
+        <h3 className="feed-item-title">{update.title}</h3>
+        <p className="feed-item-excerpt">{truncated}</p>
       </div>
 
-      <p className="activity-feed-update-body">{truncated}</p>
-
+      {/* Footer */}
       {update.author && (
-        <div className="activity-feed-meta">
-          <span>by {update.author.displayName}</span>
+        <div className="feed-item-footer">
+          <span className="feed-item-author-avatar">
+            {update.author.displayName[0]?.toUpperCase() ?? "?"}
+          </span>
+          <span className="feed-item-author-name">{update.author.displayName}</span>
         </div>
       )}
     </Link>

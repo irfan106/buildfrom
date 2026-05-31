@@ -3,8 +3,15 @@ export type UserRecord = {
   displayName: string;
   bio: string | null;
   email: string;
+  location: string | null;
+  website: string | null;
+  github: string | null;
+  twitter: string | null;
   createdAt: string;
 };
+
+export type ProblemFrequency = "DAILY" | "WEEKLY" | "MONTHLY" | "RARELY";
+export type ProblemSeverity = "LOW" | "MEDIUM" | "HIGH" | "BLOCKING";
 
 export type ProblemRecord = {
   id: string;
@@ -12,6 +19,10 @@ export type ProblemRecord = {
   description: string;
   category: string | null;
   tags: string[];
+  audience: string | null;
+  frequency: ProblemFrequency | null;
+  severity: ProblemSeverity | null;
+  workaround: string | null;
   validationCount: number;
   notRelevantCount: number;
   commentCount: number;
@@ -63,6 +74,8 @@ export type Availability = "FULL_TIME" | "PART_TIME" | "WEEKENDS" | "NOT_AVAILAB
 export type ProjectStatus = "ACTIVE" | "PAUSED" | "COMPLETED" | "ABANDONED";
 export type JoinRequestStatus = "PENDING" | "ACCEPTED" | "REJECTED";
 
+export type CollaborationType = "CO_FOUNDER" | "CONTRACTOR" | "SIDE_PROJECT" | "OPEN_SOURCE";
+
 export type BuilderProfileRecord = {
   userId: string;
   skills: Skill[];
@@ -70,6 +83,9 @@ export type BuilderProfileRecord = {
   availability: Availability;
   bio: string | null;
   links: string[];
+  lookingFor: CollaborationType[];
+  focusAreas: string[];
+  timezone: string | null;
   createdAt: string;
   updatedAt: string;
 };
