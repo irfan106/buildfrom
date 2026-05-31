@@ -19,6 +19,13 @@ import { DiscoverPage } from "./pages/DiscoverPage";
 import { MyWaitlistsPage } from "./pages/MyWaitlistsPage";
 import { AboutPage } from "./pages/AboutPage";
 import { ContactPage } from "./pages/ContactPage";
+import { PrivacyPolicyPage } from "./pages/PrivacyPolicyPage";
+import { TermsOfServicePage } from "./pages/TermsOfServicePage";
+import { ContentGuidelinesPage } from "./pages/ContentGuidelinesPage";
+import { CookiePolicyPage } from "./pages/CookiePolicyPage";
+import { CopyrightPolicyPage } from "./pages/CopyrightPolicyPage";
+import { DataRightsPage } from "./pages/DataRightsPage";
+import { AcceptableUsePage } from "./pages/AcceptableUsePage";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 
 export default function App() {
@@ -44,6 +51,13 @@ export default function App() {
       <Route path="/builders/:userId" element={<BuilderProfilePage />} />
       <Route path="/about" element={<AboutPage />} />
       <Route path="/contact" element={<ContactPage />} />
+      <Route path="/privacy" element={<PrivacyPolicyPage />} />
+      <Route path="/terms" element={<TermsOfServicePage />} />
+      <Route path="/content-guidelines" element={<ContentGuidelinesPage />} />
+      <Route path="/cookies" element={<CookiePolicyPage />} />
+      <Route path="/copyright" element={<CopyrightPolicyPage />} />
+      <Route path="/data-rights" element={<DataRightsPage />} />
+      <Route path="/acceptable-use" element={<AcceptableUsePage />} />
     </Routes>
   );
 }
