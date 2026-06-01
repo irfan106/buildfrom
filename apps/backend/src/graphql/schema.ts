@@ -105,6 +105,7 @@ export const schema = buildSchema(`
     author: User
     text: String!
     parentId: ID
+    mentions: [User!]!
     createdAt: String!
   }
 
@@ -350,6 +351,7 @@ export const schema = buildSchema(`
     WAITLIST_JOINED
     PAY_INTENT
     PROBLEM_VOTED
+    MENTION
   }
 
   type Notification {
@@ -396,6 +398,7 @@ export const schema = buildSchema(`
     myPayIntents: [PayIntent!]!
     topValidatedProjects(limit: Int, offset: Int): [Project!]!
     searchAll(query: String!, limit: Int): SearchResults!
+    searchUsers(query: String!, limit: Int): [User!]!
     myNotifications(limit: Int): [Notification!]!
     myUnreadCount: Int!
   }
@@ -403,7 +406,7 @@ export const schema = buildSchema(`
   type Mutation {
     postProblem(input: CreateProblemInput!): Problem!
     validateProblem(problemId: ID!, type: ValidationType!): Problem!
-    addComment(problemId: ID!, text: String!, parentId: ID): Comment!
+    addComment(problemId: ID!, text: String!, parentId: ID, mentionedUserIds: [ID!]): Comment!
     updateUserProfile(displayName: String, bio: String, location: String, website: String, github: String, twitter: String): User!
     postIdea(input: CreateIdeaInput!): Idea!
     voteIdea(ideaId: ID!): Idea!

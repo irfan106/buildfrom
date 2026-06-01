@@ -161,6 +161,17 @@ export async function completeOnboarding(
   return (await fetchUserGQL(userId, db, userId))!;
 }
 
+export async function searchUsers(query: string, limit: number = 5, db: Firestore): Promise<UserRecord[]> {
+  if (!query.trim()) return [];
+  const snap = await db.collection("users")
+    .orderBy("displayName")
+    .startAt(query)
+    .endAt(query + "")
+    .limit(limit)
+    .get();
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() } as UserRecord));
+}
+
 export async function getUserById(userId: string, db: Firestore): Promise<UserRecord | null> {
   const doc = await db.collection("users").doc(userId).get();
   if (!doc.exists) return null;

@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { Button } from "./Button";
+import { MentionText } from "./MentionText";
+import { MentionTextarea, type MentionUser } from "./MentionTextarea";
 
 type CommentAuthor = { id: string; displayName: string };
 
@@ -9,16 +11,18 @@ type Comment = {
   author?: CommentAuthor | null;
   text: string;
   parentId?: string | null;
+  mentions?: MentionUser[];
   createdAt: string;
 };
 
 type ReplyFormProps = {
-  onSubmit: (text: string) => Promise<void>;
+  onSubmit: (text: string, mentionedUserIds: string[]) => Promise<void>;
   onCancel: () => void;
 };
 
 function ReplyForm({ onSubmit, onCancel }: ReplyFormProps) {
   const [text, setText] = useState("");
+  const [mentions, setMentions] = useState<MentionUser[]>([]);
   const [loading, setLoading] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
@@ -26,8 +30,9 @@ function ReplyForm({ onSubmit, onCancel }: ReplyFormProps) {
     if (!text.trim()) return;
     setLoading(true);
     try {
-      await onSubmit(text);
+      await onSubmit(text, mentions.map((m) => m.id));
       setText("");
+      setMentions([]);
     } finally {
       setLoading(false);
     }
@@ -35,11 +40,12 @@ function ReplyForm({ onSubmit, onCancel }: ReplyFormProps) {
 
   return (
     <form className="comment-reply-form" onSubmit={handleSubmit}>
-      <textarea
+      <MentionTextarea
         className="form-textarea"
         value={text}
-        onChange={(e) => setText(e.target.value)}
-        placeholder="Write a reply..."
+        onChange={setText}
+        onMentionsChange={setMentions}
+        placeholder="Write a reply… Use @name to mention someone"
         rows={2}
         autoFocus
       />
@@ -60,24 +66,26 @@ type CommentNodeProps = {
   allComments: Comment[];
   activeReplyId: string | null;
   setActiveReplyId: (id: string | null) => void;
-  onReply: (text: string, parentId: string) => Promise<void>;
+  onReply: (text: string, parentId: string, mentionedUserIds: string[]) => Promise<void>;
   isLoggedIn: boolean;
 };
 
 function CommentNode({ comment, allComments, activeReplyId, setActiveReplyId, onReply, isLoggedIn }: CommentNodeProps) {
-  const childReplies = allComments.filter(c => c.parentId === comment.id);
+  const childReplies = allComments.filter((c) => c.parentId === comment.id);
   const displayName = comment.author?.displayName ?? "Anonymous";
   const isReplying = activeReplyId === comment.id;
 
-  async function handleReplySubmit(text: string) {
-    await onReply(text, comment.id);
+  async function handleReplySubmit(text: string, mentionedUserIds: string[]) {
+    await onReply(text, comment.id, mentionedUserIds);
     setActiveReplyId(null);
   }
 
   return (
     <div className="comment">
       <div className="comment-author">{displayName}</div>
-      <div className="comment-text">{comment.text}</div>
+      <div className="comment-text">
+        <MentionText text={comment.text} mentions={comment.mentions} />
+      </div>
       <div className="comment-footer">
         <span className="comment-meta">{new Date(comment.createdAt).toLocaleDateString()}</span>
         {isLoggedIn && (
@@ -99,7 +107,7 @@ function CommentNode({ comment, allComments, activeReplyId, setActiveReplyId, on
       )}
       {childReplies.length > 0 && (
         <div className="comment-replies">
-          {childReplies.map(r => (
+          {childReplies.map((r) => (
             <CommentNode
               key={r.id}
               comment={r}
@@ -118,16 +126,16 @@ function CommentNode({ comment, allComments, activeReplyId, setActiveReplyId, on
 
 type CommentThreadProps = {
   comments: Comment[];
-  onReply: (text: string, parentId: string) => Promise<void>;
+  onReply: (text: string, parentId: string, mentionedUserIds: string[]) => Promise<void>;
   isLoggedIn: boolean;
 };
 
 export function CommentThread({ comments, onReply, isLoggedIn }: CommentThreadProps) {
   const [activeReplyId, setActiveReplyId] = useState<string | null>(null);
-  const topLevel = comments.filter(c => !c.parentId);
+  const topLevel = comments.filter((c) => !c.parentId);
   return (
     <div className="comment-thread">
-      {topLevel.map(c => (
+      {topLevel.map((c) => (
         <CommentNode
           key={c.id}
           comment={c}

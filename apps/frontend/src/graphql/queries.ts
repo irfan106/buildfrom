@@ -42,6 +42,15 @@ export const GET_COMMENTS = gql`
     comments(problemId: $problemId) {
       id problemId userId text parentId createdAt
       author { id displayName }
+      mentions { id displayName }
+    }
+  }
+`;
+
+export const SEARCH_USERS = gql`
+  query SearchUsers($query: String!, $limit: Int) {
+    searchUsers(query: $query, limit: $limit) {
+      id displayName
     }
   }
 `;

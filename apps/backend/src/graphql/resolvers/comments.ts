@@ -6,6 +6,7 @@ import { createNotification } from "./notifications.js";
 
 type CommentGQL = CommentRecord & {
   author: () => Promise<UserRecord | null>;
+  mentions: () => Promise<(UserRecord | null)[]>;
 };
 
 export async function getComments(
@@ -25,7 +26,9 @@ export async function getComments(
     const record: CommentRecord = { id: doc.id, ...data };
     return {
       ...record,
-      author: () => getUserById(record.userId, db)
+      mentionedUserIds: record.mentionedUserIds ?? [],
+      author: () => getUserById(record.userId, db),
+      mentions: () => Promise.all((record.mentionedUserIds ?? []).map((uid) => getUserById(uid, db))),
     };
   });
 }
@@ -35,10 +38,12 @@ export async function addComment(
   text: string,
   parentId: string | null,
   userId: string,
-  db: Firestore
+  db: Firestore,
+  mentionedUserIds: string[] = []
 ): Promise<CommentGQL> {
   const commentId = crypto.randomUUID();
   const createdAt = new Date().toISOString();
+  const uniqueMentions = [...new Set(mentionedUserIds.filter((id) => id !== userId))];
 
   const comment: CommentRecord = {
     id: commentId,
@@ -46,6 +51,7 @@ export async function addComment(
     userId,
     text,
     parentId,
+    mentionedUserIds: uniqueMentions,
     createdAt
   };
 
@@ -97,8 +103,23 @@ export async function addComment(
     }).catch(() => {});
   }
 
+  // Fire mention notifications (fire-and-forget)
+  if (uniqueMentions.length > 0) {
+    const mentionLink = `/problems/${problemId}`;
+    for (const mentionedId of uniqueMentions) {
+      createNotification({
+        userId: mentionedId,
+        type: "MENTION",
+        title: "You were mentioned in a comment",
+        body: text.slice(0, 120),
+        link: mentionLink,
+      }, db).catch(() => {});
+    }
+  }
+
   return {
     ...comment,
-    author: () => getUserById(userId, db)
+    author: () => getUserById(userId, db),
+    mentions: () => Promise.all(uniqueMentions.map((uid) => getUserById(uid, db))),
   };
 }

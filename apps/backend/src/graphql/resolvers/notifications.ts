@@ -13,7 +13,8 @@ export type NotificationType =
   | "PROJECT_UPDATE"
   | "WAITLIST_JOINED"
   | "PAY_INTENT"
-  | "PROBLEM_VOTED";
+  | "PROBLEM_VOTED"
+  | "MENTION";
 
 export type NotificationRecord = {
   id: string;

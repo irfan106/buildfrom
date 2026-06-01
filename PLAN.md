@@ -150,12 +150,14 @@ First-time user walkthrough after signup.
 - [ ] Resolver: `trendingProblems(limit)` sorted by `trendingScore`
 - [ ] Frontend: "Trending" tab on FeedPage / dedicated section on Landing
 
-### 4.4 — Mentions
+### 4.4 — Mentions ✅
 
-- [ ] Parse `@username` in comments / project updates
-- [ ] Render as link to profile
-- [ ] Trigger notification for mentioned user
-- [ ] Autocomplete dropdown in comment / update forms
+- [x] `MentionTextarea` component — @ triggers autocomplete dropdown via `searchUsers` query
+- [x] `MentionText` component — renders `@CompactName` as profile links using `mentions[]` from API
+- [x] Backend: `searchUsers(query, limit)` query; `mentionedUserIds` stored on CommentRecord
+- [x] `MENTION` notification fired for each mentioned user (fire-and-forget)
+- [x] `mentions: [User!]!` field on Comment GQL type
+- [x] Wired into `CommentThread` (both display and reply form) and `ProblemDetailPage` comment form
 
 ### 4.5 — Reactions
 

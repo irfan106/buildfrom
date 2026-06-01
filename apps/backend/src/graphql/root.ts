@@ -2,7 +2,7 @@ import { GraphQLError } from "graphql";
 import { firebase } from "../lib/firebase.js";
 import { listProblems, countProblems, getProblem, createProblem, validateProblem } from "./resolvers/problems.js";
 import { getComments, addComment } from "./resolvers/comments.js";
-import { getUser, getMe, updateUserProfile, updateNotificationPrefs, updatePrivacySettings, deleteMyAccount, completeOnboarding } from "./resolvers/users.js";
+import { getUser, getMe, updateUserProfile, updateNotificationPrefs, updatePrivacySettings, deleteMyAccount, completeOnboarding, searchUsers } from "./resolvers/users.js";
 import { listIdeas, getIdea, createIdea, toggleIdeaVote, markBestIdea } from "./resolvers/ideas.js";
 import { upsertBuilderProfile, getBuilderProfile, listBuilders } from "./resolvers/builders.js";
 import { getProject, listMyProjects, listMyCollaborations, claimIdea, updateProject, leaveProject, abandonProject, listProjectsByIds } from "./resolvers/projects.js";
@@ -161,6 +161,9 @@ export const root = {
     { query, limit = 8 }: { query: string; limit?: number },
     context: Context
   ) => searchAll(query, limit, context.auth?.userId ?? null, firebase.db),
+  searchUsers: (
+    { query, limit = 5 }: { query: string; limit?: number }
+  ) => firebase.db ? searchUsers(query, limit, firebase.db) : [],
   myNotifications: (_: unknown, context: Context) => {
     requireAuth(context.auth);
     return firebase.db ? getMyNotifications(context.auth.userId, 30, firebase.db) : [];
@@ -187,12 +190,12 @@ export const root = {
     return validateProblem(problemId, type, context.auth.userId, firebase.db);
   },
   addComment: (
-    { problemId, text, parentId }: { problemId: string; text: string; parentId?: string },
+    { problemId, text, parentId, mentionedUserIds }: { problemId: string; text: string; parentId?: string; mentionedUserIds?: string[] },
     context: Context
   ) => {
     requireAuth(context.auth);
     if (!firebase.db) throw new GraphQLError("Firebase not configured");
-    return addComment(problemId, text, parentId ?? null, context.auth.userId, firebase.db);
+    return addComment(problemId, text, parentId ?? null, context.auth.userId, firebase.db, mentionedUserIds ?? []);
   },
   updateUserProfile: (
     { displayName, bio, location, website, github, twitter }: { displayName?: string; bio?: string; location?: string; website?: string; github?: string; twitter?: string },

@@ -9,6 +9,7 @@ import { CommentThread } from "../components/CommentThread";
 import { IdeaCard, Idea } from "../components/IdeaCard";
 import { PostIdeaForm } from "../components/PostIdeaForm";
 import { EmptyState } from "../components/EmptyState";
+import { MentionTextarea, type MentionUser } from "../components/MentionTextarea";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { GET_PROBLEM, GET_COMMENTS, GET_IDEAS } from "../graphql/queries";
@@ -37,6 +38,7 @@ type CommentsData = {
     author?: { id: string; displayName: string } | null;
     text: string;
     parentId?: string | null;
+    mentions?: { id: string; displayName: string }[];
     createdAt: string;
   }[];
 };
@@ -47,6 +49,7 @@ export function ProblemDetailPage() {
   const { currentUser } = useAuth();
   const { showToast } = useToast();
   const [commentText, setCommentText] = useState("");
+  const [commentMentions, setCommentMentions] = useState<MentionUser[]>([]);
 
   const { data: problemData, loading } = useQuery(GET_PROBLEM, { variables: { id } });
   const { data: commentsData, loading: commentsLoading } = useQuery(GET_COMMENTS, { variables: { problemId: id } });
@@ -79,17 +82,18 @@ export function ProblemDetailPage() {
     e.preventDefault();
     if (!commentText.trim() || !currentUser) return;
     try {
-      await addComment({ variables: { problemId: id, text: commentText } });
+      await addComment({ variables: { problemId: id, text: commentText, mentionedUserIds: commentMentions.map((m) => m.id) } });
       setCommentText("");
+      setCommentMentions([]);
     } catch {
       showToast("Failed to post comment", "error");
     }
   }
 
-  async function handleReply(text: string, parentId: string) {
+  async function handleReply(text: string, parentId: string, mentionedUserIds: string[]) {
     if (!currentUser) return;
     try {
-      await addComment({ variables: { problemId: id, text, parentId } });
+      await addComment({ variables: { problemId: id, text, parentId, mentionedUserIds } });
     } catch {
       showToast("Failed to post reply", "error");
     }
@@ -238,13 +242,13 @@ export function ProblemDetailPage() {
 
               {currentUser ? (
                 <form className="detail-comment-form" onSubmit={handleComment}>
-                  <textarea
+                  <MentionTextarea
                     className="form-textarea"
                     value={commentText}
-                    onChange={(e) => setCommentText(e.target.value)}
-                    placeholder="Add a comment..."
+                    onChange={setCommentText}
+                    onMentionsChange={setCommentMentions}
+                    placeholder="Add a comment… Use @name to mention someone"
                     rows={3}
-                    aria-label="Comment text"
                   />
                   <div>
                     <Button

@@ -64,6 +64,7 @@ export type CommentRecord = {
   userId: string;
   text: string;
   parentId: string | null;
+  mentionedUserIds?: string[];
   createdAt: string;
 };
 

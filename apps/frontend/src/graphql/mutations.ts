@@ -18,10 +18,11 @@ export const VALIDATE_PROBLEM = gql`
 `;
 
 export const ADD_COMMENT = gql`
-  mutation AddComment($problemId: ID!, $text: String!, $parentId: ID) {
-    addComment(problemId: $problemId, text: $text, parentId: $parentId) {
+  mutation AddComment($problemId: ID!, $text: String!, $parentId: ID, $mentionedUserIds: [ID!]) {
+    addComment(problemId: $problemId, text: $text, parentId: $parentId, mentionedUserIds: $mentionedUserIds) {
       id problemId userId text parentId createdAt
       author { id displayName }
+      mentions { id displayName }
     }
   }
 `;
