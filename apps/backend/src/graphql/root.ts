@@ -1,6 +1,6 @@
 import { GraphQLError } from "graphql";
 import { firebase } from "../lib/firebase.js";
-import { listProblems, countProblems, getProblem, createProblem, validateProblem, featuredProblems } from "./resolvers/problems.js";
+import { listProblems, countProblems, getProblem, createProblem, validateProblem, featuredProblems, trendingProblems } from "./resolvers/problems.js";
 import { getComments, addComment } from "./resolvers/comments.js";
 import { toggleReaction } from "./resolvers/commentReactions.js";
 import { getUser, getMe, updateUserProfile, updateNotificationPrefs, updatePrivacySettings, deleteMyAccount, completeOnboarding, searchUsers } from "./resolvers/users.js";
@@ -163,6 +163,10 @@ export const root = {
     { limit = 3 }: { limit?: number },
     context: Context
   ) => featuredProblems(limit, context.auth?.userId ?? null, firebase.db),
+  trendingProblems: (
+    { limit = 9 }: { limit?: number },
+    context: Context
+  ) => trendingProblems(limit, context.auth?.userId ?? null, firebase.db),
   searchAll: (
     { query, limit = 8 }: { query: string; limit?: number },
     context: Context

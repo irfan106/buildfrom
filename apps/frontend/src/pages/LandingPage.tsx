@@ -6,7 +6,7 @@ import { Navbar } from "../components/Navbar";
 import { TopProjectsList } from "../components/TopProjectsList";
 import type { TopProject } from "../components/TopProjectsList";
 import { Footer } from "../components/Footer";
-import { GET_PROBLEMS, GET_TOP_VALIDATED_PROJECTS, GET_FEATURED_PROBLEMS } from "../graphql/queries";
+import { GET_TRENDING_PROBLEMS, GET_TOP_VALIDATED_PROJECTS, GET_FEATURED_PROBLEMS } from "../graphql/queries";
 import { Button } from "../components/Button";
 
 const TICKER_TAGS = [
@@ -110,8 +110,8 @@ export function LandingPage() {
   const hscrollSectionRef = useRef<HTMLDivElement>(null);
   const hscrollTrackRef = useRef<HTMLDivElement>(null);
 
-  const { data, loading } = useQuery(GET_PROBLEMS, {
-    variables: { sort: "TRENDING", limit: 9 },
+  const { data, loading } = useQuery(GET_TRENDING_PROBLEMS, {
+    variables: { limit: 9 },
   });
   const { data: topData } = useQuery(GET_TOP_VALIDATED_PROJECTS, {
     variables: { limit: 3 },
@@ -479,7 +479,7 @@ export function LandingPage() {
                       <div className="skeleton lp-fcard-skel-desc" />
                     </div>
                   ))
-                : (data as { problems: FeedProblem[] })?.problems.map((p) => (
+                : (data as { trendingProblems: FeedProblem[] })?.trendingProblems.map((p) => (
                     <FeedCard
                       key={p.id}
                       problem={p}

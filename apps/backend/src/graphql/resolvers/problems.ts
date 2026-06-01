@@ -76,6 +76,14 @@ function toProblemGQL(
   };
 }
 
+const TRENDING_GRAVITY = 1.8;
+
+function computeTrendingScore(p: ProblemRecord): number {
+  const ageHours = (Date.now() - new Date(p.createdAt).getTime()) / 3_600_000;
+  const signal = p.validationCount + p.commentCount * 0.5 + p.ideaCount * 2;
+  return signal / Math.pow(ageHours + 2, TRENDING_GRAVITY);
+}
+
 export async function listProblems(
   sort: string,
   limit: number,
@@ -94,24 +102,32 @@ export async function listProblems(
   let query: FirebaseFirestore.Query = db.collection("problems");
 
   if (tag) {
-    // array-contains with createdAt desc — requires composite index (tags, createdAt DESC)
     query = query.where("tags", "array-contains", tag).orderBy("createdAt", "desc");
-  } else {
-    const sevenDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-    if (sort === "LATEST") {
-      query = query.orderBy("createdAt", "desc");
-    } else if (sort === "MOST_VALIDATED") {
-      query = query.orderBy("validationCount", "desc");
-    } else {
-      query = query
-        .where("createdAt", ">=", sevenDaysAgo.toISOString())
-        .orderBy("createdAt", "desc")
-        .orderBy("validationCount", "desc");
-    }
+    const snapshot = await query.limit(limit).offset(offset).get();
+    return snapshot.docs.map((d) => toProblemGQL(docToProblem(d), viewerId, db));
   }
 
-  const snapshot = await query.limit(limit).offset(offset).get();
-  return snapshot.docs.map((d) => toProblemGQL(docToProblem(d), viewerId, db));
+  if (sort === "LATEST") {
+    const snapshot = await query.orderBy("createdAt", "desc").limit(limit).offset(offset).get();
+    return snapshot.docs.map((d) => toProblemGQL(docToProblem(d), viewerId, db));
+  }
+
+  if (sort === "MOST_VALIDATED") {
+    const snapshot = await query.orderBy("validationCount", "desc").limit(limit).offset(offset).get();
+    return snapshot.docs.map((d) => toProblemGQL(docToProblem(d), viewerId, db));
+  }
+
+  // TRENDING: fetch recent 90 days, score in-memory, sort, paginate
+  const ninetyDaysAgo = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000);
+  const snapshot = await query
+    .where("createdAt", ">=", ninetyDaysAgo.toISOString())
+    .orderBy("createdAt", "desc")
+    .limit(500)
+    .get();
+
+  const records = snapshot.docs.map((d) => docToProblem(d));
+  records.sort((a, b) => computeTrendingScore(b) - computeTrendingScore(a));
+  return records.slice(offset, offset + limit).map((p) => toProblemGQL(p, viewerId, db));
 }
 
 export async function countProblems(
@@ -129,18 +145,9 @@ export async function countProblems(
 
   if (tag) {
     query = query.where("tags", "array-contains", tag);
-  } else {
-    const sevenDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-    if (sort === "LATEST") {
-      query = query.orderBy("createdAt", "desc");
-    } else if (sort === "MOST_VALIDATED") {
-      query = query.orderBy("validationCount", "desc");
-    } else {
-      query = query
-        .where("createdAt", ">=", sevenDaysAgo.toISOString())
-        .orderBy("createdAt", "desc")
-        .orderBy("validationCount", "desc");
-    }
+  } else if (sort === "TRENDING") {
+    const ninetyDaysAgo = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000);
+    query = query.where("createdAt", ">=", ninetyDaysAgo.toISOString());
   }
 
   const snapshot = await query.select().get();
@@ -193,6 +200,26 @@ export async function createProblem(
 
   await db.collection("problems").doc(problem.id).set(problem);
   return toProblemGQL(problem, userId, db);
+}
+
+export async function trendingProblems(
+  limit: number,
+  viewerId: string | null,
+  db: Firestore | null
+): Promise<ProblemGQL[]> {
+  if (!db) return seedProblems.slice(0, limit).map((p) => toProblemGQL(p, viewerId, db));
+
+  const ninetyDaysAgo = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000);
+  const snapshot = await db
+    .collection("problems")
+    .where("createdAt", ">=", ninetyDaysAgo.toISOString())
+    .orderBy("createdAt", "desc")
+    .limit(500)
+    .get();
+
+  const records = snapshot.docs.map((d) => docToProblem(d));
+  records.sort((a, b) => computeTrendingScore(b) - computeTrendingScore(a));
+  return records.slice(0, limit).map((p) => toProblemGQL(p, viewerId, db));
 }
 
 export async function featuredProblems(

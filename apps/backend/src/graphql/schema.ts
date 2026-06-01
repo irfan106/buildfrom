@@ -384,6 +384,7 @@ export const schema = buildSchema(`
     problems(sort: SortOrder, limit: Int, offset: Int, tag: String): [Problem!]!
     problemsCount(sort: SortOrder, tag: String): Int!
     featuredProblems(limit: Int): [Problem!]!
+    trendingProblems(limit: Int): [Problem!]!
     problem(id: ID!): Problem
     comments(problemId: ID!): [Comment!]!
     user(id: ID!): User

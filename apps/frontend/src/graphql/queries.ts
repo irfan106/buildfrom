@@ -10,6 +10,16 @@ export const GET_PROBLEMS = gql`
   }
 `;
 
+export const GET_TRENDING_PROBLEMS = gql`
+  query GetTrendingProblems($limit: Int) {
+    trendingProblems(limit: $limit) {
+      id title description category tags
+      validationCount notRelevantCount commentCount
+      userId createdAt
+    }
+  }
+`;
+
 export const GET_FEATURED_PROBLEMS = gql`
   query GetFeaturedProblems($limit: Int) {
     featuredProblems(limit: $limit) {
