@@ -1,20 +1,17 @@
 import { FieldValue, Firestore } from "firebase-admin/firestore";
-import { CommentRecord, ReactionCount, UserRecord } from "../types.js";
+import { CommentRecord, UserRecord } from "../types.js";
 import { getUserById } from "./users.js";
 import { recomputeProjectScoreAsync } from "../lib/validationScore.js";
 import { createNotification } from "./notifications.js";
-import { getReactionsForComment } from "./commentReactions.js";
 
 type CommentGQL = CommentRecord & {
   author: () => Promise<UserRecord | null>;
   mentions: () => Promise<(UserRecord | null)[]>;
-  reactions: () => Promise<ReactionCount[]>;
 };
 
 export async function getComments(
   problemId: string,
-  db: Firestore | null,
-  viewerId: string | null = null
+  db: Firestore | null
 ): Promise<CommentGQL[]> {
   if (!db) return [];
 
@@ -32,7 +29,6 @@ export async function getComments(
       mentionedUserIds: record.mentionedUserIds ?? [],
       author: () => getUserById(record.userId, db),
       mentions: () => Promise.all((record.mentionedUserIds ?? []).map((uid) => getUserById(uid, db))),
-      reactions: () => getReactionsForComment(record.id, viewerId, db),
     };
   });
 }
@@ -125,6 +121,5 @@ export async function addComment(
     ...comment,
     author: () => getUserById(userId, db),
     mentions: () => Promise.all(uniqueMentions.map((uid) => getUserById(uid, db))),
-    reactions: () => getReactionsForComment(commentId, userId, db),
   };
 }

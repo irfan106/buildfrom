@@ -144,11 +144,11 @@ First-time user walkthrough after signup.
 - ✅ `/t/:tag` route — tag landing page with paginated problem list + problem count
 - [ ] Tag follower count — deferred (requires tag-follow system, separate feature)
 
-### 4.3 — Trending ranking
+### 4.3 — Trending ranking ✅
 
-- [ ] Backend: compute `trendingScore` per problem on a schedule (Cloud Function or cron) — formula combines upvote velocity, age decay, idea count, comment count
-- [ ] Resolver: `trendingProblems(limit)` sorted by `trendingScore`
-- [ ] Frontend: "Trending" tab on FeedPage / dedicated section on Landing
+- [x] Backend: HN-style score `(validations + comments×0.5 + ideas×2) / (ageHours+2)^1.8`, computed in-memory over last 90 days
+- [x] Resolver: `trendingProblems(limit)` + improved `sort: TRENDING` in `listProblems`
+- [x] Frontend: LandingPage horizontal scroll uses real trending data; FeedPage TRENDING tab uses proper scoring
 
 ### 4.4 — Mentions ✅
 
@@ -161,21 +161,19 @@ First-time user walkthrough after signup.
 
 ### 4.5 — Reactions
 
-- [ ] Replace single upvote on comments with 4-emoji bar: 👍 🔥 💡 ❤
-- [ ] Backend: `commentReactions` sub-collection
-- [ ] Frontend: hover-revealed reaction picker
+- ~~Removed — decided not to ship~~
 
-### 4.6 — Featured / curated content
+### 4.6 — Featured / curated content ✅
 
-- [ ] Admin-only `featured: true` flag on problems / projects
-- [ ] Landing page "Editor's pick" band
-- [ ] FeedPage banner for the current featured
+- [x] `featured: true` flag on problems (set manually in Firestore)
+- [x] Landing page "Editor's Pick" dark band with 3-column card grid
+- [x] FeedPage featured banner pinned above feed controls
 
-### 4.7 — Weekly digest
+### 4.7 — Weekly digest ✅
 
-- [ ] Opt-in email summarizing: top trending problems, updates from projects you follow, new comments on your posts
-- [ ] Backend: scheduled job (Cloud Functions cron or render cron)
-- [ ] Settings toggle in `SettingsPage`
+- [x] Backend: `lib/digest.ts` — top 5 trending + per-user followed-project updates; branded HTML email via Resend
+- [x] Backend: `lib/cron.ts` — recursive setTimeout scheduler, fires every Monday 9am UTC
+- [x] Settings toggle in `SettingsPage` → Notifications ("Weekly digest email")
 
 ---
 

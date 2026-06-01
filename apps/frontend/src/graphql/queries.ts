@@ -62,7 +62,6 @@ export const GET_COMMENTS = gql`
       id problemId userId text parentId createdAt
       author { id displayName }
       mentions { id displayName }
-      reactions { emoji count hasReacted }
     }
   }
 `;
