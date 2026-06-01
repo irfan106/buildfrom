@@ -185,7 +185,7 @@ export const GET_ME = gql`
       id displayName bio email location website github twitter createdAt
       profileVisibility onboarded interests
       notificationPrefs {
-        comments replies joinRequests joinAccepted ideaVotes projectFollowed waitlistJoined payIntents
+        comments replies joinRequests joinAccepted ideaVotes projectFollowed waitlistJoined payIntents weeklyDigest
       }
       problemsPosted {
         id title category validationCount commentCount createdAt

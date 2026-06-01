@@ -5,6 +5,8 @@ import { createHandler } from "graphql-http/lib/use/express";
 import { env } from "./config/env.js";
 import { root, schema } from "./graphql/schema.js";
 import { getAuthContext } from "./middleware/auth.js";
+import { firebase } from "./lib/firebase.js";
+import { startDigestCron } from "./lib/cron.js";
 
 dotenv.config();
 
@@ -39,6 +41,7 @@ export async function startServer() {
   app.listen(env.port, () => {
     console.log(`Backend listening on http://localhost:${env.port}`);
     console.log(`GraphQL endpoint ready at http://localhost:${env.port}/graphql`);
+    if (firebase.db) startDigestCron(firebase.db);
   });
 }
 

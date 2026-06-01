@@ -66,6 +66,7 @@ export const schema = buildSchema(`
     projectFollowed: Boolean!
     waitlistJoined: Boolean!
     payIntents: Boolean!
+    weeklyDigest: Boolean!
   }
 
   input UpdateNotificationPrefsInput {
@@ -77,6 +78,7 @@ export const schema = buildSchema(`
     projectFollowed: Boolean
     waitlistJoined: Boolean
     payIntents: Boolean
+    weeklyDigest: Boolean
   }
 
   type User {

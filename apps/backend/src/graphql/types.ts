@@ -7,6 +7,7 @@ export type NotificationPrefsRecord = {
   projectFollowed: boolean;
   waitlistJoined: boolean;
   payIntents: boolean;
+  weeklyDigest: boolean;
 };
 
 export const DEFAULT_NOTIF_PREFS: NotificationPrefsRecord = {
@@ -18,6 +19,7 @@ export const DEFAULT_NOTIF_PREFS: NotificationPrefsRecord = {
   projectFollowed: true,
   waitlistJoined: true,
   payIntents: true,
+  weeklyDigest: true,
 };
 
 export type UserRecord = {

@@ -33,6 +33,7 @@ type NotifPrefs = {
   projectFollowed: boolean;
   waitlistJoined: boolean;
   payIntents: boolean;
+  weeklyDigest: boolean;
 };
 
 type MeData = {
@@ -150,6 +151,7 @@ const NOTIF_LABELS: { key: keyof NotifPrefs; label: string; desc: string }[] = [
   { key: "projectFollowed",label: "New project followers",      desc: "When someone starts following one of your projects." },
   { key: "waitlistJoined", label: "Waitlist joins",             desc: "When someone joins the waitlist for your project." },
   { key: "payIntents",     label: "Payment intent signals",     desc: "When someone signals willingness to pay for your project." },
+  { key: "weeklyDigest",   label: "Weekly digest email",        desc: "A Monday email with trending problems and updates from projects you follow." },
 ];
 
 function NotificationsSection({ me }: { me: MeData["me"] }) {
@@ -158,6 +160,7 @@ function NotificationsSection({ me }: { me: MeData["me"] }) {
     me?.notificationPrefs ?? {
       comments: true, replies: true, joinRequests: true, joinAccepted: true,
       ideaVotes: true, projectFollowed: true, waitlistJoined: true, payIntents: true,
+      weeklyDigest: true,
     }
   );
   const [updatePrefs] = useMutation(UPDATE_NOTIFICATION_PREFS, {
