@@ -3767,6 +3767,90 @@ a.request-project-title:hover { color: var(--emerald); text-decoration: underlin
   }
 }
 
+/* ── Hamburger button ────────────────────────────────── */
+
+.mast-hamburger {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: none;
+  background: none;
+  border-radius: var(--radius-full);
+  color: rgba(30,43,30,0.7);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 150ms, color 150ms;
+}
+.mast-hamburger:hover { background: rgba(30,43,30,0.07); color: #1e2b1e; }
+
+/* ── Mobile drawer ───────────────────────────────────── */
+
+.mast-mobile-drawer {
+  border-top: 1px solid var(--light-border-soft);
+  padding: var(--sp-4) var(--sp-4) var(--sp-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+.mast-mobile-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-bottom: var(--sp-3);
+  border-bottom: 1px solid var(--light-border-soft);
+  margin-bottom: var(--sp-2);
+}
+
+.mast-mobile-link {
+  display: block;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--radius-lg);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  color: rgba(30,43,30,0.65);
+  text-decoration: none;
+  background: none;
+  border: none;
+  text-align: left;
+  cursor: pointer;
+  transition: background 130ms, color 130ms;
+  width: 100%;
+}
+.mast-mobile-link:hover { background: rgba(30,43,30,0.06); color: #1e2b1e; }
+.mast-mobile-link.is-active { background: #1e2b1e; color: #fefae0; }
+.mast-mobile-link--danger { color: #c0392b; }
+.mast-mobile-link--danger:hover { background: #fff1f0; color: #a93226; }
+
+.mast-mobile-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mast-mobile-cta {
+  display: block;
+  margin-top: var(--sp-3);
+  padding: var(--sp-2-5) var(--sp-4);
+  border-radius: var(--radius-full);
+  background: #1e2b1e;
+  color: #fefae0;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  text-align: center;
+  text-decoration: none;
+  transition: background 150ms;
+}
+.mast-mobile-cta:hover { background: #2c3a2c; }
+
+.mast-bell-badge--inline {
+  display: inline-flex;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+
 @media (max-width: 920px) {
   .mast {
     top: 1rem;
@@ -3775,6 +3859,22 @@ a.request-project-title:hover { color: var(--emerald); text-decoration: underlin
   .mast-actions {
     height: 52px;
     padding: 0.34rem;
+  }
+
+  /* Hide desktop-only actions, show hamburger */
+  .mast-bell,
+  .mast-user,
+  .mast-signin,
+  .mast-sep:not(.mast-sep--push) {
+    display: none;
+  }
+
+  .mast-hamburger {
+    display: flex;
+  }
+
+  .mast-cta {
+    display: none;
   }
 }
 

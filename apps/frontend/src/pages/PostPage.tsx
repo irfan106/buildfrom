@@ -6,6 +6,7 @@ import { useMutation } from "@apollo/client/react";
 import { Navbar } from "../components/Navbar";
 import { Footer } from "../components/Footer";
 import { POST_PROBLEM } from "../graphql/mutations";
+import { useToast } from "../context/ToastContext";
 
 const CATEGORIES = ["SaaS", "Validation", "Community", "Productivity", "Developer Tools", "Other"];
 
@@ -25,6 +26,7 @@ const SEVERITY_OPTIONS = [
 
 export function PostPage() {
   const navigate = useNavigate();
+  const { showToast } = useToast();
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState("");
@@ -58,9 +60,12 @@ export function PostPage() {
           },
         },
       });
+      showToast("Problem posted!", "success");
       navigate(`/problems/${(data as { postProblem: { id: string } }).postProblem.id}`);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to post problem");
+      const msg = err instanceof Error ? err.message : "Failed to post problem";
+      setError(msg);
+      showToast(msg, "error");
     }
   }
 

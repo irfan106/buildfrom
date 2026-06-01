@@ -1,14 +1,17 @@
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useQuery } from "@apollo/client/react";
 import { useAuth } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext";
 import { GET_UNREAD_COUNT } from "../graphql/queries";
 import { useState, useEffect, useRef } from "react";
 
 export function Navbar() {
   const { currentUser, signOut } = useAuth();
+  const { showToast } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchFocused, setSearchFocused] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -22,6 +25,7 @@ export function Navbar() {
 
   useEffect(() => {
     setMenuOpen(false);
+    setMobileMenuOpen(false);
   }, [location.pathname]);
 
   useEffect(() => {
@@ -46,6 +50,8 @@ export function Navbar() {
   ];
 
   return (
+    <>
+    <a href="#main-content" className="skip-to-content">Skip to content</a>
     <nav className={navClass}>
       <div className="mast-main">
         <div className="mast-main-inner">
@@ -167,7 +173,7 @@ export function Navbar() {
                     <button
                       type="button"
                       className="mast-dropdown-item mast-dropdown-item--danger"
-                      onClick={() => { signOut(); setMenuOpen(false); }}
+                      onClick={() => { signOut(); setMenuOpen(false); showToast("Signed out", "info"); }}
                       role="menuitem"
                     >
                       Sign out
@@ -191,9 +197,72 @@ export function Navbar() {
               </span>
               <span className="mast-cta-text">Post a problem</span>
             </button>
+          {/* Hamburger — mobile only */}
+          <button
+            type="button"
+            className="mast-hamburger"
+            aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+            aria-expanded={mobileMenuOpen}
+            onClick={() => setMobileMenuOpen((o) => !o)}
+          >
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+              {mobileMenuOpen ? (
+                <>
+                  <line x1="2" y1="2" x2="16" y2="16" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+                  <line x1="16" y1="2" x2="2" y2="16" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+                </>
+              ) : (
+                <>
+                  <line x1="2" y1="4" x2="16" y2="4" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+                  <line x1="2" y1="9" x2="16" y2="9" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+                  <line x1="2" y1="14" x2="16" y2="14" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+                </>
+              )}
+            </svg>
+          </button>
           </div>
         </div>
+
+        {/* Mobile drawer */}
+        {mobileMenuOpen && (
+          <div className="mast-mobile-drawer">
+            <nav className="mast-mobile-nav">
+              {navLinks.map((link) => (
+                <Link
+                  key={link.to}
+                  to={link.to}
+                  className={`mast-mobile-link${location.pathname.startsWith(link.to) ? " is-active" : ""}`}
+                >
+                  {link.label}
+                </Link>
+              ))}
+            </nav>
+            <div className="mast-mobile-actions">
+              {currentUser ? (
+                <>
+                  <Link to={`/profile/${currentUser.uid}`} className="mast-mobile-link">My Profile</Link>
+                  <Link to="/me/projects" className="mast-mobile-link">My Projects</Link>
+                  <Link to="/me/notifications" className="mast-mobile-link">
+                    Notifications {unreadCount > 0 && <span className="mast-bell-badge mast-bell-badge--inline">{unreadCount > 9 ? "9+" : unreadCount}</span>}
+                  </Link>
+                  <Link to="/me/settings" className="mast-mobile-link">Settings</Link>
+                  <button
+                    type="button"
+                    className="mast-mobile-link mast-mobile-link--danger"
+                    onClick={() => { signOut(); showToast("Signed out", "info"); }}
+                  >
+                    Sign out
+                  </button>
+                </>
+              ) : (
+                <Link to="/login" className="mast-mobile-link">Sign in</Link>
+              )}
+              <Link to="/post" className="mast-mobile-cta">+ Post a problem</Link>
+            </div>
+          </div>
+        )}
       </div>
     </nav>
+    </>
   );
 }

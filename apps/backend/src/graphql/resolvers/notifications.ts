@@ -5,10 +5,15 @@ export type NotificationType =
   | "REPLY"
   | "JOIN_REQUEST"
   | "JOIN_ACCEPTED"
+  | "JOIN_REJECTED"
   | "IDEA_VOTED"
+  | "IDEA_POSTED"
+  | "BEST_IDEA"
   | "PROJECT_FOLLOWED"
+  | "PROJECT_UPDATE"
   | "WAITLIST_JOINED"
-  | "PAY_INTENT";
+  | "PAY_INTENT"
+  | "PROBLEM_VOTED";
 
 export type NotificationRecord = {
   id: string;

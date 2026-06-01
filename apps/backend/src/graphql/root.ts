@@ -16,6 +16,8 @@ import { recordPayIntent, clearPayIntent, getMyPayIntents } from "./resolvers/pa
 import { getProjectAnalytics } from "./resolvers/analytics.js";
 import { searchAll } from "./resolvers/search.js";
 import { getMyNotifications, getUnreadCount, markNotificationRead, markAllNotificationsRead } from "./resolvers/notifications.js";
+import { submitContactMessage } from "./resolvers/contact.js";
+import { submitFeedback } from "./resolvers/feedback.js";
 import { topValidatedProjects } from "./resolvers/projects.js";
 import type { Skill, Availability, ProjectStatus, JoinRequestStatus, ProjectUpdateType, WaitlistSource, PriceWillingness } from "./types.js";
 
@@ -362,4 +364,12 @@ export const root = {
     requireAuth(context.auth);
     return deleteMyAccount(context.auth.userId, requireDb());
   },
+  submitContactMessage: (
+    { input }: { input: { name: string; email: string; subject?: string; message: string } },
+    _context: Context
+  ) => submitContactMessage(input, firebase.db),
+  submitFeedback: (
+    { input }: { input: { type: string; title?: string; message: string } },
+    context: Context
+  ) => submitFeedback(input, context.auth?.userId ?? null, firebase.db),
 };

@@ -102,24 +102,22 @@ Walk every page at 375px.
 
 ### 3.1 — Contact form
 
-- [ ] Backend: `support` collection. `submitContactMessage(input: ContactInput!)` mutation. Validate, store, fire-and-forget email to `hello@buildfrom.io`.
-- [ ] Frontend: replace `setTimeout` stub in `ContactPage.tsx` with real Apollo mutation.
+- ✅ Backend: `support` collection. `submitContactMessage(input: ContactInput!)` mutation. Validate, store, fire-and-forget email to `hello@buildfrom.io`.
+- ✅ Frontend: replace `setTimeout` stub in `ContactPage.tsx` with real Apollo mutation.
 
 ### 3.2 — Site feedback form
 
-- [ ] Backend: `feedback` collection with `{ userId?, type, title, message, createdAt }`. `submitFeedback(input: FeedbackInput!)` mutation.
-- [ ] Resolver attaches `userId` from auth context when present.
-- [ ] Admin view (gated, separate session) — not yet.
-- [ ] Frontend: replace stub in `ContactPage.tsx`.
+- ✅ Backend: `feedback` collection with `{ userId?, type, title, message, createdAt }`. `submitFeedback(input: FeedbackInput!)` mutation.
+- ✅ Resolver attaches `userId` from auth context when present.
+- [ ] Admin view (gated, separate session) — deferred.
+- ✅ Frontend: replace stub in `ContactPage.tsx`.
 
 ### 3.3 — Email transport
 
-Pick a provider and wire it once for all of: contact, feedback, notification digests, welcome email.
-
-- [ ] Decide: Resend (recommended — small, simple) vs SendGrid vs Postmark
-- [ ] `lib/email.ts` in backend — `sendEmail({ to, subject, html, text })`
-- [ ] Templates: welcome, contact-received, feedback-received, weekly-digest, notification-summary
-- [ ] Env var: `RESEND_API_KEY` (or chosen)
+- ✅ Chose Resend.
+- ✅ `lib/email.ts` in backend — `sendEmail({ to, subject, html, text })`. Env var: `RESEND_API_KEY`.
+- ✅ Templates: contact-received, feedback-received (fire-and-forget in resolvers).
+- [ ] Templates: welcome, weekly-digest, notification-summary — deferred (need cron/auth trigger).
 
 ---
 

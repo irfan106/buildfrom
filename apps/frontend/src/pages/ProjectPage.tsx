@@ -121,7 +121,37 @@ export function ProjectPage() {
     return (
       <>
         <Navbar />
-        <div className="page-shell"><div className="spinner" /></div>
+        <div className="page-shell" style={{ paddingTop: "calc(var(--nav-h) + var(--sp-8))" }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: "var(--sp-3)", marginBottom: "var(--sp-6)" }}>
+            <div className="skeleton skel-line skel-line--lg" style={{ width: "55%" }} />
+            <div className="skeleton skel-line" style={{ width: "30%" }} />
+            <div className="skeleton skel-line skel-line--w-full" />
+            <div className="skeleton skel-line skel-line--w-75" />
+          </div>
+          <div style={{ display: "flex", gap: "var(--sp-6)", alignItems: "flex-start" }}>
+            <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: "var(--sp-4)" }}>
+              {Array.from({ length: 2 }).map((_, i) => (
+                <div key={i} className="skeleton-card">
+                  <div className="skeleton skel-line skel-line--lg skel-line--w-60" />
+                  <div className="skeleton skel-line skel-line--w-full" />
+                  <div className="skeleton skel-line skel-line--w-75" />
+                  <div className="skeleton skel-line skel-line--w-60" />
+                </div>
+              ))}
+            </div>
+            <div style={{ width: 260, flexShrink: 0, display: "flex", flexDirection: "column", gap: "var(--sp-3)" }}>
+              <div className="skeleton-card">
+                <div className="skeleton skel-line skel-line--w-60" />
+                <div className="skeleton skel-line skel-line--w-full" />
+                <div className="skeleton skel-line skel-line--w-30" />
+              </div>
+              <div className="skeleton-card">
+                <div className="skeleton skel-line skel-line--w-75" />
+                <div className="skeleton skel-line skel-line--w-full" />
+              </div>
+            </div>
+          </div>
+        </div>
       </>
     );
   }

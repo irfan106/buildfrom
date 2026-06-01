@@ -37,6 +37,7 @@ export default function App() {
   return (
     <>
       <ScrollToTop />
+      <main id="main-content">
       <Routes>
       <Route path="/" element={<LandingPage />} />
       <Route path="/feed" element={<FeedPage />} />
@@ -70,6 +71,7 @@ export default function App() {
       <Route path="/acceptable-use" element={<AcceptableUsePage />} />
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
+      </main>
     </>
   );
 }

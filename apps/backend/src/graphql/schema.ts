@@ -319,15 +319,33 @@ export const schema = buildSchema(`
     note: String
   }
 
+  input ContactInput {
+    name: String!
+    email: String!
+    subject: String
+    message: String!
+  }
+
+  input FeedbackInput {
+    type: String!
+    title: String
+    message: String!
+  }
+
   enum NotificationType {
     COMMENT
     REPLY
     JOIN_REQUEST
     JOIN_ACCEPTED
+    JOIN_REJECTED
     IDEA_VOTED
+    IDEA_POSTED
+    BEST_IDEA
     PROJECT_FOLLOWED
+    PROJECT_UPDATE
     WAITLIST_JOINED
     PAY_INTENT
+    PROBLEM_VOTED
   }
 
   type Notification {
@@ -407,5 +425,7 @@ export const schema = buildSchema(`
     updateNotificationPrefs(input: UpdateNotificationPrefsInput!): User!
     updatePrivacySettings(profileVisibility: String!): User!
     deleteMyAccount: Boolean!
+    submitContactMessage(input: ContactInput!): Boolean!
+    submitFeedback(input: FeedbackInput!): Boolean!
   }
 `);

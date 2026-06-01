@@ -2,6 +2,7 @@ import { Firestore, FieldValue } from "firebase-admin/firestore";
 import { GraphQLError } from "graphql";
 import { WaitlistEntryRecord, WaitlistSource } from "../types.js";
 import { computeScore } from "../lib/validationScore.js";
+import { createNotification } from "./notifications.js";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const BLOCKED_DOMAINS = new Set([
@@ -86,6 +87,23 @@ export async function joinWaitlist(
     });
     entry = { id: docId, ...record };
   });
+
+  // Notify builder when a new (not duplicate) entry was created
+  if (entry && (entry as WaitlistEntryRecord).createdAt) {
+    projectRef.get().then((doc) => {
+      if (!doc.exists) return;
+      const pData = doc.data()!;
+      const builderId = pData.builderId as string;
+      if (builderId === viewerUserId) return;
+      return createNotification({
+        userId: builderId,
+        type: "WAITLIST_JOINED",
+        title: "Someone joined your waitlist",
+        body: (pData.title as string) ?? "",
+        link: `/projects/${input.projectId}`,
+      }, db);
+    }).catch(() => {});
+  }
 
   return entry!;
 }

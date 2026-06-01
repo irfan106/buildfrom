@@ -129,7 +129,7 @@ function AccountSection({ me, refetch }: { me: MeData["me"]; refetch: () => void
 
         <Button
           variant="contained"
-          size="sm"
+          size="md"
           onClick={() => updateProfile({ variables: { displayName } })}
           disabled={loading || displayName.trim() === "" || displayName === me?.displayName}
         >
@@ -231,7 +231,7 @@ function PrivacySection({ me }: { me: MeData["me"] }) {
 
         <Button
           variant="contained"
-          size="sm"
+          size="md"
           onClick={() => updatePrivacy({ variables: { profileVisibility: visibility } })}
           disabled={loading || visibility === me?.profileVisibility}
         >

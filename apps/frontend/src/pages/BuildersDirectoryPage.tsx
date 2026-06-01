@@ -102,7 +102,26 @@ export function BuildersDirectoryPage() {
 
         {/* Grid */}
         {loading && builders.length === 0 ? (
-          <div className="spinner directory-spinner" />
+          <div className="builders-grid">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} className="skeleton-card builder-profile-card">
+                <div className="builder-card-header">
+                  <div className="skeleton" style={{ width: 44, height: 44, borderRadius: "50%", flexShrink: 0 }} />
+                  <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 6 }}>
+                    <div className="skeleton skel-line skel-line--lg skel-line--w-60" />
+                    <div className="skeleton skel-line skel-line--w-30" />
+                  </div>
+                </div>
+                <div className="skeleton skel-line skel-line--w-full" />
+                <div className="skeleton skel-line skel-line--w-75" />
+                <div style={{ display: "flex", gap: 6, marginTop: 4 }}>
+                  {[48, 64, 56].map((w, j) => (
+                    <div key={j} className="skeleton" style={{ height: 22, width: w, borderRadius: 999 }} />
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
         ) : builders.length === 0 ? (
           <EmptyState
             icon="🔍"

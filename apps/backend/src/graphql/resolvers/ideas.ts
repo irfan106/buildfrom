@@ -4,6 +4,7 @@ import { IdeaRecord, ProblemRecord, UserRecord } from "../types.js";
 import { getUserById } from "./users.js";
 import { getProject } from "./projects.js";
 import { recomputeProjectScoreAsync } from "../lib/validationScore.js";
+import { createNotification } from "./notifications.js";
 
 export type IdeaGQL = IdeaRecord & {
   hasVoted: boolean;
@@ -153,6 +154,17 @@ export async function createIdea(
     tx.update(problemRef, { ideaCount: FieldValue.increment(1) });
   });
 
+  const problemOwnerId = (problemDoc.data() as { userId: string }).userId;
+  if (problemOwnerId !== userId) {
+    createNotification({
+      userId: problemOwnerId,
+      type: "IDEA_POSTED",
+      title: "New idea on your problem",
+      body: title,
+      link: `/problems/${input.problemId}`,
+    }, db).catch(() => {});
+  }
+
   return {
     ...record,
     hasVoted: false,
@@ -202,6 +214,16 @@ export async function toggleIdeaVote(
     recomputeProjectScoreAsync(rec.projectId, db).catch(() => {});
   }
 
+  if (hasVoted && rec.userId !== userId) {
+    createNotification({
+      userId: rec.userId,
+      type: "IDEA_VOTED",
+      title: "Someone voted on your idea",
+      body: rec.title,
+      link: `/problems/${rec.problemId}`,
+    }, db).catch(() => {});
+  }
+
   const problemDoc = await db.collection("problems").doc(rec.problemId).get();
   const bestIdeaId: string | null = problemDoc.exists
     ? (problemDoc.data()?.bestIdeaId ?? null)
@@ -239,6 +261,7 @@ export async function markBestIdea(
     });
   }
 
+  let ideaAuthorId: string | null = null;
   if (ideaId !== null) {
     const ideaDoc = await db.collection("ideas").doc(ideaId).get();
     if (!ideaDoc.exists || ideaDoc.data()?.problemId !== problemId) {
@@ -246,9 +269,20 @@ export async function markBestIdea(
         extensions: { code: "NOT_FOUND" }
       });
     }
+    ideaAuthorId = (ideaDoc.data() as { userId: string }).userId;
   }
 
   await problemRef.update({ bestIdeaId: ideaId });
+
+  if (ideaId !== null && ideaAuthorId && ideaAuthorId !== requesterId) {
+    createNotification({
+      userId: ideaAuthorId,
+      type: "BEST_IDEA",
+      title: "Your idea was marked as the best!",
+      body: data.title,
+      link: `/problems/${problemId}`,
+    }, db).catch(() => {});
+  }
 
   return {
     id: problemId,

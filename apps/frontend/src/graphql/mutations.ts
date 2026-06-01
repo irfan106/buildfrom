@@ -235,3 +235,15 @@ export const DELETE_MY_ACCOUNT = gql`
     deleteMyAccount
   }
 `;
+
+export const SUBMIT_CONTACT_MESSAGE = gql`
+  mutation SubmitContactMessage($input: ContactInput!) {
+    submitContactMessage(input: $input)
+  }
+`;
+
+export const SUBMIT_FEEDBACK = gql`
+  mutation SubmitFeedback($input: FeedbackInput!) {
+    submitFeedback(input: $input)
+  }
+`;

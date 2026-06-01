@@ -3,6 +3,7 @@ import { GraphQLError } from "graphql";
 import { JoinRequestRecord, JoinRequestStatus, ProjectRecord } from "../types.js";
 import { getUserById } from "./users.js";
 import { getProject } from "./projects.js";
+import { createNotification } from "./notifications.js";
 
 export type JoinRequestGQL = JoinRequestRecord & {
   user: () => ReturnType<typeof getUserById>;
@@ -62,6 +63,15 @@ export async function requestToJoin(
   };
 
   await db.collection("joinRequests").doc(requestId).set(record);
+
+  createNotification({
+    userId: projectData.builderId,
+    type: "JOIN_REQUEST",
+    title: "Someone wants to join your project",
+    body: trimMsg.slice(0, 120),
+    link: `/projects/${projectId}`,
+  }, db).catch(() => {});
+
   return toJoinRequestGQL(record, userId, db);
 }
 
@@ -107,7 +117,16 @@ export async function respondToJoinRequest(
     updated = { ...reqData, status, resolvedAt: now };
   });
 
-  return toJoinRequestGQL(updated!, responderId, db);
+  const u = updated!;
+  createNotification({
+    userId: u.userId,
+    type: accept ? "JOIN_ACCEPTED" : "JOIN_REJECTED",
+    title: accept ? "Your join request was accepted!" : "Your join request was declined",
+    body: accept ? "You are now a collaborator on the project." : "The builder has reviewed your request.",
+    link: `/projects/${u.projectId}`,
+  }, db).catch(() => {});
+
+  return toJoinRequestGQL(u, responderId, db);
 }
 
 export async function listMyJoinRequests(

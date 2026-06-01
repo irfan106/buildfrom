@@ -2,6 +2,7 @@ import { Firestore } from "firebase-admin/firestore";
 import { ProblemRecord } from "../types.js";
 import { listIdeas, IdeaGQL } from "./ideas.js";
 import { listProjectsByProblem, ProjectGQL } from "./projects.js";
+import { createNotification } from "./notifications.js";
 
 type ProblemGQL = ProblemRecord & {
   ideas: () => Promise<IdeaGQL[]>;
@@ -247,6 +248,16 @@ export async function validateProblem(
       notRelevantCount: updates["notRelevantCount"] ?? problemData.notRelevantCount
     };
   });
+
+  if (type === "FACE_THIS" && result.userId && result.userId !== userId) {
+    createNotification({
+      userId: result.userId,
+      type: "PROBLEM_VOTED",
+      title: "Someone validated your problem",
+      body: result.title,
+      link: `/problems/${problemId}`,
+    }, db).catch(() => {});
+  }
 
   return toProblemGQL(result, userId, db);
 }

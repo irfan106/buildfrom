@@ -2,6 +2,7 @@ import { FieldValue, Firestore } from "firebase-admin/firestore";
 import { CommentRecord, UserRecord } from "../types.js";
 import { getUserById } from "./users.js";
 import { recomputeProjectScoreAsync } from "../lib/validationScore.js";
+import { createNotification } from "./notifications.js";
 
 type CommentGQL = CommentRecord & {
   author: () => Promise<UserRecord | null>;
@@ -65,6 +66,36 @@ export async function addComment(
       }
     })
     .catch(() => {});
+
+  if (parentId) {
+    // Notify parent comment author on reply
+    db.collection("comments").doc(parentId).get().then((parentDoc) => {
+      if (!parentDoc.exists) return;
+      const parentAuthorId = (parentDoc.data() as CommentRecord).userId;
+      if (parentAuthorId === userId) return;
+      return createNotification({
+        userId: parentAuthorId,
+        type: "REPLY",
+        title: "New reply to your comment",
+        body: text.slice(0, 120),
+        link: `/problems/${problemId}`,
+      }, db);
+    }).catch(() => {});
+  } else {
+    // Notify problem owner on top-level comment
+    db.collection("problems").doc(problemId).get().then((problemDoc) => {
+      if (!problemDoc.exists) return;
+      const problemOwnerId = (problemDoc.data() as { userId: string }).userId;
+      if (problemOwnerId === userId) return;
+      return createNotification({
+        userId: problemOwnerId,
+        type: "COMMENT",
+        title: "New comment on your problem",
+        body: text.slice(0, 120),
+        link: `/problems/${problemId}`,
+      }, db);
+    }).catch(() => {});
+  }
 
   return {
     ...comment,

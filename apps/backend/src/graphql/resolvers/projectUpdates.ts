@@ -1,6 +1,7 @@
 import { Firestore, FieldValue } from "firebase-admin/firestore";
 import { GraphQLError } from "graphql";
 import { ProjectUpdateRecord, ProjectUpdateType } from "../types.js";
+import { createNotification } from "./notifications.js";
 
 const URL_RE = /^https?:\/\//;
 const MILESTONE_UNIQUE = new Set<ProjectUpdateType>(["MILESTONE_DAY1", "MILESTONE_MVP", "MILESTONE_LAUNCH"]);
@@ -123,6 +124,27 @@ export async function createProjectUpdate(
     updatedAt: now,
   });
   await batch.commit();
+
+  // Notify all followers (fire-and-forget)
+  db.collection("projectFollowers")
+    .where("projectId", "==", input.projectId)
+    .get()
+    .then((snap) => {
+      const notifications = snap.docs
+        .map((d) => d.data().userId as string)
+        .filter((followerId) => followerId !== userId)
+        .map((followerId) =>
+          createNotification({
+            userId: followerId,
+            type: "PROJECT_UPDATE",
+            title: `New update: ${title}`,
+            body: body.slice(0, 120),
+            link: `/projects/${input.projectId}/updates/${updateId}`,
+          }, db)
+        );
+      return Promise.all(notifications);
+    })
+    .catch(() => {});
 
   return toGQL(record);
 }

@@ -2,6 +2,7 @@ import { Firestore, FieldValue } from "firebase-admin/firestore";
 import { GraphQLError } from "graphql";
 import { PayIntentRecord, PriceWillingness } from "../types.js";
 import { computeScore } from "../lib/validationScore.js";
+import { createNotification } from "./notifications.js";
 
 function payIntentDocId(projectId: string, userId: string): string {
   return `${projectId}_${userId}`;
@@ -58,6 +59,17 @@ export async function recordPayIntent(
       record = { id: docId, projectId: input.projectId, userId, priceWillingness, note, createdAt: now, updatedAt: now };
       tx.set(intentRef, { projectId: input.projectId, userId, priceWillingness, note, createdAt: now, updatedAt: now });
       tx.update(projectRef, { payIntentCount: FieldValue.increment(1), validationScore: total, scoreUpdatedAt: now });
+
+      const builderId = pData.builderId as string;
+      if (builderId !== userId) {
+        createNotification({
+          userId: builderId,
+          type: "PAY_INTENT",
+          title: "Someone signalled willingness to pay!",
+          body: (pData.title as string) ?? "",
+          link: `/projects/${input.projectId}`,
+        }, db).catch(() => {});
+      }
     } else {
       const existing = intentSnap.data() as Omit<PayIntentRecord, "id">;
       record = { id: docId, ...existing, priceWillingness, note, updatedAt: now };

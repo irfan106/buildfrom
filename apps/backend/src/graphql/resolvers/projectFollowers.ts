@@ -1,6 +1,7 @@
 import { Firestore, FieldValue } from "firebase-admin/firestore";
 import { ProjectFollowerRecord } from "../types.js";
 import { recomputeProjectScoreAsync } from "../lib/validationScore.js";
+import { createNotification } from "./notifications.js";
 
 function followerRef(projectId: string, userId: string, db: Firestore) {
   return db.doc(`projectFollowers/${projectId}_${userId}`);
@@ -14,15 +15,32 @@ export async function followProject(
   const ref = followerRef(projectId, userId, db);
   const projectRef = db.collection("projects").doc(projectId);
 
+  let isNew = false;
   await db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     if (snap.exists) return;
     const now = new Date().toISOString();
     tx.set(ref, { projectId, userId, createdAt: now } satisfies ProjectFollowerRecord);
     tx.update(projectRef, { followerCount: FieldValue.increment(1) });
+    isNew = true;
   });
 
   recomputeProjectScoreAsync(projectId, db).catch(() => {});
+
+  if (isNew) {
+    projectRef.get().then((doc) => {
+      if (!doc.exists) return;
+      const builderId = (doc.data() as { builderId: string }).builderId;
+      if (builderId === userId) return;
+      return createNotification({
+        userId: builderId,
+        type: "PROJECT_FOLLOWED",
+        title: "Someone followed your project",
+        body: (doc.data() as { title: string }).title,
+        link: `/projects/${projectId}`,
+      }, db);
+    }).catch(() => {});
+  }
 }
 
 export async function unfollowProject(

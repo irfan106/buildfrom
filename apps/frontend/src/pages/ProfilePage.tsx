@@ -84,7 +84,25 @@ export function ProfilePage() {
     return (
       <>
         <Navbar />
-        <div className="page-shell"><div className="spinner" /></div>
+        <div className="page-shell" style={{ paddingTop: "calc(var(--nav-h) + var(--sp-8))" }}>
+          <div style={{ display: "flex", gap: "var(--sp-5)", alignItems: "flex-start", marginBottom: "var(--sp-8)" }}>
+            <div className="skeleton" style={{ width: 72, height: 72, borderRadius: "50%", flexShrink: 0 }} />
+            <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 8 }}>
+              <div className="skeleton skel-line skel-line--lg" style={{ width: "40%" }} />
+              <div className="skeleton skel-line" style={{ width: "25%" }} />
+              <div className="skeleton skel-line" style={{ width: "60%" }} />
+            </div>
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: "var(--sp-3)" }}>
+            {Array.from({ length: 3 }).map((_, i) => (
+              <div key={i} className="skeleton-card">
+                <div className="skeleton skel-line skel-line--lg skel-line--w-60" />
+                <div className="skeleton skel-line skel-line--w-full" />
+                <div className="skeleton skel-line skel-line--w-75" />
+              </div>
+            ))}
+          </div>
+        </div>
       </>
     );
   }

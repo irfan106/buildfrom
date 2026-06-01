@@ -16,7 +16,8 @@
     "express": "^5.1.0",
     "firebase-admin": "^13.4.0",
     "graphql": "^16.11.0",
-    "graphql-http": "^1.22.4"
+    "graphql-http": "^1.22.4",
+    "resend": "^6.12.4"
   },
   "devDependencies": {
     "@types/cors": "^2.8.19",
@@ -26,4 +27,3 @@
     "typescript": "^5.8.3"
   }
 }
-

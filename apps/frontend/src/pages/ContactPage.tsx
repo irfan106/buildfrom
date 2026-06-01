@@ -1,9 +1,11 @@
 import "./ContactPage.css";
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { useMutation } from "@apollo/client/react";
 import { Button } from "../components/Button";
 import { Navbar } from "../components/Navbar";
 import { useAuth } from "../context/AuthContext";
+import { SUBMIT_CONTACT_MESSAGE, SUBMIT_FEEDBACK } from "../graphql/mutations";
 
 type Tab = "contact" | "feedback";
 type ContactForm = { name: string; email: string; subject: string; message: string };
@@ -29,13 +31,14 @@ export function ContactPage() {
     message: "",
   });
   const [contactSent, setContactSent] = useState(false);
-  const [contactLoading, setContactLoading] = useState(false);
   const [contactError, setContactError] = useState("");
 
   const [feedback, setFeedback] = useState<FeedbackForm>({ type: "", title: "", message: "" });
   const [feedbackSent, setFeedbackSent] = useState(false);
-  const [feedbackLoading, setFeedbackLoading] = useState(false);
   const [feedbackError, setFeedbackError] = useState("");
+
+  const [submitContact, { loading: contactLoading }] = useMutation(SUBMIT_CONTACT_MESSAGE);
+  const [submitFeedbackMutation, { loading: feedbackLoading }] = useMutation(SUBMIT_FEEDBACK);
 
   function handleContactChange(
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
@@ -43,24 +46,32 @@ export function ContactPage() {
     setContact((f) => ({ ...f, [e.target.name]: e.target.value }));
   }
 
-  function handleContactSubmit(e: React.FormEvent) {
+  async function handleContactSubmit(e: React.FormEvent) {
     e.preventDefault();
     setContactError("");
     if (!contact.name.trim() || !contact.email.trim() || !contact.message.trim()) {
       setContactError("Please fill in all required fields.");
       return;
     }
-    setContactLoading(true);
-    setTimeout(() => { setContactLoading(false); setContactSent(true); }, 900);
+    try {
+      await submitContact({ variables: { input: { name: contact.name.trim(), email: contact.email.trim(), subject: contact.subject || undefined, message: contact.message.trim() } } });
+      setContactSent(true);
+    } catch {
+      setContactError("Something went wrong. Please try again.");
+    }
   }
 
-  function handleFeedbackSubmit(e: React.FormEvent) {
+  async function handleFeedbackSubmit(e: React.FormEvent) {
     e.preventDefault();
     setFeedbackError("");
     if (!feedback.type) { setFeedbackError("Please select a feedback type."); return; }
     if (!feedback.message.trim()) { setFeedbackError("Please describe the issue or request."); return; }
-    setFeedbackLoading(true);
-    setTimeout(() => { setFeedbackLoading(false); setFeedbackSent(true); }, 900);
+    try {
+      await submitFeedbackMutation({ variables: { input: { type: feedback.type, title: feedback.title || undefined, message: feedback.message.trim() } } });
+      setFeedbackSent(true);
+    } catch {
+      setFeedbackError("Something went wrong. Please try again.");
+    }
   }
 
   return (
