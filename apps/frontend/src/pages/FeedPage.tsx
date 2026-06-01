@@ -17,6 +17,11 @@ const SORT_LABELS: Record<SortOrder, string> = {
   MOST_VALIDATED: "Most Validated",
 };
 
+const POPULAR_TAGS = [
+  "saas", "ai", "productivity", "devtools", "b2b",
+  "automation", "mvp", "community", "marketplace", "fintech",
+];
+
 const CATEGORIES = ["SaaS", "Productivity", "Community", "Validation", "Other"];
 const PAGE_SIZE = 10;
 
@@ -24,13 +29,14 @@ export function FeedPage() {
   const navigate = useNavigate();
   const [sort, setSort] = useState<SortOrder>("TRENDING");
   const [page, setPage] = useState(1);
+  const [activeTag, setActiveTag] = useState<string | null>(null);
 
   const { data, loading, error } = useQuery(GET_PROBLEMS, {
-    variables: { sort, limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE },
+    variables: { sort, limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE, tag: activeTag ?? undefined },
   });
 
   const { data: countData } = useQuery(GET_PROBLEMS_COUNT, {
-    variables: { sort },
+    variables: { sort, tag: activeTag ?? undefined },
   });
 
   const problems = (data as { problems: Parameters<typeof ProblemCard>[0]["problem"][] })?.problems;
@@ -39,6 +45,11 @@ export function FeedPage() {
 
   function handleSortChange(s: SortOrder) {
     setSort(s);
+    setPage(1);
+  }
+
+  function handleTagToggle(tag: string) {
+    setActiveTag((t) => (t === tag ? null : tag));
     setPage(1);
   }
 
@@ -73,6 +84,24 @@ export function FeedPage() {
               {total > 0 && (
                 <span className="feed-count">{total} problems</span>
               )}
+            </div>
+
+            <div className="feed-tag-filters" role="group" aria-label="Filter by tag">
+              <button
+                className={`feed-tag-chip${!activeTag ? " feed-tag-chip--active" : ""}`}
+                onClick={() => { setActiveTag(null); setPage(1); }}
+              >
+                All
+              </button>
+              {POPULAR_TAGS.map((tag) => (
+                <button
+                  key={tag}
+                  className={`feed-tag-chip${activeTag === tag ? " feed-tag-chip--active" : ""}`}
+                  onClick={() => handleTagToggle(tag)}
+                >
+                  #{tag}
+                </button>
+              ))}
             </div>
 
             {error && <p className="error-msg">{error.message}</p>}

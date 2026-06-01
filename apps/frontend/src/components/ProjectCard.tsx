@@ -8,6 +8,7 @@ type Project = {
   title: string;
   description: string;
   status: string;
+  tags?: string[];
   createdAt: string;
   collaboratorIds: string[];
   updateCount?: number;
@@ -47,6 +48,21 @@ export function ProjectCard({ project, showBuilder = false }: Props) {
       )}
 
       <p className="project-card-desc">{project.description}</p>
+
+      {project.tags && project.tags.length > 0 && (
+        <div className="project-card-tags">
+          {project.tags.slice(0, 3).map((tag) => (
+            <Link
+              key={tag}
+              to={`/t/${encodeURIComponent(tag)}`}
+              className="project-card-tag-pill"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {tag}
+            </Link>
+          ))}
+        </div>
+      )}
 
       <div className="project-card-footer">
         <span>{project.collaboratorIds.length} collaborator{project.collaboratorIds.length !== 1 ? "s" : ""}</span>

@@ -151,6 +151,7 @@ export type ProjectRecord = {
   status: ProjectStatus;
   title: string;
   description: string;
+  tags: string[];
   collaboratorIds: string[];
   followerCount: number;
   updateCount: number;

@@ -179,6 +179,40 @@
   margin-top: 1px;
 }
 
+/* ── Tag filter chips ────────────────────────────────── */
+
+.feed-tag-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: var(--sp-5);
+}
+
+.feed-tag-chip {
+  padding: 4px 12px;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+  color: var(--light-text-sec);
+  background: var(--light-surface);
+  border: 1.5px solid var(--light-border-soft);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  transition: border-color 120ms, color 120ms, background 120ms;
+}
+
+.feed-tag-chip:hover {
+  border-color: var(--emerald-lighter);
+  color: var(--emerald-hover);
+  background: var(--emerald-tint);
+}
+
+.feed-tag-chip--active {
+  border-color: var(--emerald);
+  color: var(--emerald-hover);
+  background: var(--emerald-tint);
+  font-weight: var(--fw-semibold);
+}
+
 /* ── Responsive ──────────────────────────────────────── */
 
 @media (max-width: 920px) {

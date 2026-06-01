@@ -20,6 +20,7 @@ import { MyFollowingPage } from "./pages/MyFollowingPage";
 import { ProjectUpdateDetailPage } from "./pages/ProjectUpdateDetailPage";
 import { ProjectAnalyticsPage } from "./pages/ProjectAnalyticsPage";
 import { DiscoverPage } from "./pages/DiscoverPage";
+import { TagPage } from "./pages/TagPage";
 import { MyWaitlistsPage } from "./pages/MyWaitlistsPage";
 import { AboutPage } from "./pages/AboutPage";
 import { ContactPage } from "./pages/ContactPage";
@@ -55,6 +56,7 @@ export default function App() {
       <Route path="/me/following" element={<ProtectedRoute><MyFollowingPage /></ProtectedRoute>} />
       <Route path="/me/waitlists" element={<ProtectedRoute><MyWaitlistsPage /></ProtectedRoute>} />
       <Route path="/discover" element={<DiscoverPage />} />
+      <Route path="/t/:tag" element={<TagPage />} />
       <Route path="/builders" element={<BuildersDirectoryPage />} />
       <Route path="/builders/:userId" element={<BuilderProfilePage />} />
       <Route path="/about" element={<AboutPage />} />

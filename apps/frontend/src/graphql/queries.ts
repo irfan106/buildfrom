@@ -1,8 +1,8 @@
 import { gql } from "@apollo/client";
 
 export const GET_PROBLEMS = gql`
-  query GetProblems($sort: SortOrder, $limit: Int, $offset: Int) {
-    problems(sort: $sort, limit: $limit, offset: $offset) {
+  query GetProblems($sort: SortOrder, $limit: Int, $offset: Int, $tag: String) {
+    problems(sort: $sort, limit: $limit, offset: $offset, tag: $tag) {
       id title description category tags
       validationCount notRelevantCount commentCount
       userId createdAt
@@ -11,8 +11,8 @@ export const GET_PROBLEMS = gql`
 `;
 
 export const GET_PROBLEMS_COUNT = gql`
-  query GetProblemsCount($sort: SortOrder) {
-    problemsCount(sort: $sort)
+  query GetProblemsCount($sort: SortOrder, $tag: String) {
+    problemsCount(sort: $sort, tag: $tag)
   }
 `;
 
@@ -63,7 +63,7 @@ export const GET_USER = gql`
 export const GET_PROJECT = gql`
   query GetProject($id: ID!) {
     project(id: $id) {
-      id problemId ideaId builderId status title description
+      id problemId ideaId builderId status title description tags
       collaboratorIds isBuilder isCollaborator isFollowing
       followerCount updateCount lastUpdateAt
       waitlistCount payIntentCount isOnWaitlist validationScore
@@ -107,7 +107,7 @@ export const GET_PROJECT_FOLLOWERS = gql`
 export const GET_FOLLOWED_PROJECTS = gql`
   query GetFollowedProjects {
     followedProjects {
-      id title description status createdAt updatedAt
+      id title description status tags createdAt updatedAt
       followerCount updateCount lastUpdateAt
       collaboratorIds
       problem { id title }
@@ -215,7 +215,7 @@ export const GET_PROJECT_ANALYTICS = gql`
 export const GET_MY_PROJECTS = gql`
   query GetMyProjects {
     myProjects {
-      id title description status createdAt updatedAt
+      id title description status tags createdAt updatedAt
       collaboratorIds validationScore waitlistCount
       problem { id title }
       idea { id title }
@@ -226,7 +226,7 @@ export const GET_MY_PROJECTS = gql`
 export const GET_MY_COLLABORATIONS = gql`
   query GetMyCollaborations {
     myCollaborations {
-      id title description status createdAt updatedAt
+      id title description status tags createdAt updatedAt
       collaboratorIds
       builder { id displayName }
       problem { id title }
@@ -258,7 +258,7 @@ export const SEARCH_ALL = gql`
   query SearchAll($query: String!, $limit: Int) {
     searchAll(query: $query, limit: $limit) {
       problems { id title description category tags validationCount commentCount createdAt }
-      projects { id title description status builderId createdAt builder { id displayName } }
+      projects { id title description status tags builderId createdAt builder { id displayName } }
       builders { userId skills bio user { id displayName } }
     }
   }

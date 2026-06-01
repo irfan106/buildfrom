@@ -49,6 +49,7 @@ function docToProject(id: string, data: Record<string, unknown>): ProjectRecord 
     status: data.status as ProjectRecord["status"],
     title: data.title as string,
     description: data.description as string,
+    tags: (data.tags as string[]) ?? [],
     collaboratorIds: (data.collaboratorIds as string[]) ?? [],
     followerCount: (data.followerCount as number) ?? 0,
     updateCount: (data.updateCount as number) ?? 0,
@@ -187,6 +188,11 @@ export async function claimIdea(
     const now = new Date().toISOString();
     const projectId = crypto.randomUUID();
 
+    const problemDoc = await tx.get(db.collection("problems").doc(ideaData.problemId));
+    const problemTags: string[] = problemDoc.exists
+      ? ((problemDoc.data()!.tags as string[]) ?? [])
+      : [];
+
     project = {
       id: projectId,
       problemId: ideaData.problemId,
@@ -195,6 +201,7 @@ export async function claimIdea(
       status: "ACTIVE",
       title: ideaData.title,
       description: ideaData.description,
+      tags: problemTags,
       collaboratorIds: [],
       followerCount: 0,
       updateCount: 0,
@@ -265,7 +272,7 @@ export async function listProjectsByIds(
 
 export async function updateProject(
   projectId: string,
-  input: { title?: string; description?: string; status?: ProjectStatus },
+  input: { title?: string; description?: string; status?: ProjectStatus; tags?: string[] },
   userId: string,
   db: Firestore
 ): Promise<ProjectGQL> {
@@ -297,6 +304,9 @@ export async function updateProject(
   }
   if (input.status !== undefined) {
     updates.status = input.status;
+  }
+  if (input.tags !== undefined) {
+    updates.tags = input.tags.map((t) => t.toLowerCase().trim()).filter(Boolean).slice(0, 8);
   }
 
   await ref.update(updates);

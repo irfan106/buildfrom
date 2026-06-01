@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 
 type Problem = {
   id: string;
@@ -42,6 +42,15 @@ export function ProblemCard({ problem }: { problem: Problem }) {
       </div>
       <p className="lp-fcard-title">{problem.title}</p>
       <p className="lp-fcard-desc">{problem.description}</p>
+      {problem.tags.length > 0 && (
+        <div className="lp-fcard-tags" onClick={(e) => e.stopPropagation()}>
+          {problem.tags.slice(0, 3).map((tag) => (
+            <Link key={tag} to={`/t/${encodeURIComponent(tag)}`} className="lp-fcard-tag-pill">
+              {tag}
+            </Link>
+          ))}
+        </div>
+      )}
       <div className="lp-fcard-footer">
         <span className="lp-fcard-comments">
           <svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true">

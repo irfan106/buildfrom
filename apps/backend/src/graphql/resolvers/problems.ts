@@ -81,24 +81,33 @@ export async function listProblems(
   limit: number,
   offset: number,
   viewerId: string | null,
-  db: Firestore | null
+  db: Firestore | null,
+  tag?: string | null
 ): Promise<ProblemGQL[]> {
   if (!db) {
-    return seedProblems.map((p) => toProblemGQL(p, viewerId, db));
+    const base = tag
+      ? seedProblems.filter((p) => p.tags.includes(tag))
+      : seedProblems;
+    return base.slice(offset, offset + limit).map((p) => toProblemGQL(p, viewerId, db));
   }
 
-  const sevenDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
   let query: FirebaseFirestore.Query = db.collection("problems");
 
-  if (sort === "LATEST") {
-    query = query.orderBy("createdAt", "desc");
-  } else if (sort === "MOST_VALIDATED") {
-    query = query.orderBy("validationCount", "desc");
+  if (tag) {
+    // array-contains with createdAt desc — requires composite index (tags, createdAt DESC)
+    query = query.where("tags", "array-contains", tag).orderBy("createdAt", "desc");
   } else {
-    query = query
-      .where("createdAt", ">=", sevenDaysAgo.toISOString())
-      .orderBy("createdAt", "desc")
-      .orderBy("validationCount", "desc");
+    const sevenDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    if (sort === "LATEST") {
+      query = query.orderBy("createdAt", "desc");
+    } else if (sort === "MOST_VALIDATED") {
+      query = query.orderBy("validationCount", "desc");
+    } else {
+      query = query
+        .where("createdAt", ">=", sevenDaysAgo.toISOString())
+        .orderBy("createdAt", "desc")
+        .orderBy("validationCount", "desc");
+    }
   }
 
   const snapshot = await query.limit(limit).offset(offset).get();
@@ -107,22 +116,31 @@ export async function listProblems(
 
 export async function countProblems(
   sort: string,
-  db: Firestore | null
+  db: Firestore | null,
+  tag?: string | null
 ): Promise<number> {
-  if (!db) return seedProblems.length;
+  if (!db) {
+    return tag
+      ? seedProblems.filter((p) => p.tags.includes(tag)).length
+      : seedProblems.length;
+  }
 
-  const sevenDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
   let query: FirebaseFirestore.Query = db.collection("problems");
 
-  if (sort === "LATEST") {
-    query = query.orderBy("createdAt", "desc");
-  } else if (sort === "MOST_VALIDATED") {
-    query = query.orderBy("validationCount", "desc");
+  if (tag) {
+    query = query.where("tags", "array-contains", tag);
   } else {
-    query = query
-      .where("createdAt", ">=", sevenDaysAgo.toISOString())
-      .orderBy("createdAt", "desc")
-      .orderBy("validationCount", "desc");
+    const sevenDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    if (sort === "LATEST") {
+      query = query.orderBy("createdAt", "desc");
+    } else if (sort === "MOST_VALIDATED") {
+      query = query.orderBy("validationCount", "desc");
+    } else {
+      query = query
+        .where("createdAt", ">=", sevenDaysAgo.toISOString())
+        .orderBy("createdAt", "desc")
+        .orderBy("validationCount", "desc");
+    }
   }
 
   const snapshot = await query.select().get();

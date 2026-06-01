@@ -215,6 +215,7 @@ export const schema = buildSchema(`
     idea: Idea
     builderId: ID!
     builder: User!
+    tags: [String!]!
     status: ProjectStatus!
     title: String!
     description: String!
@@ -288,6 +289,7 @@ export const schema = buildSchema(`
     title: String
     description: String
     status: ProjectStatus
+    tags: [String!]
   }
 
   input CreateProjectUpdateInput {
@@ -368,8 +370,8 @@ export const schema = buildSchema(`
   type Query {
     health: String!
     firebaseConfigured: Boolean!
-    problems(sort: SortOrder, limit: Int, offset: Int): [Problem!]!
-    problemsCount(sort: SortOrder): Int!
+    problems(sort: SortOrder, limit: Int, offset: Int, tag: String): [Problem!]!
+    problemsCount(sort: SortOrder, tag: String): Int!
     problem(id: ID!): Problem
     comments(problemId: ID!): [Comment!]!
     user(id: ID!): User

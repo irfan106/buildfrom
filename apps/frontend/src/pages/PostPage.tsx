@@ -5,6 +5,7 @@ import { Button } from "../components/Button";
 import { useMutation } from "@apollo/client/react";
 import { Navbar } from "../components/Navbar";
 import { Footer } from "../components/Footer";
+import { TagPicker } from "../components/TagPicker";
 import { POST_PROBLEM } from "../graphql/mutations";
 import { useToast } from "../context/ToastContext";
 
@@ -34,7 +35,7 @@ export function PostPage() {
   const [frequency, setFrequency] = useState("");
   const [severity, setSeverity] = useState("");
   const [workaround, setWorkaround] = useState("");
-  const [tags, setTags] = useState("");
+  const [tags, setTags] = useState<string[]>([]);
   const [error, setError] = useState("");
   const [postProblem, { loading }] = useMutation(POST_PROBLEM);
 
@@ -52,7 +53,7 @@ export function PostPage() {
             title: title.trim(),
             description: description.trim(),
             category: category || undefined,
-            tags: tags.split(",").map((t) => t.trim()).filter(Boolean),
+            tags,
             audience: audience.trim() || undefined,
             frequency: frequency || undefined,
             severity: severity || undefined,
@@ -201,12 +202,7 @@ export function PostPage() {
               {/* Tags */}
               <div className="form-field">
                 <label className="form-label">Tags</label>
-                <input
-                  className="form-input"
-                  value={tags}
-                  onChange={(e) => setTags(e.target.value)}
-                  placeholder="e.g. saas, validation, mvp (comma-separated)"
-                />
+                <TagPicker value={tags} onChange={setTags} />
               </div>
 
               <Button type="submit" fullWidth loading={loading}>

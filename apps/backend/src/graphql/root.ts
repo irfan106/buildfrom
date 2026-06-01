@@ -37,12 +37,12 @@ export const root = {
   health: () => "ok",
   firebaseConfigured: () => firebase.configured,
   problems: (
-    { sort = "TRENDING", limit = 25, offset = 0 }: { sort?: string; limit?: number; offset?: number },
+    { sort = "TRENDING", limit = 25, offset = 0, tag }: { sort?: string; limit?: number; offset?: number; tag?: string },
     context: Context
-  ) => listProblems(sort, limit, offset, context.auth?.userId ?? null, firebase.db),
+  ) => listProblems(sort, limit, offset, context.auth?.userId ?? null, firebase.db, tag),
   problemsCount: (
-    { sort = "TRENDING" }: { sort?: string }
-  ) => countProblems(sort, firebase.db),
+    { sort = "TRENDING", tag }: { sort?: string; tag?: string }
+  ) => countProblems(sort, firebase.db, tag),
   problem: ({ id }: { id: string }, context: Context) =>
     getProblem(id, context.auth?.userId ?? null, firebase.db),
   comments: ({ problemId }: { problemId: string }) => getComments(problemId, firebase.db),
@@ -245,7 +245,7 @@ export const root = {
     return claimIdea(ideaId, context.auth.userId, requireDb());
   },
   updateProject: (
-    { projectId, input }: { projectId: string; input: { title?: string; description?: string; status?: ProjectStatus } },
+    { projectId, input }: { projectId: string; input: { title?: string; description?: string; status?: ProjectStatus; tags?: string[] } },
     context: Context
   ) => {
     requireAuth(context.auth);

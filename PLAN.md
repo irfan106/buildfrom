@@ -135,12 +135,12 @@ First-time user walkthrough after signup.
 
 ### 4.2 — Tags / categories
 
-- [ ] Add `tags: string[]` to `ProblemRecord` and `ProjectRecord`
-- [ ] Tag picker on PostPage (typeahead + suggestions)
-- [ ] Display tag pills on `ProblemCard` / `ProjectCard`
-- [ ] Feed filter chips at the top
-- [ ] `/t/:tag` route — tag landing page listing all problems with that tag
-- [ ] Tag stats (problem count, follower count)
+- ✅ `tags: string[]` on `ProblemRecord` and `ProjectRecord` (projects inherit tags from problem on `claimIdea`; editable via `updateProject`)
+- ✅ Tag picker on PostPage (chip-based, 27 suggestions, Enter/comma to add, max 8)
+- ✅ Tag pills on `ProblemCard` and `ProjectCard` (first 3, each links to `/t/:tag`)
+- ✅ Feed filter chips at top of FeedPage (10 popular tags + All)
+- ✅ `/t/:tag` route — tag landing page with paginated problem list + problem count
+- [ ] Tag follower count — deferred (requires tag-follow system, separate feature)
 
 ### 4.3 — Trending ranking
 
