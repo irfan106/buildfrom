@@ -32,6 +32,7 @@ import { CopyrightPolicyPage } from "./pages/CopyrightPolicyPage";
 import { DataRightsPage } from "./pages/DataRightsPage";
 import { AcceptableUsePage } from "./pages/AcceptableUsePage";
 import { SettingsPage } from "./pages/SettingsPage";
+import { WelcomePage } from "./pages/WelcomePage";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 
 export default function App() {
@@ -48,6 +49,7 @@ export default function App() {
       <Route path="/projects/:id/updates/:updateId" element={<ProjectUpdateDetailPage />} />
       <Route path="/projects/:id/analytics" element={<ProtectedRoute><ProjectAnalyticsPage /></ProtectedRoute>} />
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/welcome" element={<WelcomePage />} />
       <Route path="/post" element={<ProtectedRoute><PostPage /></ProtectedRoute>} />
       <Route path="/profile/:id" element={<ProfilePage />} />
       <Route path="/me/requests" element={<ProtectedRoute><MyJoinRequestsPage /></ProtectedRoute>} />

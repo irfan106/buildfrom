@@ -32,6 +32,8 @@ export type UserRecord = {
   createdAt: string;
   notificationPrefs?: NotificationPrefsRecord;
   profileVisibility?: string;
+  onboarded?: boolean;
+  interests?: string[];
 };
 
 export type ProblemFrequency = "DAILY" | "WEEKLY" | "MONTHLY" | "RARELY";

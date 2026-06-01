@@ -51,11 +51,12 @@ export function LoginPage() {
     try {
       if (tab === "signin") {
         await signIn(email, password);
+        navigate(nextPath, { replace: true });
       } else {
         if (!displayName.trim()) { setError("Display name is required"); setLoading(false); return; }
         await signUp(email, password, displayName.trim());
+        navigate("/welcome", { replace: true });
       }
-      navigate(nextPath, { replace: true });
     } catch (err: unknown) {
       const code = (err as { code?: string }).code ?? "";
       setError(FIREBASE_ERRORS[code] ?? "Something went wrong. Please try again.");
@@ -67,8 +68,8 @@ export function LoginPage() {
   async function handleGoogle() {
     setError("");
     try {
-      await signInWithGoogle();
-      navigate(nextPath, { replace: true });
+      const { isNewUser } = await signInWithGoogle();
+      navigate(isNewUser ? "/welcome" : nextPath, { replace: true });
     } catch (err: unknown) {
       const code = (err as { code?: string }).code ?? "";
       setError(FIREBASE_ERRORS[code] ?? "Google sign-in failed.");

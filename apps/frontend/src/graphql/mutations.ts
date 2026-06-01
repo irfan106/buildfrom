@@ -247,3 +247,11 @@ export const SUBMIT_FEEDBACK = gql`
     submitFeedback(input: $input)
   }
 `;
+
+export const COMPLETE_ONBOARDING = gql`
+  mutation CompleteOnboarding($interests: [String!]!) {
+    completeOnboarding(interests: $interests) {
+      id onboarded interests
+    }
+  }
+`;

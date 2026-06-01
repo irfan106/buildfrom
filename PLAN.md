@@ -123,15 +123,17 @@ Walk every page at 375px.
 
 ## Track 4 — Feature ideas (medium term)
 
-### 4.1 — Onboarding
+### 4.1 — Onboarding ✅
 
 First-time user walkthrough after signup.
 
-- [ ] Multi-step modal or dedicated `/welcome` route
-- [ ] Step 1: pick interests (tags) — drives feed personalization
-- [ ] Step 2: follow N recommended builders
-- [ ] Step 3: "post your first problem" or "browse the feed"
-- [ ] Store `onboarded: true` on user record so it only fires once
+- [x] Multi-step modal or dedicated `/welcome` route
+- [x] Step 1: pick interests (tags) — saves to `interests: string[]` on user record
+- [x] Step 2: preview problems from selected tag
+- [x] Step 3: "post your first problem" or "browse the feed"
+- [x] Store `onboarded: true` on user record so it only fires once
+- [x] LoginPage redirects new signups (email + Google) to `/welcome`
+- [x] WelcomePage skips to `/feed` if already onboarded
 
 ### 4.2 — Tags / categories
 

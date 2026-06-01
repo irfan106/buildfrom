@@ -41,6 +41,8 @@ async function fetchUserGQL(
     twitter:  data.twitter  ?? null,
     notificationPrefs: { ...DEFAULT_NOTIF_PREFS, ...(data.notificationPrefs ?? {}) },
     profileVisibility: data.profileVisibility ?? "PUBLIC",
+    onboarded: data.onboarded ?? false,
+    interests: data.interests ?? [],
     problemsPosted,
     builderProfile: async () => {
       const bpDoc = await db.collection("builderProfiles").doc(id).get();
@@ -89,6 +91,8 @@ export async function getMe(
       createdAt: new Date().toISOString(),
       notificationPrefs: { ...DEFAULT_NOTIF_PREFS },
       profileVisibility: "PUBLIC",
+      onboarded: false,
+      interests: [],
       problemsPosted: [],
       builderProfile: async () => null,
       followedProjects: async () => [],
@@ -106,6 +110,8 @@ export async function getMe(
     createdAt: new Date().toISOString(),
     notificationPrefs: { ...DEFAULT_NOTIF_PREFS },
     profileVisibility: "PUBLIC",
+    onboarded: false,
+    interests: [],
     problemsPosted: [],
     builderProfile: async () => null,
     followedProjects: async () => [],
@@ -141,6 +147,18 @@ export async function updatePrivacySettings(
 export async function deleteMyAccount(userId: string, db: Firestore): Promise<boolean> {
   await db.collection("users").doc(userId).delete();
   return true;
+}
+
+export async function completeOnboarding(
+  userId: string,
+  interests: string[],
+  db: Firestore
+): Promise<UserGQL> {
+  await db.collection("users").doc(userId).set(
+    { onboarded: true, interests, updatedAt: new Date().toISOString() },
+    { merge: true }
+  );
+  return (await fetchUserGQL(userId, db, userId))!;
 }
 
 export async function getUserById(userId: string, db: Firestore): Promise<UserRecord | null> {

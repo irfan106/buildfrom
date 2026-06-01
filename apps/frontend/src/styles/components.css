@@ -3788,41 +3788,45 @@ a.request-project-title:hover { color: var(--emerald); text-decoration: underlin
 /* ── Mobile drawer ───────────────────────────────────── */
 
 .mast-mobile-drawer {
-  border-top: 1px solid var(--light-border-soft);
-  padding: var(--sp-4) var(--sp-4) var(--sp-5);
   display: flex;
   flex-direction: column;
-  gap: var(--sp-1);
+  gap: 0;
 }
 
 .mast-mobile-nav {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding-bottom: var(--sp-3);
-  border-bottom: 1px solid var(--light-border-soft);
-  margin-bottom: var(--sp-2);
+  padding-bottom: var(--sp-4);
+  border-bottom: 1.5px solid rgba(30, 43, 30, 0.08);
+  margin-bottom: var(--sp-4);
 }
 
 .mast-mobile-link {
-  display: block;
-  padding: var(--sp-2) var(--sp-3);
+  display: flex;
+  align-items: center;
+  padding: 0.7rem 0.75rem;
   border-radius: var(--radius-lg);
-  font-size: var(--fs-sm);
-  font-weight: var(--fw-medium);
-  color: rgba(30,43,30,0.65);
+  font-size: 1.05rem;
+  font-weight: var(--fw-semibold);
+  color: rgba(30, 43, 30, 0.7);
   text-decoration: none;
   background: none;
   border: none;
   text-align: left;
   cursor: pointer;
-  transition: background 130ms, color 130ms;
+  transition: background 120ms, color 120ms;
   width: 100%;
+  letter-spacing: -0.01em;
 }
-.mast-mobile-link:hover { background: rgba(30,43,30,0.06); color: #1e2b1e; }
-.mast-mobile-link.is-active { background: #1e2b1e; color: #fefae0; }
-.mast-mobile-link--danger { color: #c0392b; }
-.mast-mobile-link--danger:hover { background: #fff1f0; color: #a93226; }
+.mast-mobile-link:hover  { background: rgba(30,43,30,0.06); color: #1e2b1e; }
+.mast-mobile-link:active { background: rgba(30,43,30,0.10); }
+.mast-mobile-link.is-active {
+  background: rgba(30, 43, 30, 0.08);
+  color: #1e2b1e;
+}
+.mast-mobile-link--danger { color: #b94040; font-weight: var(--fw-medium); }
+.mast-mobile-link--danger:hover { background: #fff1f0; color: #9b2a2a; }
 
 .mast-mobile-actions {
   display: flex;
@@ -3830,18 +3834,29 @@ a.request-project-title:hover { color: var(--emerald); text-decoration: underlin
   gap: 2px;
 }
 
+.mast-mobile-section-label {
+  font-size: 0.65rem;
+  font-weight: var(--fw-bold);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: rgba(30, 43, 30, 0.35);
+  padding: 0 0.75rem;
+  margin-bottom: var(--sp-1);
+}
+
 .mast-mobile-cta {
   display: block;
-  margin-top: var(--sp-3);
-  padding: var(--sp-2-5) var(--sp-4);
+  margin-top: var(--sp-5);
+  padding: 0.9rem var(--sp-4);
   border-radius: var(--radius-full);
   background: #1e2b1e;
   color: #fefae0;
-  font-size: var(--fs-sm);
+  font-size: var(--fs-base);
   font-weight: var(--fw-semibold);
   text-align: center;
   text-decoration: none;
   transition: background 150ms;
+  letter-spacing: -0.01em;
 }
 .mast-mobile-cta:hover { background: #2c3a2c; }
 
@@ -3859,6 +3874,30 @@ a.request-project-title:hover { color: var(--emerald); text-decoration: underlin
   .mast-actions {
     height: 52px;
     padding: 0.34rem;
+  }
+
+  /* Ensure the nav pill stays above the open drawer */
+  .mast-main-inner {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Full-screen drawer overlay */
+  .mast-mobile-drawer {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: #fffef6;
+    overflow-y: auto;
+    /* pad the top so content starts below the floating nav pill */
+    padding-top: 5.5rem;
+    padding-left: 1.25rem;
+    padding-right: 1.25rem;
+    padding-bottom: 2.5rem;
+    border-top: none;
+    z-index: 0;
   }
 
   /* Hide desktop-only actions, show hamburger */

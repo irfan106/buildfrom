@@ -2,7 +2,7 @@ import { GraphQLError } from "graphql";
 import { firebase } from "../lib/firebase.js";
 import { listProblems, countProblems, getProblem, createProblem, validateProblem } from "./resolvers/problems.js";
 import { getComments, addComment } from "./resolvers/comments.js";
-import { getUser, getMe, updateUserProfile, updateNotificationPrefs, updatePrivacySettings, deleteMyAccount } from "./resolvers/users.js";
+import { getUser, getMe, updateUserProfile, updateNotificationPrefs, updatePrivacySettings, deleteMyAccount, completeOnboarding } from "./resolvers/users.js";
 import { listIdeas, getIdea, createIdea, toggleIdeaVote, markBestIdea } from "./resolvers/ideas.js";
 import { upsertBuilderProfile, getBuilderProfile, listBuilders } from "./resolvers/builders.js";
 import { getProject, listMyProjects, listMyCollaborations, claimIdea, updateProject, leaveProject, abandonProject, listProjectsByIds } from "./resolvers/projects.js";
@@ -372,4 +372,11 @@ export const root = {
     { input }: { input: { type: string; title?: string; message: string } },
     context: Context
   ) => submitFeedback(input, context.auth?.userId ?? null, firebase.db),
+  completeOnboarding: (
+    { interests }: { interests: string[] },
+    context: Context
+  ) => {
+    requireAuth(context.auth);
+    return completeOnboarding(context.auth.userId, interests, requireDb());
+  },
 };

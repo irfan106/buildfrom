@@ -6,6 +6,7 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   signInWithPopup,
+  getAdditionalUserInfo,
   GoogleAuthProvider,
   onAuthStateChanged,
   updateProfile,
@@ -37,7 +38,7 @@ type AuthContextValue = {
   signUp(email: string, password: string, displayName: string): Promise<void>;
   signIn(email: string, password: string): Promise<void>;
   signOut(): Promise<void>;
-  signInWithGoogle(): Promise<void>;
+  signInWithGoogle(): Promise<{ isNewUser: boolean }>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -57,21 +58,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   async function signUp(email: string, password: string, displayName: string) {
     const { user } = await createUserWithEmailAndPassword(auth, email, password);
     await updateProfile(user, { displayName });
+    setCurrentUser(user); // eagerly sync — onAuthStateChanged fires async and would lag
     await ensureUserInDb(displayName);
   }
 
   async function signIn(email: string, password: string) {
-    await signInWithEmailAndPassword(auth, email, password);
+    const { user } = await signInWithEmailAndPassword(auth, email, password);
+    setCurrentUser(user); // eagerly sync for the same reason
   }
 
   async function signOut() {
     await firebaseSignOut(auth);
   }
 
-  async function signInWithGoogle() {
+  async function signInWithGoogle(): Promise<{ isNewUser: boolean }> {
     const provider = new GoogleAuthProvider();
-    const { user } = await signInWithPopup(auth, provider);
-    await ensureUserInDb(user.displayName ?? user.email ?? "User");
+    const result = await signInWithPopup(auth, provider);
+    const info = getAdditionalUserInfo(result);
+    setCurrentUser(result.user); // eagerly sync
+    await ensureUserInDb(result.user.displayName ?? result.user.email ?? "User");
+    return { isNewUser: info?.isNewUser ?? false };
   }
 
   return (

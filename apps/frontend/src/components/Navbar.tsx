@@ -29,6 +29,11 @@ export function Navbar() {
   }, [location.pathname]);
 
   useEffect(() => {
+    document.body.style.overflow = mobileMenuOpen ? "hidden" : "";
+    return () => { document.body.style.overflow = ""; };
+  }, [mobileMenuOpen]);
+
+  useEffect(() => {
     if (!menuOpen) return;
     function handleOutsideClick(e: MouseEvent) {
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
@@ -227,6 +232,7 @@ export function Navbar() {
         {mobileMenuOpen && (
           <div className="mast-mobile-drawer">
             <nav className="mast-mobile-nav">
+              <p className="mast-mobile-section-label">Navigation</p>
               {navLinks.map((link) => (
                 <Link
                   key={link.to}
@@ -240,6 +246,7 @@ export function Navbar() {
             <div className="mast-mobile-actions">
               {currentUser ? (
                 <>
+                  <p className="mast-mobile-section-label">Account</p>
                   <Link to={`/profile/${currentUser.uid}`} className="mast-mobile-link">My Profile</Link>
                   <Link to="/me/projects" className="mast-mobile-link">My Projects</Link>
                   <Link to="/me/notifications" className="mast-mobile-link">

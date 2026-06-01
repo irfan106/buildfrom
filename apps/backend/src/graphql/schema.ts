@@ -91,6 +91,8 @@ export const schema = buildSchema(`
     createdAt: String!
     notificationPrefs: NotificationPrefs!
     profileVisibility: String!
+    onboarded: Boolean!
+    interests: [String!]!
     problemsPosted: [Problem!]!
     builderProfile: BuilderProfile
     followedProjects: [Project!]!
@@ -429,5 +431,6 @@ export const schema = buildSchema(`
     deleteMyAccount: Boolean!
     submitContactMessage(input: ContactInput!): Boolean!
     submitFeedback(input: FeedbackInput!): Boolean!
+    completeOnboarding(interests: [String!]!): User!
   }
 `);

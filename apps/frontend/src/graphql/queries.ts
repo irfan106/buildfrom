@@ -154,7 +154,7 @@ export const GET_ME = gql`
   query GetMe {
     me {
       id displayName bio email location website github twitter createdAt
-      profileVisibility
+      profileVisibility onboarded interests
       notificationPrefs {
         comments replies joinRequests joinAccepted ideaVotes projectFollowed waitlistJoined payIntents
       }
