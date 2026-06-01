@@ -339,6 +339,16 @@ export const schema = buildSchema(`
     message: String!
   }
 
+  enum ReportTargetType { PROBLEM IDEA COMMENT PROJECT BUILDER_PROFILE }
+  enum ReportReason { SPAM HARASSMENT HATE_SPEECH MISINFORMATION INAPPROPRIATE_CONTENT COPYRIGHT OTHER }
+
+  input ReportInput {
+    targetType: ReportTargetType!
+    targetId: ID!
+    reason: ReportReason!
+    notes: String
+  }
+
   enum NotificationType {
     COMMENT
     REPLY
@@ -439,5 +449,6 @@ export const schema = buildSchema(`
     submitContactMessage(input: ContactInput!): Boolean!
     submitFeedback(input: FeedbackInput!): Boolean!
     completeOnboarding(interests: [String!]!): User!
+    reportContent(input: ReportInput!): Boolean!
   }
 `);

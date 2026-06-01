@@ -1,4 +1,5 @@
 import { useNavigate, Link } from "react-router-dom";
+import { ReportButton } from "./ReportModal";
 
 type Problem = {
   id: string;
@@ -59,6 +60,9 @@ export function ProblemCard({ problem }: { problem: Problem }) {
           {problem.commentCount}
         </span>
         <span>{relativeTime(problem.createdAt)}</span>
+        <span onClick={(e) => e.stopPropagation()}>
+          <ReportButton targetType="PROBLEM" targetId={problem.id} />
+        </span>
       </div>
     </article>
   );

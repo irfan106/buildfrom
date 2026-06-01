@@ -17,6 +17,8 @@ import { getProjectAnalytics } from "./resolvers/analytics.js";
 import { searchAll } from "./resolvers/search.js";
 import { getMyNotifications, getUnreadCount, markNotificationRead, markAllNotificationsRead } from "./resolvers/notifications.js";
 import { submitContactMessage } from "./resolvers/contact.js";
+import { reportContent } from "./resolvers/reports.js";
+import type { ReportTargetType, ReportReason } from "./resolvers/reports.js";
 import { submitFeedback } from "./resolvers/feedback.js";
 import { topValidatedProjects } from "./resolvers/projects.js";
 import type { Skill, Availability, ProjectStatus, JoinRequestStatus, ProjectUpdateType, WaitlistSource, PriceWillingness } from "./types.js";
@@ -389,5 +391,12 @@ export const root = {
   ) => {
     requireAuth(context.auth);
     return completeOnboarding(context.auth.userId, interests, requireDb());
+  },
+  reportContent: (
+    { input }: { input: { targetType: ReportTargetType; targetId: string; reason: ReportReason; notes?: string } },
+    context: Context
+  ) => {
+    requireAuth(context.auth);
+    return reportContent(context.auth.userId, input.targetType, input.targetId, input.reason, input.notes ?? null, requireDb());
   },
 };

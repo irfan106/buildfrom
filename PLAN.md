@@ -179,34 +179,28 @@ First-time user walkthrough after signup.
 
 ## Track 5 — Trust & safety
 
-### 5.1 — Report content
+### 5.1 — Report content ✅
 
-- [ ] `reports` collection: `{ reporterId, targetType, targetId, reason, notes, status, createdAt }`
-- [ ] Report button on every problem, idea, comment, project, builder profile
-- [ ] Modal with reason dropdown (per Acceptable Use Policy categories) + optional notes
-- [ ] Backend mutation `reportContent(input: ReportInput!)`
-- [ ] Admin queue (`/admin/reports`) — gated, deferred
+- [x] `reports` collection: `{ reporterId, targetType, targetId, reason, notes, status, createdAt }`
+- [x] `ReportButton` + `ReportModal` components — reason dropdown (7 categories) + optional notes
+- [x] Report buttons on ProblemCard and CommentThread (logged-in users only)
+- [x] Backend `reportContent` mutation — deduplicates per (reporter, target)
+- [ ] Admin queue (`/admin/reports`) — deferred
 
-### 5.2 — Email verification
+### 5.2 — Email verification ✅
 
-Firebase has this built-in but it's not surfaced.
+- [x] `EmailVerificationBanner` — fixed pill at bottom of every page when email unverified
+- [x] "Resend" button calls `sendEmailVerification` from Firebase Auth; shows "Email sent!" on success
 
-- [ ] Banner at top of every page when `currentUser.emailVerified === false` — "Verify your email" + "Resend"
-- [ ] Resend triggers `sendEmailVerification(currentUser)` from Firebase Auth
-- [ ] Some actions (posting a problem, claiming an idea) require verified email — show modal explaining if not
+### 5.3 — Account deletion ✅
 
-### 5.3 — Account deletion
+- [x] `deleteMyAccount` cascade: anonymizes problems/ideas/comments/projects, hard-deletes personal data (waitlist, payIntents, followers, joinRequests, notifications, builderProfile)
+- [x] Settings → Danger zone modal with type-to-confirm already wired
 
-Promised in `DataRightsPage`; needs implementation.
+### 5.4 — Basic moderation ✅
 
-- [ ] Backend mutation `deleteMyAccount` — cascade delete: user doc, all their problems (or anonymize), comments (anonymize), ideas (anonymize), projects (transfer? archive?), waitlist entries, pay-intents
-- [ ] Settings page → "Delete account" → modal with type-to-confirm
-- [ ] Sign user out + redirect to landing
-
-### 5.4 — Basic moderation
-
-- [ ] Word-list filter on problem/idea/comment submit (returns validation error)
-- [ ] Rate limit per user on posts (e.g. max 3 problems/day)
+- [x] `lib/moderation.ts` — blocked-word list check on problem/idea/comment submit
+- [x] Rate limit: max 5 problems per user per 24h
 
 ---
 

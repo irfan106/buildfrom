@@ -3,6 +3,7 @@ import { ProblemRecord } from "../types.js";
 import { listIdeas, IdeaGQL } from "./ideas.js";
 import { listProjectsByProblem, ProjectGQL } from "./projects.js";
 import { createNotification } from "./notifications.js";
+import { containsBlockedContent, checkRateLimit } from "../../lib/moderation.js";
 
 type ProblemGQL = ProblemRecord & {
   ideas: () => Promise<IdeaGQL[]>;
@@ -174,6 +175,11 @@ export async function createProblem(
   userId: string,
   db: Firestore | null
 ): Promise<ProblemGQL> {
+  if (containsBlockedContent(input.title) || containsBlockedContent(input.description)) {
+    throw new Error("Content violates community guidelines.");
+  }
+  if (db) await checkRateLimit(userId, "problems", 5, db);
+
   const problem: ProblemRecord = {
     id: crypto.randomUUID(),
     title: input.title,

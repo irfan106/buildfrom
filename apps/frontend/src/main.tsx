@@ -6,6 +6,7 @@ import { AuthProvider } from "./context/AuthContext";
 import { ToastProvider } from "./context/ToastContext";
 import { apolloClient } from "./lib/apolloClient";
 import App from "./App";
+import { EmailVerificationBanner } from "./components/EmailVerificationBanner";
 import "./styles/design-tokens.css";
 import "./styles/base.css";
 import "./styles/components.css";
@@ -18,6 +19,7 @@ createRoot(document.getElementById("root")!).render(
         <AuthProvider>
           <ToastProvider>
             <App />
+            <EmailVerificationBanner />
           </ToastProvider>
         </AuthProvider>
       </ApolloProvider>

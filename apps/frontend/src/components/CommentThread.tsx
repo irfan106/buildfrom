@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button } from "./Button";
 import { MentionText } from "./MentionText";
 import { MentionTextarea, type MentionUser } from "./MentionTextarea";
+import { ReportButton } from "./ReportModal";
 
 type CommentAuthor = { id: string; displayName: string };
 
@@ -97,6 +98,9 @@ function CommentNode({ comment, allComments, activeReplyId, setActiveReplyId, on
           >
             Reply
           </button>
+        )}
+        {isLoggedIn && (
+          <ReportButton targetType="COMMENT" targetId={comment.id} />
         )}
       </div>
       {isReplying && (

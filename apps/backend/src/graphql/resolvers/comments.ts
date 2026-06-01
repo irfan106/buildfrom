@@ -3,6 +3,7 @@ import { CommentRecord, UserRecord } from "../types.js";
 import { getUserById } from "./users.js";
 import { recomputeProjectScoreAsync } from "../lib/validationScore.js";
 import { createNotification } from "./notifications.js";
+import { containsBlockedContent } from "../../lib/moderation.js";
 
 type CommentGQL = CommentRecord & {
   author: () => Promise<UserRecord | null>;
@@ -41,6 +42,10 @@ export async function addComment(
   db: Firestore,
   mentionedUserIds: string[] = []
 ): Promise<CommentGQL> {
+  if (containsBlockedContent(text)) {
+    throw new Error("Content violates community guidelines.");
+  }
+
   const commentId = crypto.randomUUID();
   const createdAt = new Date().toISOString();
   const uniqueMentions = [...new Set(mentionedUserIds.filter((id) => id !== userId))];

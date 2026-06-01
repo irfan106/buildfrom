@@ -145,6 +145,59 @@ export async function updatePrivacySettings(
 }
 
 export async function deleteMyAccount(userId: string, db: Firestore): Promise<boolean> {
+  const BATCH_LIMIT = 400;
+
+  async function deleteWhere(col: string, field: string, value: string) {
+    let done = false;
+    while (!done) {
+      const snap = await db.collection(col).where(field, "==", value).limit(BATCH_LIMIT).get();
+      if (snap.empty) { done = true; break; }
+      const batch = db.batch();
+      snap.docs.forEach((d) => batch.delete(d.ref));
+      await batch.commit();
+      if (snap.size < BATCH_LIMIT) done = true;
+    }
+  }
+
+  async function anonymizeWhere(col: string, field: string, value: string, update: Record<string, unknown>) {
+    let done = false;
+    while (!done) {
+      const snap = await db.collection(col).where(field, "==", value).limit(BATCH_LIMIT).get();
+      if (snap.empty) { done = true; break; }
+      const batch = db.batch();
+      snap.docs.forEach((d) => batch.update(d.ref, update));
+      await batch.commit();
+      if (snap.size < BATCH_LIMIT) done = true;
+    }
+  }
+
+  await Promise.all([
+    // Anonymize public content — preserve community value
+    anonymizeWhere("problems", "userId", userId, { userId: null }),
+    anonymizeWhere("ideas", "userId", userId, { userId: null }),
+    anonymizeWhere("comments", "userId", userId, { userId: null, text: "[deleted]" }),
+    anonymizeWhere("projects", "builderId", userId, { builderId: null }),
+    // Remove from collaborator lists
+    db.collection("projects").where("collaboratorIds", "array-contains", userId).limit(BATCH_LIMIT).get()
+      .then((snap) => {
+        if (snap.empty) return;
+        const batch = db.batch();
+        snap.docs.forEach((d) => {
+          const ids: string[] = d.data().collaboratorIds ?? [];
+          batch.update(d.ref, { collaboratorIds: ids.filter((id) => id !== userId) });
+        });
+        return batch.commit();
+      }),
+    // Hard-delete personal data
+    deleteWhere("waitlistEntries", "userId", userId),
+    deleteWhere("payIntents", "userId", userId),
+    deleteWhere("projectFollowers", "userId", userId),
+    deleteWhere("joinRequests", "userId", userId),
+    deleteWhere("notifications", "userId", userId),
+    deleteWhere("builderProfiles", "userId", userId),
+    deleteWhere("commentReactions", "userId", userId),
+  ]);
+
   await db.collection("users").doc(userId).delete();
   return true;
 }

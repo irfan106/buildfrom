@@ -3,6 +3,7 @@ import { GraphQLError } from "graphql";
 import { IdeaRecord, ProblemRecord, UserRecord } from "../types.js";
 import { getUserById } from "./users.js";
 import { getProject } from "./projects.js";
+import { containsBlockedContent } from "../../lib/moderation.js";
 import { recomputeProjectScoreAsync } from "../lib/validationScore.js";
 import { createNotification } from "./notifications.js";
 
@@ -122,6 +123,10 @@ export async function createIdea(
       extensions: { code: "BAD_USER_INPUT" }
     });
   }
+  if (containsBlockedContent(title) || containsBlockedContent(description)) {
+    throw new GraphQLError("Content violates community guidelines.", { extensions: { code: "BAD_USER_INPUT" } });
+  }
+
   if (link !== null && !/^https?:\/\//.test(link)) {
     throw new GraphQLError("Link must start with http:// or https://", {
       extensions: { code: "BAD_USER_INPUT" }

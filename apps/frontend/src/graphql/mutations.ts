@@ -249,6 +249,12 @@ export const SUBMIT_FEEDBACK = gql`
   }
 `;
 
+export const REPORT_CONTENT = gql`
+  mutation ReportContent($input: ReportInput!) {
+    reportContent(input: $input)
+  }
+`;
+
 export const COMPLETE_ONBOARDING = gql`
   mutation CompleteOnboarding($interests: [String!]!) {
     completeOnboarding(interests: $interests) {
