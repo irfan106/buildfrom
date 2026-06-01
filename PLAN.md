@@ -8,41 +8,27 @@ Last updated: 2026-05-31
 
 ## Track 1 — Critical gaps (highest user-visible payoff)
 
-### 1.1 — 404 / NotFound page
+### 1.1 — 404 / NotFound page ✅
 
-- [ ] Create `pages/NotFoundPage.tsx` matching the editorial style (Navbar, centered illustration block, h1 "Off the map", short copy, "Back to feed" CTA)
-- [ ] Add `<Route path="*" element={<NotFoundPage />} />` as the last route in `App.tsx`
-- [ ] Style with `NotFoundPage.css`
+- [x] `pages/NotFoundPage.tsx` — SVG badge, h1 "Off the map.", suggestion chips
+- [x] Route `*` in `App.tsx`
 
-### 1.2 — Search
+### 1.2 — Search ✅
 
-Add server-side search across problems, projects, and builders.
+- [x] Backend: `searchAll(query, limit)` — in-memory filter over up to 300 docs per collection
+- [x] Frontend: search form in Navbar; `SearchResultsPage.tsx` with All/Problems/Projects/Builders tabs
 
-- [ ] Backend: `searchAll(query: String!, limit: Int)` resolver returning `{ problems, projects, builders }`. For Firestore: keyword tokenization on document write into a `searchTokens: string[]` field; queries use `array-contains-any` over lowercased tokens.
-- [ ] Frontend: add a search input to `Navbar.tsx` (between brand and nav rail, hidden under 920px). On submit → `/search?q=…`.
-- [ ] New `pages/SearchResultsPage.tsx` — tabs (All / Problems / Projects / Builders), each tab renders the matching cards.
-- [ ] Empty state when no results.
+### 1.3 — Notifications ✅
 
-### 1.3 — Notifications
+- [x] Backend: `notifications` Firestore collection; `myNotifications`, `myUnreadCount`, `markNotificationRead`, `markAllNotificationsRead` resolvers
+- [x] Frontend: bell icon + unread badge in Navbar (polls every 60s); `NotificationsPage.tsx` (`/me/notifications`)
 
-Backend already records events. Surface them.
+### 1.4 — Settings page ✅
 
-- [ ] Backend: `notifications` collection with `{ userId, type, payload, readAt, createdAt }`. Trigger writes from existing mutations (commentCreated, joinRequestCreated, ideaVoted, projectFollowed, waitlistJoined, payIntentCreated).
-- [ ] Resolvers: `myNotifications(limit, after)`, `markNotificationRead(id)`, `markAllNotificationsRead`.
-- [ ] Frontend: bell icon in Navbar with unread count badge. Dropdown panel showing the last 10 notifications grouped by day.
-- [ ] `pages/NotificationsPage.tsx` (`/me/notifications`) for the full list.
-- [ ] Toast on real-time arrival (poll every 60s while tab is active, or use Firestore `onSnapshot`).
-
-### 1.4 — Settings page
-
-- [ ] `pages/SettingsPage.tsx` (`/me/settings`) with sections:
-  - Account (email, change password)
-  - Display (theme — locked to light; locale)
-  - Notification preferences (per-event toggle: comments, join requests, idea votes, follower milestones)
-  - Privacy (profile visibility, mute list)
-  - Account deletion (confirm dialog → call backend `deleteMyAccount` mutation)
-- [ ] Route in `App.tsx` behind `ProtectedRoute`
-- [ ] Link from Navbar user dropdown + Footer Account column
+- [x] `pages/SettingsPage.tsx` (`/me/settings`) — Account (display name), Notifications (per-event toggles), Privacy (profile visibility), Danger zone (delete account modal)
+- [x] Backend: `NotificationPrefs` type, `updateNotificationPrefs`, `updatePrivacySettings`, `deleteMyAccount` mutations
+- [x] Route in `App.tsx` behind `ProtectedRoute`
+- [x] Link from Navbar user dropdown + Footer Account column
 
 ---
 

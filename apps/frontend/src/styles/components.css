@@ -412,6 +412,119 @@
   margin-left: auto;
 }
 
+/* ── Navbar search ────────────────────────────────────── */
+
+.mast-search-slot {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  transition: width 250ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mast--search-open .mast-search-slot {
+  width: 260px;
+}
+
+.mast-search {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  background: transparent;
+  border: 1.5px solid transparent;
+  border-radius: var(--radius-full);
+  padding: 0;
+  transition: border-color 180ms, background 180ms, gap 220ms cubic-bezier(0.22, 1, 0.36, 1), padding 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+.mast-search:hover .mast-search-icon { color: var(--emerald); }
+
+.mast-search--focused,
+.mast-search:focus-within {
+  background: rgba(255,255,255,0.65);
+  border-color: var(--emerald);
+  gap: 6px;
+  padding: 0 0.7rem;
+  justify-content: flex-start;
+  cursor: text;
+}
+
+.mast-search-icon {
+  color: rgba(30,43,30,0.6);
+  flex-shrink: 0;
+  transition: color 150ms;
+  pointer-events: none;
+}
+.mast-search:focus-within .mast-search-icon { color: var(--emerald); }
+
+.mast-search-input {
+  background: none;
+  border: none;
+  outline: none;
+  font-family: var(--font-body);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+  color: var(--light-text);
+  width: 100%;
+  min-width: 0;
+  opacity: 0;
+  transition: opacity 150ms;
+  padding: 0;
+}
+
+.mast-search--focused .mast-search-input,
+.mast-search:focus-within .mast-search-input {
+  opacity: 1;
+}
+
+.mast-search-input::placeholder { color: rgba(30,43,30,0.38); }
+.mast-search-input::-webkit-search-cancel-button { display: none; }
+
+@media (max-width: 920px) { .mast-search-slot { display: none; } }
+
+/* ── Navbar bell ──────────────────────────────────────── */
+
+.mast-bell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  color: var(--light-text-muted);
+  text-decoration: none;
+  transition: background 150ms, color 150ms;
+  flex-shrink: 0;
+}
+
+.mast-bell:hover {
+  background: rgba(30,43,30,0.08);
+  color: var(--light-text);
+}
+
+.mast-bell-badge {
+  position: absolute;
+  top: 2px; right: 2px;
+  min-width: 16px; height: 16px;
+  background: var(--emerald);
+  color: #fefae0;
+  font-size: 9px;
+  font-weight: var(--fw-bold);
+  font-family: var(--font-body);
+  border-radius: var(--radius-full);
+  padding: 0 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  border: 2px solid #fefae0;
+}
+
 .mast--light .mast-nav-link,
 .mast--light .mast-user-btn {
   color: rgba(30, 43, 30, 0.55) !important;
@@ -3545,12 +3658,23 @@ a.request-project-title:hover { color: var(--emerald); text-decoration: underlin
 }
 
 .mast-nav {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
+  position: static;
+  left: auto;
+  transform: none;
   height: 100%;
   padding: 0.42rem;
   align-items: center;
+  margin-left: auto;
+  margin-right: auto;
+  max-width: 700px;
+  overflow: hidden;
+  transition: max-width 250ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+}
+
+.mast--search-open .mast-nav {
+  max-width: 0;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .mast-nav-sep,

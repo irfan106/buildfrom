@@ -57,6 +57,28 @@ export const schema = buildSchema(`
     project: Project!
   }
 
+  type NotificationPrefs {
+    comments: Boolean!
+    replies: Boolean!
+    joinRequests: Boolean!
+    joinAccepted: Boolean!
+    ideaVotes: Boolean!
+    projectFollowed: Boolean!
+    waitlistJoined: Boolean!
+    payIntents: Boolean!
+  }
+
+  input UpdateNotificationPrefsInput {
+    comments: Boolean
+    replies: Boolean
+    joinRequests: Boolean
+    joinAccepted: Boolean
+    ideaVotes: Boolean
+    projectFollowed: Boolean
+    waitlistJoined: Boolean
+    payIntents: Boolean
+  }
+
   type User {
     id: ID!
     displayName: String!
@@ -67,6 +89,8 @@ export const schema = buildSchema(`
     github: String
     twitter: String
     createdAt: String!
+    notificationPrefs: NotificationPrefs!
+    profileVisibility: String!
     problemsPosted: [Problem!]!
     builderProfile: BuilderProfile
     followedProjects: [Project!]!
@@ -295,6 +319,34 @@ export const schema = buildSchema(`
     note: String
   }
 
+  enum NotificationType {
+    COMMENT
+    REPLY
+    JOIN_REQUEST
+    JOIN_ACCEPTED
+    IDEA_VOTED
+    PROJECT_FOLLOWED
+    WAITLIST_JOINED
+    PAY_INTENT
+  }
+
+  type Notification {
+    id: ID!
+    userId: ID!
+    type: NotificationType!
+    title: String!
+    body: String!
+    link: String
+    readAt: String
+    createdAt: String!
+  }
+
+  type SearchResults {
+    problems: [Problem!]!
+    projects: [Project!]!
+    builders: [BuilderProfile!]!
+  }
+
   type Query {
     health: String!
     firebaseConfigured: Boolean!
@@ -321,6 +373,9 @@ export const schema = buildSchema(`
     myWaitlistEntries: [WaitlistEntry!]!
     myPayIntents: [PayIntent!]!
     topValidatedProjects(limit: Int, offset: Int): [Project!]!
+    searchAll(query: String!, limit: Int): SearchResults!
+    myNotifications(limit: Int): [Notification!]!
+    myUnreadCount: Int!
   }
 
   type Mutation {
@@ -347,5 +402,10 @@ export const schema = buildSchema(`
     leaveWaitlist(projectId: ID!): Boolean!
     recordPayIntent(input: RecordPayIntentInput!): PayIntent!
     clearPayIntent(projectId: ID!): Boolean!
+    markNotificationRead(id: ID!): Notification!
+    markAllNotificationsRead: Boolean!
+    updateNotificationPrefs(input: UpdateNotificationPrefsInput!): User!
+    updatePrivacySettings(profileVisibility: String!): User!
+    deleteMyAccount: Boolean!
   }
 `);

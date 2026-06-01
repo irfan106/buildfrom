@@ -198,3 +198,40 @@ export const UPDATE_USER_PROFILE = gql`
     }
   }
 `;
+
+export const MARK_NOTIFICATION_READ = gql`
+  mutation MarkNotificationRead($id: ID!) {
+    markNotificationRead(id: $id) { id readAt }
+  }
+`;
+
+export const MARK_ALL_NOTIFICATIONS_READ = gql`
+  mutation MarkAllNotificationsRead {
+    markAllNotificationsRead
+  }
+`;
+
+export const UPDATE_NOTIFICATION_PREFS = gql`
+  mutation UpdateNotificationPrefs($input: UpdateNotificationPrefsInput!) {
+    updateNotificationPrefs(input: $input) {
+      id
+      notificationPrefs {
+        comments replies joinRequests joinAccepted ideaVotes projectFollowed waitlistJoined payIntents
+      }
+    }
+  }
+`;
+
+export const UPDATE_PRIVACY_SETTINGS = gql`
+  mutation UpdatePrivacySettings($profileVisibility: String!) {
+    updatePrivacySettings(profileVisibility: $profileVisibility) {
+      id profileVisibility
+    }
+  }
+`;
+
+export const DELETE_MY_ACCOUNT = gql`
+  mutation DeleteMyAccount {
+    deleteMyAccount
+  }
+`;

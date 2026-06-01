@@ -154,6 +154,10 @@ export const GET_ME = gql`
   query GetMe {
     me {
       id displayName bio email location website github twitter createdAt
+      profileVisibility
+      notificationPrefs {
+        comments replies joinRequests joinAccepted ideaVotes projectFollowed waitlistJoined payIntents
+      }
       problemsPosted {
         id title category validationCount commentCount createdAt
       }
@@ -246,5 +250,30 @@ export const GET_BUILDERS = gql`
       userId skills experienceLevel availability bio links
       user { id displayName bio }
     }
+  }
+`;
+
+
+export const SEARCH_ALL = gql`
+  query SearchAll($query: String!, $limit: Int) {
+    searchAll(query: $query, limit: $limit) {
+      problems { id title description category tags validationCount commentCount createdAt }
+      projects { id title description status builderId createdAt builder { id displayName } }
+      builders { userId skills bio user { id displayName } }
+    }
+  }
+`;
+
+export const GET_MY_NOTIFICATIONS = gql`
+  query GetMyNotifications($limit: Int) {
+    myNotifications(limit: $limit) {
+      id type title body link readAt createdAt
+    }
+  }
+`;
+
+export const GET_UNREAD_COUNT = gql`
+  query GetUnreadCount {
+    myUnreadCount
   }
 `;

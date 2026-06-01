@@ -1,5 +1,5 @@
 import { Firestore } from "firebase-admin/firestore";
-import { UserRecord, ProblemRecord, BuilderProfileRecord } from "../types.js";
+import { UserRecord, ProblemRecord, BuilderProfileRecord, NotificationPrefsRecord, DEFAULT_NOTIF_PREFS } from "../types.js";
 import { listFollowedProjectIds } from "./projectFollowers.js";
 import { listProjectsByIds } from "./projects.js";
 
@@ -39,6 +39,8 @@ async function fetchUserGQL(
     website:  data.website  ?? null,
     github:   data.github   ?? null,
     twitter:  data.twitter  ?? null,
+    notificationPrefs: { ...DEFAULT_NOTIF_PREFS, ...(data.notificationPrefs ?? {}) },
+    profileVisibility: data.profileVisibility ?? "PUBLIC",
     problemsPosted,
     builderProfile: async () => {
       const bpDoc = await db.collection("builderProfiles").doc(id).get();
@@ -85,6 +87,8 @@ export async function getMe(
       github: null,
       twitter: null,
       createdAt: new Date().toISOString(),
+      notificationPrefs: { ...DEFAULT_NOTIF_PREFS },
+      profileVisibility: "PUBLIC",
       problemsPosted: [],
       builderProfile: async () => null,
       followedProjects: async () => [],
@@ -100,10 +104,43 @@ export async function getMe(
     github: null,
     twitter: null,
     createdAt: new Date().toISOString(),
+    notificationPrefs: { ...DEFAULT_NOTIF_PREFS },
+    profileVisibility: "PUBLIC",
     problemsPosted: [],
     builderProfile: async () => null,
     followedProjects: async () => [],
   };
+}
+
+export async function updateNotificationPrefs(
+  userId: string,
+  email: string,
+  input: Partial<NotificationPrefsRecord>,
+  db: Firestore
+): Promise<UserGQL> {
+  const userRef = db.collection("users").doc(userId);
+  const snap = await userRef.get();
+  const existing: Partial<NotificationPrefsRecord> = (snap.data() as any)?.notificationPrefs ?? {};
+  const merged = { ...DEFAULT_NOTIF_PREFS, ...existing, ...input };
+  await userRef.set({ notificationPrefs: merged, updatedAt: new Date().toISOString() }, { merge: true });
+  return (await fetchUserGQL(userId, db, userId))!;
+}
+
+export async function updatePrivacySettings(
+  userId: string,
+  profileVisibility: string,
+  db: Firestore
+): Promise<UserGQL> {
+  await db.collection("users").doc(userId).set(
+    { profileVisibility, updatedAt: new Date().toISOString() },
+    { merge: true }
+  );
+  return (await fetchUserGQL(userId, db, userId))!;
+}
+
+export async function deleteMyAccount(userId: string, db: Firestore): Promise<boolean> {
+  await db.collection("users").doc(userId).delete();
+  return true;
 }
 
 export async function getUserById(userId: string, db: Firestore): Promise<UserRecord | null> {

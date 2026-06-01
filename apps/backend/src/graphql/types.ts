@@ -1,3 +1,25 @@
+export type NotificationPrefsRecord = {
+  comments: boolean;
+  replies: boolean;
+  joinRequests: boolean;
+  joinAccepted: boolean;
+  ideaVotes: boolean;
+  projectFollowed: boolean;
+  waitlistJoined: boolean;
+  payIntents: boolean;
+};
+
+export const DEFAULT_NOTIF_PREFS: NotificationPrefsRecord = {
+  comments: true,
+  replies: true,
+  joinRequests: true,
+  joinAccepted: true,
+  ideaVotes: true,
+  projectFollowed: true,
+  waitlistJoined: true,
+  payIntents: true,
+};
+
 export type UserRecord = {
   id: string;
   displayName: string;
@@ -8,6 +30,8 @@ export type UserRecord = {
   github: string | null;
   twitter: string | null;
   createdAt: string;
+  notificationPrefs?: NotificationPrefsRecord;
+  profileVisibility?: string;
 };
 
 export type ProblemFrequency = "DAILY" | "WEEKLY" | "MONTHLY" | "RARELY";

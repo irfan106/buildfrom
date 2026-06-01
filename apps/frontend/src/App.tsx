@@ -1,5 +1,8 @@
 import { Routes, Route } from "react-router-dom";
 import { ScrollToTop } from "./components/ScrollToTop";
+import { NotFoundPage } from "./pages/NotFoundPage";
+import { SearchResultsPage } from "./pages/SearchResultsPage";
+import { NotificationsPage } from "./pages/NotificationsPage";
 import { LandingPage } from "./pages/LandingPage";
 import { FeedPage } from "./pages/FeedPage";
 import { ProblemDetailPage } from "./pages/ProblemDetailPage";
@@ -27,6 +30,7 @@ import { CookiePolicyPage } from "./pages/CookiePolicyPage";
 import { CopyrightPolicyPage } from "./pages/CopyrightPolicyPage";
 import { DataRightsPage } from "./pages/DataRightsPage";
 import { AcceptableUsePage } from "./pages/AcceptableUsePage";
+import { SettingsPage } from "./pages/SettingsPage";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 
 export default function App() {
@@ -60,7 +64,11 @@ export default function App() {
       <Route path="/cookies" element={<CookiePolicyPage />} />
       <Route path="/copyright" element={<CopyrightPolicyPage />} />
       <Route path="/data-rights" element={<DataRightsPage />} />
+      <Route path="/search" element={<SearchResultsPage />} />
+      <Route path="/me/notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
+      <Route path="/me/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
       <Route path="/acceptable-use" element={<AcceptableUsePage />} />
+      <Route path="*" element={<NotFoundPage />} />
     </Routes>
     </>
   );

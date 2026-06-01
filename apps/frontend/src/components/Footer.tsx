@@ -59,6 +59,7 @@ export function Footer() {
                   <Link to="/me/projects">My Projects</Link>
                   <Link to="/me/waitlists">My Waitlists</Link>
                   <Link to="/me/builder">Builder Profile</Link>
+                  <Link to="/me/settings">Settings</Link>
                   <button
                     type="button"
                     className="footer-link-btn"

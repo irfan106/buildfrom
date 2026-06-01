@@ -1,5 +1,7 @@
 import { Link, useNavigate, useLocation } from "react-router-dom";
+import { useQuery } from "@apollo/client/react";
 import { useAuth } from "../context/AuthContext";
+import { GET_UNREAD_COUNT } from "../graphql/queries";
 import { useState, useEffect, useRef } from "react";
 
 export function Navbar() {
@@ -7,7 +9,16 @@ export function Navbar() {
   const navigate = useNavigate();
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchFocused, setSearchFocused] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  const { data: unreadData } = useQuery(GET_UNREAD_COUNT, {
+    skip: !currentUser,
+    pollInterval: 60000,
+  });
+  const unreadCount: number = (unreadData as any)?.myUnreadCount ?? 0;
 
   useEffect(() => {
     setMenuOpen(false);
@@ -24,7 +35,7 @@ export function Navbar() {
     return () => document.removeEventListener("mousedown", handleOutsideClick);
   }, [menuOpen]);
 
-  const navClass = `mast mast--light`;
+  const navClass = `mast mast--light${(searchFocused || searchQuery) ? " mast--search-open" : ""}`;
 
   const navLinks = [
     { to: "/feed", label: "Feed" },
@@ -84,6 +95,47 @@ export function Navbar() {
 
           {/* Actions */}
           <div className="mast-actions">
+            {/* Search */}
+            <div className="mast-search-slot">
+              <form
+                className={`mast-search${searchFocused ? " mast-search--focused" : ""}`}
+                onClick={() => searchInputRef.current?.focus()}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const q = searchQuery.trim();
+                  if (q) { navigate(`/search?q=${encodeURIComponent(q)}`); setSearchQuery(""); searchInputRef.current?.blur(); }
+                }}
+              >
+                <svg className="mast-search-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true" width="14" height="14">
+                  <circle cx="6.5" cy="6.5" r="5" stroke="currentColor" strokeWidth="1.6"/>
+                  <path d="M10.5 10.5L14 14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/>
+                </svg>
+                <input
+                  ref={searchInputRef}
+                  className="mast-search-input"
+                  type="search"
+                  placeholder="Search…"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onFocus={() => setSearchFocused(true)}
+                  onBlur={() => setSearchFocused(false)}
+                  onKeyDown={(e) => { if (e.key === "Escape") { setSearchQuery(""); searchInputRef.current?.blur(); } }}
+                  aria-label="Search BuildFrom"
+                />
+              </form>
+            </div>
+            <span className="mast-sep" aria-hidden="true" />
+            {currentUser && (
+              <Link to="/me/notifications" className="mast-bell" aria-label="Notifications">
+                <svg viewBox="0 0 20 20" fill="none" width="17" height="17" aria-hidden="true">
+                  <path d="M10 2a6 6 0 00-6 6v3l-1.5 2h15L16 11V8a6 6 0 00-6-6z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"/>
+                  <path d="M8.5 16a1.5 1.5 0 003 0" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+                </svg>
+                {unreadCount > 0 && (
+                  <span className="mast-bell-badge">{unreadCount > 9 ? "9+" : unreadCount}</span>
+                )}
+              </Link>
+            )}
             {currentUser ? (
               <div className="mast-user" ref={menuRef}>
                 <button
@@ -110,6 +162,7 @@ export function Navbar() {
                     <Link to="/feed/activity" className="mast-dropdown-item" onClick={() => setMenuOpen(false)} role="menuitem">Activity Feed</Link>
                     <Link to="/me/following" className="mast-dropdown-item" onClick={() => setMenuOpen(false)} role="menuitem">Following</Link>
                     <Link to="/me/waitlists" className="mast-dropdown-item" onClick={() => setMenuOpen(false)} role="menuitem">My Waitlists</Link>
+                    <Link to="/me/settings" className="mast-dropdown-item" onClick={() => setMenuOpen(false)} role="menuitem">Settings</Link>
                     <div className="mast-dropdown-rule" aria-hidden="true" />
                     <button
                       type="button"

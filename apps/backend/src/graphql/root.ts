@@ -2,7 +2,7 @@ import { GraphQLError } from "graphql";
 import { firebase } from "../lib/firebase.js";
 import { listProblems, countProblems, getProblem, createProblem, validateProblem } from "./resolvers/problems.js";
 import { getComments, addComment } from "./resolvers/comments.js";
-import { getUser, getMe, updateUserProfile } from "./resolvers/users.js";
+import { getUser, getMe, updateUserProfile, updateNotificationPrefs, updatePrivacySettings, deleteMyAccount } from "./resolvers/users.js";
 import { listIdeas, getIdea, createIdea, toggleIdeaVote, markBestIdea } from "./resolvers/ideas.js";
 import { upsertBuilderProfile, getBuilderProfile, listBuilders } from "./resolvers/builders.js";
 import { getProject, listMyProjects, listMyCollaborations, claimIdea, updateProject, leaveProject, abandonProject, listProjectsByIds } from "./resolvers/projects.js";
@@ -14,6 +14,8 @@ import { getUserById } from "./resolvers/users.js";
 import { joinWaitlist, leaveWaitlist, getMyWaitlistEntries } from "./resolvers/waitlist.js";
 import { recordPayIntent, clearPayIntent, getMyPayIntents } from "./resolvers/payIntents.js";
 import { getProjectAnalytics } from "./resolvers/analytics.js";
+import { searchAll } from "./resolvers/search.js";
+import { getMyNotifications, getUnreadCount, markNotificationRead, markAllNotificationsRead } from "./resolvers/notifications.js";
 import { topValidatedProjects } from "./resolvers/projects.js";
 import type { Skill, Availability, ProjectStatus, JoinRequestStatus, ProjectUpdateType, WaitlistSource, PriceWillingness } from "./types.js";
 
@@ -152,6 +154,18 @@ export const root = {
   ) => {
     if (!firebase.db) return [];
     return topValidatedProjects(limit, offset, context.auth?.userId ?? null, firebase.db);
+  },
+  searchAll: (
+    { query, limit = 8 }: { query: string; limit?: number },
+    context: Context
+  ) => searchAll(query, limit, context.auth?.userId ?? null, firebase.db),
+  myNotifications: (_: unknown, context: Context) => {
+    requireAuth(context.auth);
+    return firebase.db ? getMyNotifications(context.auth.userId, 30, firebase.db) : [];
+  },
+  myUnreadCount: (_: unknown, context: Context) => {
+    requireAuth(context.auth);
+    return firebase.db ? getUnreadCount(context.auth.userId, firebase.db) : 0;
   },
 
   // ── Mutations ─────────────────────────────────────────────
@@ -321,5 +335,31 @@ export const root = {
   clearPayIntent: ({ projectId }: { projectId: string }, context: Context) => {
     requireAuth(context.auth);
     return clearPayIntent(projectId, context.auth.userId, requireDb());
+  },
+  markNotificationRead: ({ id }: { id: string }, context: Context) => {
+    requireAuth(context.auth);
+    return markNotificationRead(id, context.auth.userId, requireDb());
+  },
+  markAllNotificationsRead: (_: unknown, context: Context) => {
+    requireAuth(context.auth);
+    return markAllNotificationsRead(context.auth.userId, requireDb());
+  },
+  updateNotificationPrefs: (
+    { input }: { input: Record<string, boolean> },
+    context: Context
+  ) => {
+    requireAuth(context.auth);
+    return updateNotificationPrefs(context.auth.userId, context.auth.email, input, requireDb());
+  },
+  updatePrivacySettings: (
+    { profileVisibility }: { profileVisibility: string },
+    context: Context
+  ) => {
+    requireAuth(context.auth);
+    return updatePrivacySettings(context.auth.userId, profileVisibility, requireDb());
+  },
+  deleteMyAccount: (_: unknown, context: Context) => {
+    requireAuth(context.auth);
+    return deleteMyAccount(context.auth.userId, requireDb());
   },
 };
