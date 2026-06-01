@@ -98,6 +98,12 @@ export const schema = buildSchema(`
     followedProjects: [Project!]!
   }
 
+  type ReactionCount {
+    emoji: String!
+    count: Int!
+    hasReacted: Boolean!
+  }
+
   type Comment {
     id: ID!
     problemId: ID!
@@ -106,6 +112,7 @@ export const schema = buildSchema(`
     text: String!
     parentId: ID
     mentions: [User!]!
+    reactions: [ReactionCount!]!
     createdAt: String!
   }
 
@@ -376,6 +383,7 @@ export const schema = buildSchema(`
     firebaseConfigured: Boolean!
     problems(sort: SortOrder, limit: Int, offset: Int, tag: String): [Problem!]!
     problemsCount(sort: SortOrder, tag: String): Int!
+    featuredProblems(limit: Int): [Problem!]!
     problem(id: ID!): Problem
     comments(problemId: ID!): [Comment!]!
     user(id: ID!): User
@@ -435,5 +443,6 @@ export const schema = buildSchema(`
     submitContactMessage(input: ContactInput!): Boolean!
     submitFeedback(input: FeedbackInput!): Boolean!
     completeOnboarding(interests: [String!]!): User!
+    reactToComment(commentId: ID!, emoji: String!): [ReactionCount!]!
   }
 `);

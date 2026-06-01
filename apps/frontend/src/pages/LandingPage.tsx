@@ -6,7 +6,7 @@ import { Navbar } from "../components/Navbar";
 import { TopProjectsList } from "../components/TopProjectsList";
 import type { TopProject } from "../components/TopProjectsList";
 import { Footer } from "../components/Footer";
-import { GET_PROBLEMS, GET_TOP_VALIDATED_PROJECTS } from "../graphql/queries";
+import { GET_PROBLEMS, GET_TOP_VALIDATED_PROJECTS, GET_FEATURED_PROBLEMS } from "../graphql/queries";
 import { Button } from "../components/Button";
 
 const TICKER_TAGS = [
@@ -37,6 +37,16 @@ type FeedProblem = {
   validationCount: number;
   commentCount: number;
   createdAt: string;
+};
+
+type FeaturedProblem = {
+  id: string;
+  title: string;
+  description: string;
+  category?: string | null;
+  tags: string[];
+  validationCount: number;
+  commentCount: number;
 };
 
 function relativeTime(dateStr: string): string {
@@ -106,6 +116,10 @@ export function LandingPage() {
   const { data: topData } = useQuery(GET_TOP_VALIDATED_PROJECTS, {
     variables: { limit: 3 },
   });
+  const { data: featuredData } = useQuery(GET_FEATURED_PROBLEMS, {
+    variables: { limit: 3 },
+  });
+  const featuredProblems = (featuredData as { featuredProblems: FeaturedProblem[] } | undefined)?.featuredProblems ?? [];
   const topProjects = (
     (topData as { topValidatedProjects: TopProject[] } | undefined)
       ?.topValidatedProjects ?? []
@@ -401,6 +415,50 @@ export function LandingPage() {
           </section>
         </div>
         {/* end content-wrap (How it works) */}
+
+        {/* ── Editor's Pick band ── */}
+        {featuredProblems.length > 0 && (
+          <div className="lp-editors-pick">
+            <div className="content-wrap">
+              <div className="lp-ep-header">
+                <span className="lp-ep-label">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M11.48 3.499a.562.562 0 0 1 1.04 0l2.125 5.111a.563.563 0 0 0 .475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 0 0-.182.557l1.285 5.385a.562.562 0 0 1-.84.61l-4.725-2.885a.562.562 0 0 0-.586 0L6.982 20.54a.562.562 0 0 1-.84-.61l1.285-5.386a.562.562 0 0 0-.182-.557l-4.204-3.602a.562.562 0 0 1 .321-.988l5.518-.442a.563.563 0 0 0 .475-.345L11.48 3.5Z"/>
+                  </svg>
+                  Editor's Pick
+                </span>
+                <h2 className="lp-ep-heading">Problems worth building around.</h2>
+                <p className="lp-ep-sub">Curated by the BuildFrom team — signal-rich, underserved, ready for builders.</p>
+              </div>
+              <div className="lp-ep-grid">
+                {featuredProblems.map((p) => (
+                  <a key={p.id} className="lp-ep-card" href={`/problems/${p.id}`}>
+                    <div className="lp-ep-card-top">
+                      {p.category && <span className="lp-ep-cat">{p.category}</span>}
+                      <span className="lp-ep-votes">
+                        <svg width="9" height="9" viewBox="0 0 9 8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <polyline points="1 7 4.5 2 8 7"/>
+                        </svg>
+                        {p.validationCount}
+                      </span>
+                    </div>
+                    <h3 className="lp-ep-title">{p.title}</h3>
+                    <p className="lp-ep-desc">{p.description}</p>
+                    <div className="lp-ep-footer">
+                      <span className="lp-ep-comments">
+                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                        </svg>
+                        {p.commentCount}
+                      </span>
+                      <span className="lp-ep-cta">Explore →</span>
+                    </div>
+                  </a>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* ── Trending problems — scroll-driven horizontal pan ── */}
         <div ref={hscrollSectionRef} className="lp-hscroll-section">

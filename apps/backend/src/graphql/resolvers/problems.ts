@@ -195,6 +195,21 @@ export async function createProblem(
   return toProblemGQL(problem, userId, db);
 }
 
+export async function featuredProblems(
+  limit: number,
+  viewerId: string | null,
+  db: Firestore | null
+): Promise<ProblemGQL[]> {
+  if (!db) return [];
+  const snapshot = await db
+    .collection("problems")
+    .where("featured", "==", true)
+    .orderBy("createdAt", "desc")
+    .limit(limit)
+    .get();
+  return snapshot.docs.map((d) => toProblemGQL(docToProblem(d), viewerId, db));
+}
+
 export async function validateProblem(
   problemId: string,
   type: "FACE_THIS" | "NOT_RELEVANT",

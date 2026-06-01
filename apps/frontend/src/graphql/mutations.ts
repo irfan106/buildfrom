@@ -256,3 +256,11 @@ export const COMPLETE_ONBOARDING = gql`
     }
   }
 `;
+
+export const REACT_TO_COMMENT = gql`
+  mutation ReactToComment($commentId: ID!, $emoji: String!) {
+    reactToComment(commentId: $commentId, emoji: $emoji) {
+      emoji count hasReacted
+    }
+  }
+`;

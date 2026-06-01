@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button } from "./Button";
 import { MentionText } from "./MentionText";
 import { MentionTextarea, type MentionUser } from "./MentionTextarea";
+import { ReactionBar, type ReactionCount } from "./ReactionBar";
 
 type CommentAuthor = { id: string; displayName: string };
 
@@ -12,6 +13,7 @@ type Comment = {
   text: string;
   parentId?: string | null;
   mentions?: MentionUser[];
+  reactions?: ReactionCount[];
   createdAt: string;
 };
 
@@ -88,6 +90,11 @@ function CommentNode({ comment, allComments, activeReplyId, setActiveReplyId, on
       </div>
       <div className="comment-footer">
         <span className="comment-meta">{new Date(comment.createdAt).toLocaleDateString()}</span>
+        <ReactionBar
+          commentId={comment.id}
+          reactions={comment.reactions ?? []}
+          isLoggedIn={isLoggedIn}
+        />
         {isLoggedIn && (
           <button
             className="comment-reply-btn"

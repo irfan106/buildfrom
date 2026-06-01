@@ -1,7 +1,8 @@
 import { GraphQLError } from "graphql";
 import { firebase } from "../lib/firebase.js";
-import { listProblems, countProblems, getProblem, createProblem, validateProblem } from "./resolvers/problems.js";
+import { listProblems, countProblems, getProblem, createProblem, validateProblem, featuredProblems } from "./resolvers/problems.js";
 import { getComments, addComment } from "./resolvers/comments.js";
+import { toggleReaction } from "./resolvers/commentReactions.js";
 import { getUser, getMe, updateUserProfile, updateNotificationPrefs, updatePrivacySettings, deleteMyAccount, completeOnboarding, searchUsers } from "./resolvers/users.js";
 import { listIdeas, getIdea, createIdea, toggleIdeaVote, markBestIdea } from "./resolvers/ideas.js";
 import { upsertBuilderProfile, getBuilderProfile, listBuilders } from "./resolvers/builders.js";
@@ -45,7 +46,8 @@ export const root = {
   ) => countProblems(sort, firebase.db, tag),
   problem: ({ id }: { id: string }, context: Context) =>
     getProblem(id, context.auth?.userId ?? null, firebase.db),
-  comments: ({ problemId }: { problemId: string }) => getComments(problemId, firebase.db),
+  comments: ({ problemId }: { problemId: string }, context: Context) =>
+    getComments(problemId, firebase.db, context.auth?.userId ?? null),
   user: ({ id }: { id: string }) => getUser(id, firebase.db),
   me: (_: unknown, context: Context) => {
     requireAuth(context.auth);
@@ -157,6 +159,10 @@ export const root = {
     if (!firebase.db) return [];
     return topValidatedProjects(limit, offset, context.auth?.userId ?? null, firebase.db);
   },
+  featuredProblems: (
+    { limit = 3 }: { limit?: number },
+    context: Context
+  ) => featuredProblems(limit, context.auth?.userId ?? null, firebase.db),
   searchAll: (
     { query, limit = 8 }: { query: string; limit?: number },
     context: Context
@@ -381,5 +387,12 @@ export const root = {
   ) => {
     requireAuth(context.auth);
     return completeOnboarding(context.auth.userId, interests, requireDb());
+  },
+  reactToComment: (
+    { commentId, emoji }: { commentId: string; emoji: string },
+    context: Context
+  ) => {
+    requireAuth(context.auth);
+    return toggleReaction(commentId, context.auth.userId, emoji, requireDb());
   },
 };

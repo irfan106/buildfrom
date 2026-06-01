@@ -1,0 +1,92 @@
+.reaction-bar {
+  display: flex;
+  gap: 0.25rem;
+  align-items: center;
+  /* Hidden by default; revealed on comment hover via .comment:hover .reaction-bar */
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+
+/* Always visible when there are reactions, or on hover of the parent comment */
+.reaction-bar--has-reactions,
+.comment:hover .reaction-bar,
+.comment:focus-within .reaction-bar {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.reaction-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.2rem 0.45rem;
+  border-radius: 999px;
+  border: 1px solid var(--light-border-soft);
+  background: var(--light-surface);
+  cursor: pointer;
+  font-size: 0.75rem;
+  line-height: 1;
+  color: var(--light-text-muted);
+  transition: background 0.12s, border-color 0.12s, transform 0.1s;
+  /* Buttons without counts are hidden until bar is hovered */
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Show buttons with reactions always */
+.reaction-btn--visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Show all buttons when comment is hovered or bar has reactions */
+.comment:hover .reaction-bar .reaction-btn,
+.comment:focus-within .reaction-bar .reaction-btn,
+.reaction-bar--has-reactions .reaction-btn {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.reaction-btn:hover:not(:disabled) {
+  background: var(--light-bg);
+  border-color: var(--emerald);
+  transform: scale(1.1);
+}
+
+.reaction-btn--active {
+  background: var(--emerald-tint, #e8f5e9);
+  border-color: var(--emerald);
+  color: var(--emerald-dark, #2e7d32);
+}
+
+.reaction-btn--active:hover:not(:disabled) {
+  background: var(--emerald-tint, #e8f5e9);
+}
+
+.reaction-btn:disabled {
+  cursor: default;
+}
+
+.reaction-emoji {
+  font-size: 0.9rem;
+  line-height: 1;
+}
+
+.reaction-count {
+  font-size: 0.7rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Mobile: always show bar and all buttons */
+@media (max-width: 640px) {
+  .reaction-bar {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .reaction-btn {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}

@@ -68,6 +68,19 @@ export type CommentRecord = {
   createdAt: string;
 };
 
+export type CommentReactionRecord = {
+  commentId: string;
+  userId: string;
+  emoji: string;
+  createdAt: string;
+};
+
+export type ReactionCount = {
+  emoji: string;
+  count: number;
+  hasReacted: boolean;
+};
+
 export type ValidationRecord = {
   userId: string;
   type: "FACE_THIS" | "NOT_RELEVANT";

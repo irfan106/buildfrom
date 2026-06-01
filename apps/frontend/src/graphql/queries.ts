@@ -10,6 +10,15 @@ export const GET_PROBLEMS = gql`
   }
 `;
 
+export const GET_FEATURED_PROBLEMS = gql`
+  query GetFeaturedProblems($limit: Int) {
+    featuredProblems(limit: $limit) {
+      id title description category tags
+      validationCount commentCount createdAt
+    }
+  }
+`;
+
 export const GET_PROBLEMS_COUNT = gql`
   query GetProblemsCount($sort: SortOrder, $tag: String) {
     problemsCount(sort: $sort, tag: $tag)
@@ -43,6 +52,7 @@ export const GET_COMMENTS = gql`
       id problemId userId text parentId createdAt
       author { id displayName }
       mentions { id displayName }
+      reactions { emoji count hasReacted }
     }
   }
 `;
