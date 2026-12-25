@@ -111,6 +111,8 @@ export const schema = buildSchema(`
     createdAt: String!
     notificationPrefs: NotificationPrefs!
     profileVisibility: String!
+    "True when this person does not let you open their profile. Only the name is filled in."
+    isHidden: Boolean
     onboarded: Boolean!
     interests: [String!]!
     problemsPosted: [Problem!]!

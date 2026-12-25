@@ -1,100 +1,87 @@
 # BuildFrom
 
-> Demand first. Build together.
+People post problems they have and vote for the ones they share. Builders pick a problem with proven demand, propose an idea and build it in public.
 
-The platform where validated problems meet builders ready to ship. Post problems, let the community vote, attach ideas, claim the best ones, and build in public — with waitlists, pay-intents, and follower analytics proving demand before you write a line of code.
+![The BuildFrom homepage](docs/screenshots/home.jpg)
 
-## Stack
+## What it does
 
-- **Frontend** — React 19 · TypeScript · Vite · Apollo Client · React Router v6
-- **Backend** — Express · GraphQL (`graphql-http`) · `tsx watch`
-- **Auth & Data** — Firebase Web SDK + `firebase-admin` + Firestore
-- **Design** — Light theme, white pages with a WebGL silk ribbon, votes and scores drawn from live data. Mona Sans. See [DESIGN.md](DESIGN.md).
+- **Problems.** Post one, vote "I have this too", save it, discuss it in threads. While you type a new problem, similar ones appear so you can vote instead of posting twice.
+- **Ideas.** Anyone can propose a fix. The person with the problem marks the best one, and a builder can claim it and start a project.
+- **Projects.** A page with updates, a waitlist, followers and people who say what they would pay. The demand score out of 100 is worked out from those numbers and shows its parts.
+- **Builders.** Profiles with skills and availability, and requests to join a project.
+- **For each person.** Topics to see first, saved problems, an activity feed, notifications, project analytics with CSV export, and a setting for who can open their profile.
 
-## Project structure
+| | |
+| --- | --- |
+| ![Problem list with topics and votes](docs/screenshots/problems.jpg) | ![One problem with a dot for every vote](docs/screenshots/problem.jpg) |
+| ![Projects ordered by demand score](docs/screenshots/projects.jpg) | ![A project page with its score and waitlist](docs/screenshots/project.jpg) |
+| ![Builder profiles](docs/screenshots/builders.jpg) | ![Search results across problems and projects](docs/screenshots/search.jpg) |
+
+<p>
+  <img src="docs/screenshots/phone-home.jpg" width="260" alt="Homepage on a phone">
+  <img src="docs/screenshots/phone-problem.jpg" width="260" alt="A problem on a phone">
+</p>
+
+The people, problems and numbers in these screenshots are sample data from `npm run seed`.
+
+## How it is built
+
+| Part | Tools |
+| --- | --- |
+| Frontend | React 19, TypeScript, Vite, Apollo Client, React Router 7 |
+| Backend | GraphQL (`graphql-http`) on Express locally and on a Netlify Function in production |
+| Data and sign in | Firestore and Firebase Authentication |
+| Design | Own design system in plain CSS, Mona Sans, a WebGL ribbon. See [DESIGN.md](DESIGN.md) |
+
+Some decisions worth a look:
+
+- The server checks who may open a profile on every path that returns a person: [`privacy.ts`](apps/backend/src/lib/privacy.ts).
+- Page sizes, text lengths, query depth and daily message counts are capped: [`limits.ts`](apps/backend/src/lib/limits.ts).
+- The same GraphQL setup runs on Express and in the function: [`http.ts`](apps/backend/src/graphql/http.ts), [`graphql.mts`](netlify/functions/graphql.mts).
+- The ribbon is one small WebGL shader without a 3D library: [`silk.ts`](apps/frontend/src/lib/silk.ts).
 
 ```text
 apps/
-  backend/    Express + GraphQL API + Firebase Admin + per-domain resolvers
-  frontend/   React SPA — pages, components and design system
+  backend/    GraphQL schema, one resolver file per topic, Firestore access
+  frontend/   Pages, components and styles
+netlify/
+  functions/  The backend as a function
 ```
 
-See [CLAUDE.md](CLAUDE.md) for the architecture deep-dive.
+## Run it
 
-## Getting started
+You need Node 22 or newer. On Windows PowerShell, use `npm.cmd` if `npm` is blocked.
 
-```powershell
-npm.cmd install
+```bash
+npm install
+cp apps/backend/.env.example apps/backend/.env
+cp apps/frontend/.env.example apps/frontend/.env
+npm run dev
 ```
 
-Copy backend env and fill in Firebase credentials:
+The site opens on http://localhost:5173 and the API on http://localhost:4000/graphql.
 
-```powershell
-Copy-Item apps/backend/.env.example apps/backend/.env
+Fill in both `.env` files with a Firebase project that has Firestore (database id `default`) and email or Google sign in. Then add the sample data:
+
+```bash
+npm run seed --workspace @startupideas/backend
 ```
 
-Without Firebase credentials the backend still runs and serves in-memory seed data, so the frontend works against it for local UI work.
-
-Start both apps:
-
-```powershell
-npm.cmd run dev           # frontend + backend together
-npm.cmd run dev:frontend  # Vite on http://localhost:5173
-npm.cmd run dev:backend   # Express on http://localhost:4000
-```
-
-## Scripts
-
-| Command | Description |
+| Command | What it does |
 | --- | --- |
-| `npm.cmd run dev` | Start frontend + backend |
-| `npm.cmd run dev:frontend` | Frontend only |
-| `npm.cmd run dev:backend` | Backend only |
-| `npm.cmd run build` | Build both apps |
-| `npm.cmd run typecheck` | TypeScript checks on both apps |
+| `npm run dev` | Starts frontend and backend |
+| `npm run build` | Builds both |
+| `npm run typecheck` | Checks types in both |
 
-## Features
+## Deploy to Netlify
 
-### Problems
-- Homepage search that shows who already has a problem while you type it
-- Problem feed with voting, sorting, and category and tag filters kept in the address
-- Save problems, share them, and pick topics to see first
-- Similar problems suggested while posting, to avoid duplicates
-- Threaded comments with replies
-- Problem detail page with ideas section + best-idea selection
+`netlify.toml` has the build settings, so connecting the repository is enough. Add these environment variables in the site settings:
 
-### Ideas
-- Attach ideas to a problem
-- Vote on ideas, problem owner marks the best one
-- Ideas can be claimed → turn into a project
+| Name | Where it comes from |
+| --- | --- |
+| `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` | Firebase service account. Keep them secret |
+| `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID` | Firebase web app settings. These are public by design |
+| `RESEND_API_KEY` | Optional, for sending emails |
 
-### Projects
-- Builder profiles + builder directory
-- Build-in-public project updates with milestones
-- Project timeline + status badges (idea / building / launched)
-- Project analytics: follower growth, waitlist signups, pay-intents, waitlist CSV export
-
-### Validation signals
-- Waitlists (sign up for a project's launch)
-- Pay-intents (signal willingness to pay)
-- Validation score breakdown
-
-### Social
-- Follow projects, builders
-- Activity feed showing updates from things you follow
-- Notifications on join requests, comments, idea votes (backend events)
-
-### Pages
-- Landing, Feed, Saved problems, Discover, Problem detail, Project detail, Builders directory, Builder profile, Profile, Login, Post a problem
-- My Projects / My Waitlists / My Join Requests / My Following / Builder Profile editor / Project Analytics
-- About, Contact (with feedback form), 7 legal pages (Privacy, Terms, Content Guidelines, Cookies, Copyright, Data Rights, Acceptable Use)
-
-## Roadmap
-
-See [PLAN.md](PLAN.md) for the current backlog and prioritization.
-
-## Conventions
-
-- Types are duplicated between backend `graphql/types.ts` and frontend (inline in pages/components). When a shape changes, update both sides.
-- Apollo documents live in `apps/frontend/src/graphql/queries.ts` and `mutations.ts` — never inline.
-- New UI must follow the spec in [DESIGN.md](DESIGN.md). Tokens are in `apps/frontend/src/styles/design-tokens.css`.
+Then add the site's address under Firebase Authentication, Settings, Authorized domains.

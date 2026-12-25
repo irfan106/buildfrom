@@ -1,5 +1,10 @@
 import type { Firestore } from "firebase-admin/firestore";
-import { sendEmail } from "../../lib/email.js";
+import { inBackground } from "../../lib/background.js";
+import { escapeHtml, sendEmail } from "../../lib/email.js";
+import { checkDailyTotal, checkText } from "../../lib/limits.js";
+
+const MAX_PER_PERSON = 10;
+const MAX_PER_DAY = 200;
 
 interface FeedbackInput {
   type: string;
@@ -13,27 +18,29 @@ export async function submitFeedback(
   db: Firestore | null
 ): Promise<boolean> {
   const doc = {
-    type: input.type,
-    title: (input.title ?? "").trim(),
-    message: input.message.trim(),
+    type: checkText(input.type, "Type", 40),
+    title: checkText(input.title, "Title", 150, 0),
+    message: checkText(input.message, "Details", 5000),
     userId: userId ?? null,
     createdAt: new Date().toISOString(),
   };
 
   if (db) {
+    if (userId) await checkDailyTotal("feedback", MAX_PER_PERSON, db, { field: "userId", value: userId });
+    await checkDailyTotal("feedback", MAX_PER_DAY, db);
     await db.collection("feedback").add(doc);
   }
 
-  sendEmail({
+  inBackground(sendEmail({
     to: "hello@buildfrom.io",
     subject: `[Feedback] [${doc.type}] ${doc.title || doc.message.slice(0, 60)}`,
-    html: `<p><strong>Type:</strong> ${doc.type}</p>
-<p><strong>Title:</strong> ${doc.title || "(none)"}</p>
+    html: `<p><strong>Type:</strong> ${escapeHtml(doc.type)}</p>
+<p><strong>Title:</strong> ${escapeHtml(doc.title) || "(none)"}</p>
 <p><strong>User:</strong> ${doc.userId ?? "anonymous"}</p>
 <hr/>
-<p>${doc.message.replace(/\n/g, "<br/>")}</p>`,
+<p>${escapeHtml(doc.message).replace(/\n/g, "<br/>")}</p>`,
     text: `Type: ${doc.type}\nTitle: ${doc.title || "(none)"}\nUser: ${doc.userId ?? "anonymous"}\n\n${doc.message}`,
-  }).catch(() => {});
+  }));
 
   return true;
 }

@@ -2,6 +2,7 @@ import { Firestore } from "firebase-admin/firestore";
 import { GraphQLError } from "graphql";
 import { BuilderProfileRecord, Skill, ExperienceLevel, Availability, CollaborationType } from "../types.js";
 import { getUserById } from "./users.js";
+import { onlyVisible } from "../../lib/privacy.js";
 import { listProjectsByBuilder } from "./projects.js";
 
 const VALID_SKILLS = new Set<string>([
@@ -95,12 +96,17 @@ export function normalizeProfile(data: BuilderProfileRecord): BuilderProfileReco
 
 export async function getBuilderProfile(
   userId: string,
+  viewerId: string | null,
   db: Firestore
 ): Promise<BuilderProfileGQL | null> {
   const doc = await db.collection("builderProfiles").doc(userId).get();
   if (!doc.exists) return null;
-  return toBuilderGQL(normalizeProfile(doc.data() as BuilderProfileRecord), db);
+  const [profile] = await onlyVisible([normalizeProfile(doc.data() as BuilderProfileRecord)], viewerId, db);
+  return profile ? toBuilderGQL(profile, db) : null;
 }
+
+// People can leave the list in Settings, so it is filtered in memory from the newest profiles.
+const BUILDER_POOL = 300;
 
 export async function listBuilders(
   {
@@ -114,12 +120,14 @@ export async function listBuilders(
     limit?: number;
     offset?: number;
   },
+  viewerId: string | null,
   db: Firestore
 ): Promise<BuilderProfileGQL[]> {
   let query: FirebaseFirestore.Query = db.collection("builderProfiles");
   if (skill) query = query.where("skills", "array-contains", skill);
   if (availability) query = query.where("availability", "==", availability);
-  query = query.orderBy("updatedAt", "desc").limit(limit).offset(offset);
+  query = query.orderBy("updatedAt", "desc").limit(BUILDER_POOL);
   const snap = await query.get();
-  return snap.docs.map((d) => toBuilderGQL(normalizeProfile(d.data() as BuilderProfileRecord), db));
+  const profiles = await onlyVisible(snap.docs.map((d) => normalizeProfile(d.data() as BuilderProfileRecord)), viewerId, db);
+  return profiles.slice(offset, offset + limit).map((p) => toBuilderGQL(p, db));
 }

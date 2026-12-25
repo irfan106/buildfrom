@@ -1,0 +1,32 @@
+"$schema" = "https://open-api.netlify.com/netlify.schema.json"
+
+# One site: Vite builds the pages, and the backend runs as a function at /graphql.
+[build]
+  command = "npm run build --workspace @startupideas/frontend"
+  publish = "apps/frontend/dist"
+
+[build.environment]
+  NODE_VERSION = "24"
+  VITE_GRAPHQL_URL = "/graphql"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+  external_node_modules = ["firebase-admin", "@google-cloud/firestore"]
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"

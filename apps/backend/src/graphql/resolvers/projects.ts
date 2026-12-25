@@ -2,6 +2,7 @@ import { normalizeTags } from "../../lib/tags.js";
 import { Firestore } from "firebase-admin/firestore";
 import { GraphQLError } from "graphql";
 import { ProjectRecord, ProjectStatus, IdeaRecord, ProblemRecord, JoinRequestRecord } from "../types.js";
+import { clampLimit, clampOffset } from "../../lib/limits.js";
 import { getUserById } from "./users.js";
 import { getIdea } from "./ideas.js";
 import { isFollowing, listProjectFollowerIds } from "./projectFollowers.js";
@@ -135,7 +136,7 @@ export function toProjectGQL(
       return shapeJoinRequest(jr, viewerId, db);
     },
     updates: async ({ limit = 20, offset = 0 }: { limit?: number; offset?: number } = {}) => {
-      const ups = await listProjectUpdates(record.id, limit, offset, db);
+      const ups = await listProjectUpdates(record.id, clampLimit(limit, 50), clampOffset(offset), db);
       return ups.map((u) => ({
         ...u,
         author: () => getUserById(u.authorId, db),
@@ -143,14 +144,14 @@ export function toProjectGQL(
       }));
     },
     projectFollowers: ({ limit = 20, offset = 0 }: { limit?: number; offset?: number }) =>
-      listProjectFollowerIds(record.id, limit, offset, db).then((ids) =>
+      listProjectFollowerIds(record.id, clampLimit(limit, 50), clampOffset(offset), db).then((ids) =>
         Promise.all(ids.map((uid) => getUserById(uid, db)))
       ),
     waitlistEntries: ({ limit = 50, offset = 0 }: { limit?: number; offset?: number } = {}) =>
-      viewerId ? getProjectWaitlist(record.id, viewerId, record.builderId, db, limit, offset) : Promise.resolve([]),
+      viewerId ? getProjectWaitlist(record.id, viewerId, record.builderId, db, clampLimit(limit, 200, 50), clampOffset(offset)) : Promise.resolve([]),
     payIntents: async ({ limit = 50, offset = 0 }: { limit?: number; offset?: number } = {}) => {
       if (!viewerId) return [];
-      const intents = await getProjectPayIntents(record.id, viewerId, record.builderId, db, limit, offset);
+      const intents = await getProjectPayIntents(record.id, viewerId, record.builderId, db, clampLimit(limit, 200, 50), clampOffset(offset));
       return intents.map((i) => ({ ...i, user: () => getUserById(i.userId, db) }));
     },
   };

@@ -1,4 +1,5 @@
 import { Firestore, FieldValue } from "firebase-admin/firestore";
+import { inBackground } from "../../lib/background.js";
 import { GraphQLError } from "graphql";
 import { WaitlistEntryRecord, WaitlistSource } from "../types.js";
 import { computeScore } from "../lib/validationScore.js";
@@ -90,7 +91,7 @@ export async function joinWaitlist(
 
   // Notify builder when a new (not duplicate) entry was created
   if (entry && (entry as WaitlistEntryRecord).createdAt) {
-    projectRef.get().then((doc) => {
+    inBackground(projectRef.get().then((doc) => {
       if (!doc.exists) return;
       const pData = doc.data()!;
       const builderId = pData.builderId as string;
@@ -102,7 +103,7 @@ export async function joinWaitlist(
         body: (pData.title as string) ?? "",
         link: `/projects/${input.projectId}`,
       }, db);
-    }).catch(() => {});
+    }));
   }
 
   return entry!;

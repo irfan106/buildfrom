@@ -3,8 +3,7 @@ import dotenv from "dotenv";
 import express from "express";
 import { createHandler } from "graphql-http/lib/use/express";
 import { env } from "./config/env.js";
-import { root, schema } from "./graphql/schema.js";
-import { getAuthContext } from "./middleware/auth.js";
+import { graphqlContext, graphqlOptions } from "./graphql/http.js";
 import { firebase } from "./lib/firebase.js";
 import { startDigestCron } from "./lib/cron.js";
 
@@ -32,9 +31,8 @@ export async function startServer() {
   app.use(
     "/graphql",
     createHandler({
-      schema,
-      rootValue: root,
-      context: async (req) => ({ auth: await getAuthContext(req.raw) })
+      ...graphqlOptions,
+      context: (req) => graphqlContext(req.raw.headers.authorization)
     })
   );
 

@@ -1,4 +1,5 @@
 import { Firestore, FieldValue } from "firebase-admin/firestore";
+import { inBackground } from "../../lib/background.js";
 import { GraphQLError } from "graphql";
 import { ProjectUpdateRecord, ProjectUpdateType } from "../types.js";
 import { createNotification } from "./notifications.js";
@@ -126,7 +127,7 @@ export async function createProjectUpdate(
   await batch.commit();
 
   // Notify all followers (fire-and-forget)
-  db.collection("projectFollowers")
+  inBackground(db.collection("projectFollowers")
     .where("projectId", "==", input.projectId)
     .get()
     .then((snap) => {
@@ -143,8 +144,7 @@ export async function createProjectUpdate(
           }, db)
         );
       return Promise.all(notifications);
-    })
-    .catch(() => {});
+    }));
 
   return toGQL(record);
 }

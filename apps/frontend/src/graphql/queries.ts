@@ -142,7 +142,7 @@ export const SEARCH_USERS = gql`
 export const GET_USER = gql`
   query GetUser($id: ID!) {
     user(id: $id) {
-      id displayName bio email location website github twitter createdAt
+      id isHidden displayName bio email location website github twitter createdAt
       problemsPosted {
         ...ProblemSummary
       }

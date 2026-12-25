@@ -2,9 +2,13 @@ import { Firestore } from "firebase-admin/firestore";
 import { UserRecord, ProblemRecord, BuilderProfileRecord, NotificationPrefsRecord, DEFAULT_NOTIF_PREFS } from "../types.js";
 import { listFollowedProjectIds } from "./projectFollowers.js";
 import { docToProblem, toProblemGQL } from "./problems.js";
+import { profileAccess, VISIBILITIES } from "../../lib/privacy.js";
+import { checkText } from "../../lib/limits.js";
+import { GraphQLError } from "graphql";
 import { listProjectsByBuilder, listProjectsByIds } from "./projects.js";
 
 type UserGQL = UserRecord & {
+  isHidden?: boolean;
   problemsPosted: ProblemRecord[];
   builderProfile: () => Promise<(BuilderProfileRecord & { user: () => Promise<UserRecord | null> }) | null>;
   followedProjects: () => Promise<unknown[]>;
@@ -17,6 +21,23 @@ const PRIVATE_FIELDS = {
   interests: [] as string[],
 };
 
+function isPublic(user: { profileVisibility?: string }): boolean {
+  return !user.profileVisibility || user.profileVisibility === "PUBLIC";
+}
+
+/** What is left of a person whose profile is not open to everyone. */
+function hideDetails(user: UserRecord): UserRecord {
+  return {
+    ...user,
+    ...PRIVATE_FIELDS,
+    bio: null,
+    location: null,
+    website: null,
+    github: null,
+    twitter: null,
+  };
+}
+
 async function fetchUserGQL(
   id: string,
   db: Firestore,
@@ -26,6 +47,19 @@ async function fetchUserGQL(
   if (!doc.exists) return null;
 
   const data = doc.data() as Omit<UserRecord, "id">;
+
+  // The name stays, because it is already on everything they posted.
+  if (!(await profileAccess(viewerId ?? null, db)(id, data.profileVisibility))) {
+    return {
+      ...hideDetails({ id, ...data }),
+      isHidden: true,
+      problemsPosted: [],
+      builderProfile: async () => null,
+      followedProjects: async () => [],
+      projects: async () => [],
+    };
+  }
+
   const problemsSnap = await db
     .collection("problems")
     .where("userId", "==", id)
@@ -148,6 +182,9 @@ export async function updatePrivacySettings(
   profileVisibility: string,
   db: Firestore
 ): Promise<UserGQL> {
+  if (!(VISIBILITIES as readonly string[]).includes(profileVisibility)) {
+    throw new GraphQLError("Pick who can open your profile", { extensions: { code: "BAD_USER_INPUT" } });
+  }
   await db.collection("users").doc(userId).set(
     { profileVisibility, updatedAt: new Date().toISOString() },
     { merge: true }
@@ -220,7 +257,7 @@ export async function completeOnboarding(
   db: Firestore
 ): Promise<UserGQL> {
   await db.collection("users").doc(userId).set(
-    { onboarded: true, interests, updatedAt: new Date().toISOString() },
+    { onboarded: true, interests: interests.slice(0, 20).map((tag) => tag.slice(0, 60)), updatedAt: new Date().toISOString() },
     { merge: true }
   );
   return (await fetchUserGQL(userId, db, userId))!;
@@ -234,15 +271,19 @@ export async function searchUsers(query: string, limit: number = 5, db: Firestor
     .endAt(query + "")
     .limit(limit)
     .get();
-  return snap.docs.map((d) => ({ id: d.id, ...d.data(), ...PRIVATE_FIELDS } as UserRecord));
+  return snap.docs
+    .map((d) => ({ id: d.id, ...d.data() } as UserRecord))
+    .filter((u) => u.profileVisibility !== "PRIVATE")
+    .map((u) => (isPublic(u) ? { ...u, ...PRIVATE_FIELDS } : hideDetails(u)));
 }
 
-/** Looks up someone else's public profile. Never returns their email or settings. */
+/** Looks up someone else as an author or a member. Never returns their email or settings, and only the name when their profile is not public. */
 export async function getUserById(userId: string, db: Firestore): Promise<UserRecord | null> {
   const doc = await db.collection("users").doc(userId).get();
   if (!doc.exists) return null;
   const data = doc.data() as Omit<UserRecord, "id">;
-  return { id: userId, ...data, ...PRIVATE_FIELDS };
+  const user: UserRecord = { id: userId, ...data };
+  return isPublic(user) ? { ...user, ...PRIVATE_FIELDS } : hideDetails(user);
 }
 
 export async function updateUserProfile(
@@ -256,6 +297,13 @@ export async function updateUserProfile(
   twitter: string | undefined,
   db: Firestore
 ): Promise<UserGQL> {
+  if (displayName !== undefined) displayName = checkText(displayName, "Name", 80);
+  bio = bio === undefined ? undefined : checkText(bio, "Bio", 1000, 0);
+  location = location === undefined ? undefined : checkText(location, "Location", 120, 0);
+  website = website === undefined ? undefined : checkText(website, "Website", 300, 0);
+  github = github === undefined ? undefined : checkText(github, "GitHub", 100, 0);
+  twitter = twitter === undefined ? undefined : checkText(twitter, "X", 100, 0);
+
   const now = new Date().toISOString();
   const userRef = db.collection("users").doc(userId);
   const existing = await userRef.get();

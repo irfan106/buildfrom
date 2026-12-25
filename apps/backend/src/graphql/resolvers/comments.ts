@@ -1,5 +1,7 @@
 import { FieldValue, Firestore } from "firebase-admin/firestore";
+import { inBackground } from "../../lib/background.js";
 import { CommentRecord, UserRecord } from "../types.js";
+import { checkText } from "../../lib/limits.js";
 import { getUserById } from "./users.js";
 import { recomputeProjectScoreAsync } from "../lib/validationScore.js";
 import { createNotification } from "./notifications.js";
@@ -42,13 +44,14 @@ export async function addComment(
   db: Firestore,
   mentionedUserIds: string[] = []
 ): Promise<CommentGQL> {
+  text = checkText(text, "Comment", 5000);
   if (containsBlockedContent(text)) {
     throw new Error("Content violates community guidelines.");
   }
 
   const commentId = crypto.randomUUID();
   const createdAt = new Date().toISOString();
-  const uniqueMentions = [...new Set(mentionedUserIds.filter((id) => id !== userId))];
+  const uniqueMentions = [...new Set(mentionedUserIds.filter((id) => id !== userId))].slice(0, 10);
 
   const comment: CommentRecord = {
     id: commentId,
@@ -68,19 +71,16 @@ export async function addComment(
     tx.update(problemRef, { commentCount: FieldValue.increment(1) });
   });
 
-  db.collection("projects")
-    .where("problemId", "==", problemId)
-    .get()
-    .then((snap) => {
-      for (const doc of snap.docs) {
-        recomputeProjectScoreAsync(doc.id, db).catch(() => {});
-      }
-    })
-    .catch(() => {});
+  inBackground(
+    db.collection("projects")
+      .where("problemId", "==", problemId)
+      .get()
+      .then((snap) => Promise.all(snap.docs.map((doc) => recomputeProjectScoreAsync(doc.id, db))))
+  );
 
   if (parentId) {
     // Notify parent comment author on reply
-    db.collection("comments").doc(parentId).get().then((parentDoc) => {
+    inBackground(db.collection("comments").doc(parentId).get().then((parentDoc) => {
       if (!parentDoc.exists) return;
       const parentAuthorId = (parentDoc.data() as CommentRecord).userId;
       if (parentAuthorId === userId) return;
@@ -91,10 +91,10 @@ export async function addComment(
         body: text.slice(0, 120),
         link: `/problems/${problemId}`,
       }, db);
-    }).catch(() => {});
+    }));
   } else {
     // Notify problem owner on top-level comment
-    db.collection("problems").doc(problemId).get().then((problemDoc) => {
+    inBackground(db.collection("problems").doc(problemId).get().then((problemDoc) => {
       if (!problemDoc.exists) return;
       const problemOwnerId = (problemDoc.data() as { userId: string }).userId;
       if (problemOwnerId === userId) return;
@@ -105,20 +105,20 @@ export async function addComment(
         body: text.slice(0, 120),
         link: `/problems/${problemId}`,
       }, db);
-    }).catch(() => {});
+    }));
   }
 
   // Fire mention notifications (fire-and-forget)
   if (uniqueMentions.length > 0) {
     const mentionLink = `/problems/${problemId}`;
     for (const mentionedId of uniqueMentions) {
-      createNotification({
+      inBackground(createNotification({
         userId: mentionedId,
         type: "MENTION",
         title: "You were mentioned in a comment",
         body: text.slice(0, 120),
         link: mentionLink,
-      }, db).catch(() => {});
+      }, db));
     }
   }
 

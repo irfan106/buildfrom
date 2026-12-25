@@ -1,4 +1,5 @@
 import { GraphQLError } from "graphql";
+import { clampLimit, clampOffset } from "../lib/limits.js";
 import { firebase } from "../lib/firebase.js";
 import { listProblems, countProblems, getProblem, createProblem, validateProblem, featuredProblems, trendingProblems, getFeedFacets, similarProblems } from "./resolvers/problems.js";
 import { getPlatformStats } from "./resolvers/stats.js";
@@ -43,7 +44,7 @@ export const root = {
   problems: (
     { sort = "TRENDING", limit = 25, offset = 0, tag, category }: { sort?: string; limit?: number; offset?: number; tag?: string; category?: string },
     context: Context
-  ) => listProblems(sort, limit, offset, context.auth?.userId ?? null, firebase.db, { tag, category }),
+  ) => listProblems(sort, clampLimit(limit, 50), clampOffset(offset), context.auth?.userId ?? null, firebase.db, { tag, category }),
   problemsCount: (
     { sort = "TRENDING", tag, category }: { sort?: string; tag?: string; category?: string }
   ) => countProblems(sort, firebase.db, { tag, category }),
@@ -52,7 +53,7 @@ export const root = {
   similarProblems: (
     { text, limit = 4, excludeId }: { text: string; limit?: number; excludeId?: string },
     context: Context
-  ) => similarProblems(text.slice(0, 300), Math.min(limit, 10), excludeId ?? null, context.auth?.userId ?? null, firebase.db),
+  ) => similarProblems(text.slice(0, 300), clampLimit(limit, 10), excludeId ?? null, context.auth?.userId ?? null, firebase.db),
   mySavedProblems: (_: unknown, context: Context) => {
     requireAuth(context.auth);
     return listSavedProblems(context.auth.userId, requireDb());
@@ -88,22 +89,24 @@ export const root = {
     requireAuth(context.auth);
     return listMyJoinRequests(context.auth.userId, status, requireDb());
   },
-  builderProfile: ({ userId }: { userId: string }) =>
-    firebase.db ? getBuilderProfile(userId, firebase.db) : null,
+  builderProfile: ({ userId }: { userId: string }, context: Context) =>
+    firebase.db ? getBuilderProfile(userId, context.auth?.userId ?? null, firebase.db) : null,
   builders: ({
     skill,
     availability,
     limit,
     offset,
-  }: { skill?: Skill; availability?: Availability; limit?: number; offset?: number }) =>
-    firebase.db ? listBuilders({ skill, availability, limit, offset }, firebase.db) : [],
+  }: { skill?: Skill; availability?: Availability; limit?: number; offset?: number }, context: Context) =>
+    firebase.db
+      ? listBuilders({ skill, availability, limit: clampLimit(limit, 100, 25), offset: clampOffset(offset) }, context.auth?.userId ?? null, firebase.db)
+      : [],
   projectUpdates: async (
     { projectId, limit = 20, offset = 0 }: { projectId: string; limit?: number; offset?: number },
     context: Context
   ) => {
     if (!firebase.db) return [];
     const db = firebase.db;
-    const updates = await listProjectUpdates(projectId, limit, offset, db);
+    const updates = await listProjectUpdates(projectId, clampLimit(limit, 50), clampOffset(offset), db);
     return updates.map((u) => ({
       ...u,
       author: () => getUserById(u.authorId, db),
@@ -127,7 +130,7 @@ export const root = {
   ) => {
     requireAuth(context.auth);
     const db = requireDb();
-    const entries = await getActivityFeed(context.auth.userId, limit, offset, db);
+    const entries = await getActivityFeed(context.auth.userId, clampLimit(limit, 50), clampOffset(offset), db);
     return entries.map(({ update, projectId }) => ({
       update: {
         ...update,
@@ -147,12 +150,12 @@ export const root = {
     { projectId, limit = 20, offset = 0 }: { projectId: string; limit?: number; offset?: number }
   ) => {
     if (!firebase.db) return [];
-    const ids = await listProjectFollowerIds(projectId, limit, offset, firebase.db);
+    const ids = await listProjectFollowerIds(projectId, clampLimit(limit, 50), clampOffset(offset), firebase.db);
     return Promise.all(ids.map((uid) => getUserById(uid, firebase.db!)));
   },
   projectAnalytics: ({ projectId, days = 30 }: { projectId: string; days?: number }, context: Context) => {
     requireAuth(context.auth);
-    return getProjectAnalytics(projectId, days, context.auth.userId, requireDb());
+    return getProjectAnalytics(projectId, clampLimit(days, 90, 30), context.auth.userId, requireDb());
   },
   myWaitlistEntries: async (_: unknown, context: Context) => {
     requireAuth(context.auth);
@@ -174,23 +177,23 @@ export const root = {
     context: Context
   ) => {
     if (!firebase.db) return [];
-    return topValidatedProjects(limit, offset, context.auth?.userId ?? null, firebase.db);
+    return topValidatedProjects(clampLimit(limit, 50), clampOffset(offset), context.auth?.userId ?? null, firebase.db);
   },
   featuredProblems: (
     { limit = 3 }: { limit?: number },
     context: Context
-  ) => featuredProblems(limit, context.auth?.userId ?? null, firebase.db),
+  ) => featuredProblems(clampLimit(limit, 20), context.auth?.userId ?? null, firebase.db),
   trendingProblems: (
     { limit = 9 }: { limit?: number },
     context: Context
-  ) => trendingProblems(limit, context.auth?.userId ?? null, firebase.db),
+  ) => trendingProblems(clampLimit(limit, 20), context.auth?.userId ?? null, firebase.db),
   searchAll: (
     { query, limit = 8 }: { query: string; limit?: number },
     context: Context
   ) => searchAll(query, limit, context.auth?.userId ?? null, firebase.db),
   searchUsers: (
     { query, limit = 5 }: { query: string; limit?: number }
-  ) => firebase.db ? searchUsers(query, limit, firebase.db) : [],
+  ) => firebase.db ? searchUsers(query.slice(0, 80), clampLimit(limit, 10), firebase.db) : [],
   myNotifications: (_: unknown, context: Context) => {
     requireAuth(context.auth);
     return firebase.db ? getMyNotifications(context.auth.userId, 30, firebase.db) : [];

@@ -1,5 +1,6 @@
 import { Firestore } from "firebase-admin/firestore";
 import { BuilderProfileRecord } from "../types.js";
+import { profileAccess } from "../../lib/privacy.js";
 import { normalizeProfile, toBuilderGQL } from "./builders.js";
 import { docToProblem, toProblemGQL } from "./problems.js";
 import { docToProject, toProjectGQL } from "./projects.js";
@@ -42,7 +43,7 @@ function rank<T>(items: T[], terms: string[], fields: (item: T) => Field[], tie:
 }
 
 export async function searchAll(query: string, limit: number = 8, viewerId: string | null, db: Firestore | null) {
-  const terms = searchTerms(query);
+  const terms = searchTerms(query.slice(0, 200)).slice(0, 12);
   if (!db || terms.length === 0) return { problems: [], projects: [], builders: [] };
   const max = Math.min(Math.max(1, limit), MAX_LIMIT);
 
@@ -80,9 +81,11 @@ export async function searchAll(query: string, limit: number = 8, viewerId: stri
   // Names live on the user documents
   const profiles = buildersSnap.docs.map((d) => normalizeProfile(d.data() as BuilderProfileRecord));
   const userDocs = profiles.length ? await db.getAll(...profiles.map((b) => db.collection("users").doc(b.userId))) : [];
+  const canOpen = profileAccess(viewerId, db);
+  const visible = await Promise.all(userDocs.map((d) => canOpen(d.id, d.data()?.profileVisibility)));
   const names = new Map(userDocs.map((d) => [d.id, d.data()?.displayName as string | undefined]));
   const builders = rank(
-    profiles,
+    profiles.filter((_, i) => visible[i]),
     terms,
     (b) => [
       { text: names.get(b.userId), weight: 4 },

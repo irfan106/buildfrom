@@ -1,6 +1,7 @@
 node_modules
 dist
 .vite
+.netlify
 .DS_Store
 Thumbs.db
 
@@ -16,6 +17,7 @@ apps/frontend/.env
 .playwright-mcp
 
 # Root-level debug screenshots
-*.png
-*.jpeg
-*.jpg
+/*.png
+/*.jpeg
+/*.jpg
+backups

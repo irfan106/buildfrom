@@ -1,4 +1,5 @@
 import { Firestore } from "firebase-admin/firestore";
+import { inBackground } from "../../lib/background.js";
 import { GraphQLError } from "graphql";
 import { JoinRequestRecord, JoinRequestStatus, ProjectRecord } from "../types.js";
 import { getUserById } from "./users.js";
@@ -64,13 +65,13 @@ export async function requestToJoin(
 
   await db.collection("joinRequests").doc(requestId).set(record);
 
-  createNotification({
+  inBackground(createNotification({
     userId: projectData.builderId,
     type: "JOIN_REQUEST",
     title: "Someone wants to join your project",
     body: trimMsg.slice(0, 120),
     link: `/projects/${projectId}`,
-  }, db).catch(() => {});
+  }, db));
 
   return toJoinRequestGQL(record, userId, db);
 }
@@ -118,13 +119,13 @@ export async function respondToJoinRequest(
   });
 
   const u = updated!;
-  createNotification({
+  inBackground(createNotification({
     userId: u.userId,
     type: accept ? "JOIN_ACCEPTED" : "JOIN_REJECTED",
     title: accept ? "Your join request was accepted!" : "Your join request was declined",
     body: accept ? "You are now a collaborator on the project." : "The builder has reviewed your request.",
     link: `/projects/${u.projectId}`,
-  }, db).catch(() => {});
+  }, db));
 
   return toJoinRequestGQL(u, responderId, db);
 }

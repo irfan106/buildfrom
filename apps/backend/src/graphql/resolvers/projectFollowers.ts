@@ -1,4 +1,5 @@
 import { Firestore, FieldValue } from "firebase-admin/firestore";
+import { inBackground } from "../../lib/background.js";
 import { ProjectFollowerRecord } from "../types.js";
 import { recomputeProjectScoreAsync } from "../lib/validationScore.js";
 import { createNotification } from "./notifications.js";
@@ -25,10 +26,10 @@ export async function followProject(
     isNew = true;
   });
 
-  recomputeProjectScoreAsync(projectId, db).catch(() => {});
+  inBackground(recomputeProjectScoreAsync(projectId, db));
 
   if (isNew) {
-    projectRef.get().then((doc) => {
+    inBackground(projectRef.get().then((doc) => {
       if (!doc.exists) return;
       const builderId = (doc.data() as { builderId: string }).builderId;
       if (builderId === userId) return;
@@ -39,7 +40,7 @@ export async function followProject(
         body: (doc.data() as { title: string }).title,
         link: `/projects/${projectId}`,
       }, db);
-    }).catch(() => {});
+    }));
   }
 }
 
@@ -58,7 +59,7 @@ export async function unfollowProject(
     tx.update(projectRef, { followerCount: FieldValue.increment(-1) });
   });
 
-  recomputeProjectScoreAsync(projectId, db).catch(() => {});
+  inBackground(recomputeProjectScoreAsync(projectId, db));
 }
 
 export async function isFollowing(

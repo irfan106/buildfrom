@@ -1,5 +1,5 @@
 import { Firestore } from "firebase-admin/firestore";
-import { sendEmail } from "./email.js";
+import { escapeHtml as escHtml, sendEmail } from "./email.js";
 import { DEFAULT_NOTIF_PREFS, UserRecord, NotificationPrefsRecord } from "../graphql/types.js";
 import { trendingProblems } from "../graphql/resolvers/problems.js";
 import type { ProjectUpdateRecord, ProblemRecord } from "../graphql/types.js";
@@ -155,10 +155,6 @@ function buildDigestHtml(
   </table>
 </body>
 </html>`;
-}
-
-function escHtml(s: string): string {
-  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
 export async function sendWeeklyDigests(db: Firestore, appUrl: string): Promise<void> {

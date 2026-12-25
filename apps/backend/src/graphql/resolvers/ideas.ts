@@ -1,4 +1,5 @@
 import { FieldValue, Firestore } from "firebase-admin/firestore";
+import { inBackground } from "../../lib/background.js";
 import { GraphQLError } from "graphql";
 import { IdeaRecord, ProblemRecord, UserRecord } from "../types.js";
 import { getUserById } from "./users.js";
@@ -161,13 +162,13 @@ export async function createIdea(
 
   const problemOwnerId = (problemDoc.data() as { userId: string }).userId;
   if (problemOwnerId !== userId) {
-    createNotification({
+    inBackground(createNotification({
       userId: problemOwnerId,
       type: "IDEA_POSTED",
       title: "New idea on your problem",
       body: title,
       link: `/problems/${input.problemId}`,
-    }, db).catch(() => {});
+    }, db));
   }
 
   return {
@@ -216,17 +217,17 @@ export async function toggleIdeaVote(
   const rec = updatedRecord!;
 
   if (rec.projectId) {
-    recomputeProjectScoreAsync(rec.projectId, db).catch(() => {});
+    inBackground(recomputeProjectScoreAsync(rec.projectId, db));
   }
 
   if (hasVoted && rec.userId !== userId) {
-    createNotification({
+    inBackground(createNotification({
       userId: rec.userId,
       type: "IDEA_VOTED",
       title: "Someone voted on your idea",
       body: rec.title,
       link: `/problems/${rec.problemId}`,
-    }, db).catch(() => {});
+    }, db));
   }
 
   const problemDoc = await db.collection("problems").doc(rec.problemId).get();
@@ -280,13 +281,13 @@ export async function markBestIdea(
   await problemRef.update({ bestIdeaId: ideaId });
 
   if (ideaId !== null && ideaAuthorId && ideaAuthorId !== requesterId) {
-    createNotification({
+    inBackground(createNotification({
       userId: ideaAuthorId,
       type: "BEST_IDEA",
       title: "Your idea was marked as the best!",
       body: data.title,
       link: `/problems/${problemId}`,
-    }, db).catch(() => {});
+    }, db));
   }
 
   return {

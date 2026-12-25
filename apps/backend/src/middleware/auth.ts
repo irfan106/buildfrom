@@ -1,11 +1,9 @@
-import type { Request } from "express";
 import { firebase } from "../lib/firebase.js";
 
 export type AuthContext = { userId: string; email: string } | null;
 
-export async function getAuthContext(req: Request): Promise<AuthContext> {
+export async function getAuthContext(authHeader: string | null | undefined): Promise<AuthContext> {
   try {
-    const authHeader = req.headers["authorization"];
     if (!authHeader || !authHeader.startsWith("Bearer ")) {
       return null;
     }

@@ -23,8 +23,8 @@ type Tab = "account" | "notifications" | "privacy" | "danger";
 
 const VISIBILITY_OPTIONS = [
   { value: "PUBLIC", label: "Public", hint: "Anyone can open your profile." },
-  { value: "BUILDERS_ONLY", label: "Builders only", hint: "Only people with a builder profile can open it." },
-  { value: "PRIVATE", label: "Private", hint: "Nobody else can open it." },
+  { value: "BUILDERS_ONLY", label: "Builders only", hint: "Only people with a builder profile can open it or find you in the builders list." },
+  { value: "PRIVATE", label: "Private", hint: "Nobody else can open it, and you leave the builders list." },
 ];
 
 const TABS: { id: Tab; label: string }[] = [
@@ -245,7 +245,7 @@ function PrivacySection({ me }: { me: Me }) {
   return (
     <div className="settings-section">
       <h2>Privacy</h2>
-      <p>Your problems and projects stay public whatever you pick.</p>
+      <p>Your name, problems and projects stay public whatever you pick.</p>
       <fieldset className="settings-choices">
         <legend>Who can open your profile</legend>
         {VISIBILITY_OPTIONS.map((o) => (

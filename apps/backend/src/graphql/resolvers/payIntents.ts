@@ -1,4 +1,5 @@
 import { Firestore, FieldValue } from "firebase-admin/firestore";
+import { inBackground } from "../../lib/background.js";
 import { GraphQLError } from "graphql";
 import { PayIntentRecord, PriceWillingness } from "../types.js";
 import { computeScore } from "../lib/validationScore.js";
@@ -62,13 +63,13 @@ export async function recordPayIntent(
 
       const builderId = pData.builderId as string;
       if (builderId !== userId) {
-        createNotification({
+        inBackground(createNotification({
           userId: builderId,
           type: "PAY_INTENT",
           title: "Someone signalled willingness to pay!",
           body: (pData.title as string) ?? "",
           link: `/projects/${input.projectId}`,
-        }, db).catch(() => {});
+        }, db));
       }
     } else {
       const existing = intentSnap.data() as Omit<PayIntentRecord, "id">;

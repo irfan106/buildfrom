@@ -21,6 +21,7 @@ import { plural } from "../lib/format";
 
 type UserShape = {
   id: string;
+  isHidden?: boolean | null;
   displayName: string;
   bio?: string | null;
   location?: string | null;
@@ -117,6 +118,18 @@ export function ProfilePage() {
         <Navbar />
         <div className="page-shell">
           <EmptyState page title="No profile here" description="The person may have deleted their account, or the link is wrong." />
+        </div>
+        <Footer />
+      </>
+    );
+  }
+
+  if (user.isHidden) {
+    return (
+      <>
+        <Navbar />
+        <div className="page-shell">
+          <EmptyState page title={`${user.displayName} keeps this profile private`} description="Their problems and projects are still public." action={<Button to="/builders">Browse builders</Button>} />
         </div>
         <Footer />
       </>

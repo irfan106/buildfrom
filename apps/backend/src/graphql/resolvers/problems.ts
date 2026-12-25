@@ -1,4 +1,6 @@
 import { Firestore } from "firebase-admin/firestore";
+import { inBackground } from "../../lib/background.js";
+import { checkText } from "../../lib/limits.js";
 import { ProblemRecord } from "../types.js";
 import { listIdeas, IdeaGQL } from "./ideas.js";
 import { listProjectsByProblem, ProjectGQL } from "./projects.js";
@@ -186,7 +188,8 @@ export async function getFeedFacets(db: Firestore | null): Promise<{ tags: Facet
   const pool = db ? await fetchPool(db) : seedProblems;
   return {
     tags: tally(pool.flatMap((p) => normalizeTags(p.tags)), 12),
-    categories: tally(pool.flatMap((p) => (p.category ? [p.category] : [])), 12),
+    // "Other" says the least, so it goes last however many problems it has.
+    categories: tally(pool.flatMap((p) => (p.category ? [p.category] : [])), 12).sort((x, y) => Number(x.name === "other") - Number(y.name === "other")),
   };
 }
 
@@ -257,21 +260,23 @@ export async function createProblem(
   userId: string,
   db: Firestore | null
 ): Promise<ProblemGQL> {
-  if (containsBlockedContent(input.title) || containsBlockedContent(input.description)) {
+  const title = checkText(input.title, "Title", 100);
+  const description = checkText(input.description, "Description", 5000);
+  if (containsBlockedContent(title) || containsBlockedContent(description)) {
     throw new Error("Content violates community guidelines.");
   }
   if (db) await checkRateLimit(userId, "problems", 5, db);
 
   const problem: ProblemRecord = {
     id: crypto.randomUUID(),
-    title: input.title,
-    description: input.description,
-    category: input.category ?? null,
-    tags: normalizeTags(input.tags),
-    audience: input.audience ?? null,
+    title,
+    description,
+    category: checkText(input.category, "Category", 60, 0) || null,
+    tags: normalizeTags(input.tags).slice(0, 8).map((tag) => tag.slice(0, 40)),
+    audience: checkText(input.audience, "Audience", 300, 0) || null,
     frequency: (input.frequency as ProblemRecord["frequency"]) ?? null,
     severity: (input.severity as ProblemRecord["severity"]) ?? null,
-    workaround: input.workaround ?? null,
+    workaround: checkText(input.workaround, "Workaround", 2000, 0) || null,
     validationCount: 0,
     notRelevantCount: 0,
     commentCount: 0,
@@ -393,13 +398,13 @@ export async function validateProblem(
   });
 
   if (type === "FACE_THIS" && result.userId && result.userId !== userId) {
-    createNotification({
+    inBackground(createNotification({
       userId: result.userId,
       type: "PROBLEM_VOTED",
       title: "Someone validated your problem",
       body: result.title,
       link: `/problems/${problemId}`,
-    }, db).catch(() => {});
+    }, db));
   }
 
   return toProblemGQL(result, userId, db);

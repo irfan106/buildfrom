@@ -1,4 +1,5 @@
 import { Firestore } from "firebase-admin/firestore";
+import { checkText } from "../../lib/limits.js";
 
 export type ReportTargetType = "PROBLEM" | "IDEA" | "COMMENT" | "PROJECT" | "BUILDER_PROFILE";
 
@@ -45,7 +46,7 @@ export async function reportContent(
     targetType,
     targetId,
     reason,
-    notes: notes ?? null,
+    notes: checkText(notes, "Notes", 1000, 0) || null,
     status: "PENDING",
     createdAt: new Date().toISOString(),
   };

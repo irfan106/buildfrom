@@ -48,16 +48,21 @@ Monorepo, two apps under `apps/`. No shared package — types are duplicated bet
   - `joinRequests.ts`, `waitlist.ts`, `payIntents.ts`
   - `builders.ts`, `activityFeed.ts`, `analytics.ts`
   - `stats.ts` (live platform counts), `savedProblems.ts`, `search.ts`
+- `graphql/http.ts` — schema, root, validation rules and context shared by Express and the Netlify function.
+- `lib/privacy.ts` — who may open a profile (`profileVisibility`). Every query that returns a person or a builder goes through it or through `getUserById`, which hides details of non-public people.
+- `lib/limits.ts` — `clampLimit`, `clampOffset`, `checkText`, `checkDailyTotal` and the query size rule. Clamp every new `limit` argument in `root.ts`.
+- `lib/background.ts` — wrap work nobody waits for (notifications, emails, scores) in `inBackground`. On Netlify, a plain un-awaited promise is cut off.
+- `scripts/seed.ts` — writes the sample data in `sampleProblems.ts` and `sampleProjects.ts` to Firestore.
 - `lib/tags.ts` — stored tags come in several spellings (`#SaaS`, `saas`). Always go through `normalizeTags`.
 - `lib/firebase.ts` — initializes `firebase-admin` only when all three env vars are present. Exports `{ app, db, auth, configured }`. Resolvers check `db` and branch to seed data when null.
-- `middleware/auth.ts` — `getAuthContext(req)` verifies the Firebase ID token from `Authorization: Bearer …` and returns `{ userId, email } | null`. Threaded into every resolver via the GraphQL `context`.
+- `middleware/auth.ts` — `getAuthContext(header)` verifies the Firebase ID token in the `Authorization: Bearer …` header and returns `{ userId, email } | null`. Threaded into every resolver via the GraphQL `context`.
 - `config/env.ts` — single source for env vars.
 
 GraphQL pattern: every resolver receives `viewerId` (from the auth context) so query results can include viewer-specific fields (e.g. `hasVoted`, `isFollowing`). Resolvers compose author thunks where useful — see `comments.ts` and `ideas.ts` for the canonical pattern.
 
 ### Frontend (`apps/frontend/src/`)
 
-React 19 SPA. Apollo Client + Firebase auth. React Router v6.
+React 19 SPA. Apollo Client + Firebase auth. React Router v7.
 
 - `main.tsx` — wraps `<App />` in `BrowserRouter` → `ApolloProvider` → `AuthProvider` → `ToastProvider`. Imports the four global CSS files.
 - `App.tsx` — single `<Routes>` block, `<ScrollToTop />`, `ErrorBoundary`. Pages load on demand with `React.lazy`. It renders the only `<main>`, so pages use `div`.
@@ -82,6 +87,10 @@ Routing notes:
 2. Apollo's auth link attaches the token to every GraphQL request.
 3. Backend `getAuthContext` verifies token → produces `{ userId, email }`.
 4. Resolvers receive `viewerId` via context for viewer-aware fields.
+
+## Deployment
+
+One Netlify site (`buildfrom`). `netlify.toml` builds the frontend; `netlify/functions/graphql.mts` serves the backend at `/graphql` on the same address, so there is no CORS in production. Firebase values are set in the Netlify site settings, never in the repo. The weekly email (`lib/cron.ts`) only runs with the local Express server.
 
 ## Design System
 
