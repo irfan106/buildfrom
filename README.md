@@ -2,6 +2,8 @@
 
 People post problems they have and vote for the ones they share. Builders pick a problem with proven demand, propose an idea and build it in public.
 
+**Live site:** https://buildfrom.netlify.app
+
 ![The BuildFrom homepage](docs/screenshots/home.jpg)
 
 ## What it does
@@ -23,7 +25,7 @@ People post problems they have and vote for the ones they share. Builders pick a
   <img src="docs/screenshots/phone-problem.jpg" width="260" alt="A problem on a phone">
 </p>
 
-The people, problems and numbers in these screenshots are sample data from `npm run seed`.
+The people, problems and numbers on the live site and in these screenshots are sample data from `npm run seed`.
 
 ## How it is built
 
