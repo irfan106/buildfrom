@@ -21,3 +21,7 @@ apps/frontend/.env
 /*.jpeg
 /*.jpg
 backups
+
+# Images from the old design, not used
+apps/frontend/public/hero-bg-2.png
+apps/frontend/public/logo.png
