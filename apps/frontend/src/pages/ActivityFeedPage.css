@@ -1,163 +1,30 @@
-/* ── Activity feed page ───────────────────────────────── */
+.updates { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: var(--sp-12); align-items: start; }
 
-.activity-hero {
-  margin-bottom: var(--sp-6);
-}
+/* A thread runs down through the projects, from the newest update to the oldest */
+.update-entry { position: relative; display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: var(--sp-6); padding-bottom: var(--sp-10); }
+.update-entry:not(:last-child)::before { content: ""; position: absolute; top: 60px; bottom: 12px; left: 23px; width: 2px; border-radius: 1px; background: var(--line); }
+.update-entry-box { position: relative; padding: var(--sp-6) var(--sp-8); border: 1px solid var(--line); border-radius: var(--radius-xl); background: var(--surface); box-shadow: var(--shadow-panel); transition: border-color var(--dur-base); }
+.update-entry-box:hover { border-color: var(--brand-line); }
+.update-entry-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-4); color: var(--ink-3); font-size: var(--fs-sm); }
+.update-entry-meta a { position: relative; z-index: 1; color: var(--ink); font-weight: var(--fw-semibold); }
+.update-entry-meta a:hover { color: var(--brand); }
+.update-entry h2 { margin-top: var(--sp-3); font-size: 1.5rem; font-weight: var(--fw-semibold); font-stretch: 106%; line-height: 1.2; letter-spacing: -0.032em; word-spacing: 0.04em; }
+.update-entry h2 a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.update-entry-box:hover h2 { color: var(--brand); }
+.update-entry-text { display: -webkit-box; max-width: 68ch; margin-top: var(--sp-3); color: var(--ink-2); line-height: var(--lh-relaxed); -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
 
-.activity-hero-title {
-  font-family: var(--font-display);
-  font-size: clamp(1.6rem, 3vw, 2.2rem);
-  font-weight: var(--fw-extrabold);
-  color: var(--light-text);
-  letter-spacing: var(--ls-tight);
-  margin: var(--sp-3) 0 var(--sp-2);
-}
+.updates-side { position: sticky; top: calc(var(--nav-h) + var(--sp-4)); }
+.updates-side h2 { margin-bottom: var(--sp-3); font-size: var(--fs-md); font-weight: var(--fw-semibold); }
+.updates-side button { display: flex; align-items: center; gap: var(--sp-3); width: 100%; padding: var(--sp-2); border: 1px solid transparent; border-radius: var(--radius-xl); text-align: left; }
+.updates-side button:hover { background: var(--canvas); }
+.updates-side button[aria-pressed="true"] { border-color: var(--brand-line); background: var(--brand-tint); }
+.updates-side strong { display: block; font-weight: var(--fw-semibold); line-height: 1.3; }
+.updates-side small { color: var(--ink-3); font-size: var(--fs-xs); }
 
-.activity-hero-sub {
-  font-size: var(--fs-sm);
-  color: var(--light-text-muted);
-  margin: 0;
-}
-
-.activity-hero-sub strong {
-  color: var(--light-text-sec);
-  font-weight: var(--fw-semibold);
-}
-
-/* ── Two-column layout ────────────────────────────────── */
-
-.activity-layout {
-  display: grid;
-  grid-template-columns: 1fr 240px;
-  gap: var(--sp-6);
-  align-items: start;
-}
-
-.activity-main {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-4);
-}
-
-/* ── Feed list ────────────────────────────────────────── */
-
-.activity-feed-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-3);
-}
-
-.load-more-row {
-  display: flex;
-  justify-content: center;
-  padding: var(--sp-2) 0;
-}
-
-.empty-state-actions {
-  display: flex;
-  gap: var(--sp-3);
-  justify-content: center;
-  flex-wrap: wrap;
-}
-
-/* ── Sidebar ──────────────────────────────────────────── */
-
-.activity-sidebar {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-4);
-  position: sticky;
-  top: calc(var(--nav-h) + var(--sp-4));
-}
-
-.activity-sidebar-card {
-  background: var(--light-surface);
-  border: 1px solid var(--light-border-soft);
-  border-top: 3px solid var(--emerald-lighter);
-  border-radius: var(--radius-xl);
-  padding: var(--sp-5);
-  box-shadow: var(--light-shadow-sm);
-}
-
-.activity-sidebar-card--empty {
-  border-top-color: var(--light-border-soft);
-}
-
-.activity-sidebar-card--tip {
-  border-top-color: var(--light-border-soft);
-}
-
-.activity-sidebar-title {
-  font-size: 0.7rem;
-  font-weight: var(--fw-bold);
-  color: var(--light-text-muted);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  margin: 0 0 var(--sp-3);
-}
-
-.activity-followed-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
-}
-
-.activity-followed-link {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  font-size: var(--fs-sm);
-  font-weight: var(--fw-medium);
-  color: var(--light-text);
-  text-decoration: none;
-  line-height: 1.3;
-}
-
-.activity-followed-link:hover { color: var(--emerald); }
-
-.activity-followed-status {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  flex-shrink: 0;
-  background: var(--light-border);
-}
-
-.activity-followed-status--active  { background: var(--emerald); }
-.activity-followed-status--paused  { background: var(--coral); }
-.activity-followed-status--completed { background: #888; }
-.activity-followed-status--abandoned { background: var(--light-border); }
-
-.activity-sidebar-empty-desc {
-  font-size: var(--fs-xs);
-  color: var(--light-text-sec);
-  margin: 0 0 var(--sp-4);
-  line-height: 1.5;
-}
-
-.activity-sidebar-cta { display: inline-flex; }
-
-.activity-sidebar-tip-text {
-  font-size: var(--fs-xs);
-  color: var(--light-text-sec);
-  margin: 0;
-  line-height: 1.5;
-}
-
-/* ── Responsive ──────────────────────────────────────── */
-
-@media (max-width: 920px) {
-  .activity-layout {
-    grid-template-columns: 1fr;
-  }
-
-  .activity-sidebar {
-    position: static;
-    order: -1;
-  }
-
-  .activity-sidebar-card--tip { display: none; }
+@media (max-width: 920px) { .updates { grid-template-columns: minmax(0, 1fr); } .updates-side { display: none; } }
+@media (max-width: 640px) {
+  .update-entry { grid-template-columns: minmax(0, 1fr); padding-bottom: var(--sp-4); }
+  .update-entry::before, .update-entry > .avatar { display: none; }
+  .update-entry-box { padding: var(--sp-5); }
+  .update-entry h2 { font-size: 1.3125rem; }
 }

@@ -12,8 +12,14 @@ export const POST_PROBLEM = gql`
 export const VALIDATE_PROBLEM = gql`
   mutation ValidateProblem($problemId: ID!, $type: ValidationType!) {
     validateProblem(problemId: $problemId, type: $type) {
-      id validationCount notRelevantCount
+      id validationCount notRelevantCount myValidation
     }
+  }
+`;
+
+export const TOGGLE_SAVED_PROBLEM = gql`
+  mutation ToggleSavedProblem($problemId: ID!) {
+    toggleSavedProblem(problemId: $problemId)
   }
 `;
 
@@ -217,7 +223,7 @@ export const UPDATE_NOTIFICATION_PREFS = gql`
     updateNotificationPrefs(input: $input) {
       id
       notificationPrefs {
-        comments replies joinRequests joinAccepted ideaVotes projectFollowed waitlistJoined payIntents
+        comments replies joinRequests joinAccepted ideaVotes projectFollowed waitlistJoined payIntents weeklyDigest
       }
     }
   }

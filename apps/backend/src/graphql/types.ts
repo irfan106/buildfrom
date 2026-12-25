@@ -26,7 +26,8 @@ export type UserRecord = {
   id: string;
   displayName: string;
   bio: string | null;
-  email: string;
+  /** Null unless the viewer is this user. */
+  email: string | null;
   location: string | null;
   website: string | null;
   github: string | null;

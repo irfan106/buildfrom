@@ -8,11 +8,9 @@ type ButtonProps = {
   variant?: ButtonVariant;
   size?: ButtonSize;
   destructive?: boolean;
-  trailingArrow?: boolean;
   loading?: boolean;
   fullWidth?: boolean;
   success?: boolean;
-  onDark?: boolean;
   type?: "button" | "submit" | "reset";
   onClick?: React.MouseEventHandler<HTMLButtonElement>;
   disabled?: boolean;
@@ -29,11 +27,9 @@ export function Button({
   variant = "contained",
   size = "md",
   destructive = false,
-  trailingArrow = false,
   loading = false,
   fullWidth = false,
   success = false,
-  onDark = false,
   type = "button",
   onClick,
   disabled = false,
@@ -50,11 +46,9 @@ export function Button({
     `btn--${variant}`,
     `btn--${size}`,
     destructive ? "btn--destructive" : null,
-    trailingArrow ? "btn--trailing-arrow" : null,
     loading ? "btn--loading" : null,
     fullWidth ? "btn--full-width" : null,
     success ? "btn--success" : null,
-    onDark ? "btn--on-dark" : null,
     className ?? null,
   ]
     .filter(Boolean)
@@ -64,7 +58,6 @@ export function Button({
     <>
       {loading && <span className="btn__spinner" aria-hidden="true" />}
       {children}
-      {trailingArrow && <span className="btn__arrow" aria-hidden="true">→</span>}
     </>
   );
 

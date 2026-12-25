@@ -1,0 +1,37 @@
+/* A thread runs down through the updates. A full dot is a milestone */
+.project-timeline { display: grid; }
+.project-timeline .update-card { position: relative; padding: 0 0 var(--sp-12) var(--sp-10); }
+.project-timeline .update-card:last-child { padding-bottom: 0; }
+.project-timeline .update-card::before { content: ""; position: absolute; top: 5px; left: 0; width: 14px; height: 14px; border: 2px solid var(--brand); border-radius: 50%; background: var(--surface); }
+.project-timeline .is-milestone::before { background: var(--brand); }
+.project-timeline .update-card:not(:last-child)::after { content: ""; position: absolute; top: 27px; bottom: 3px; left: 6px; width: 2px; border-radius: 1px; background: var(--line); }
+
+.update-card-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2) var(--sp-4); min-height: 24px; }
+.update-card-actions { display: flex; gap: var(--sp-4); font-size: var(--fs-sm); }
+.update-card-actions .text-btn { color: var(--ink-3); }
+.update-card-actions .text-btn:hover { color: var(--brand); }
+.update-card h3 { margin-top: var(--sp-2); max-width: 32ch; font-size: 1.5rem; font-weight: var(--fw-semibold); font-stretch: 106%; line-height: 1.2; letter-spacing: -0.032em; word-spacing: 0.04em; overflow-wrap: anywhere; }
+.update-card h3 a:hover { color: var(--brand); }
+.update-card-body { margin-top: var(--sp-3); max-width: 66ch; color: var(--ink-2); font-size: var(--fs-md); line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+.update-card .form-field + .form-field, .update-form-card .form-field + .form-field { margin-top: var(--sp-5); }
+
+.update-image-grid { display: grid; gap: var(--sp-2); margin-top: var(--sp-5); border-radius: var(--radius-lg); overflow: hidden; }
+.update-image-grid--2, .update-image-grid--3, .update-image-grid--4 { grid-template-columns: 1fr 1fr; }
+.update-image-grid--3 > :first-child { grid-row: span 2; }
+.update-image-grid img { width: 100%; height: 100%; min-height: 120px; max-height: 340px; object-fit: cover; }
+
+.update-links { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-5); }
+.update-links a { display: block; max-width: 100%; padding: var(--sp-2) var(--sp-4); border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: var(--surface); font-size: var(--fs-sm); font-weight: var(--fw-medium); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.update-links a:hover { border-color: var(--brand-line); background: var(--brand-tint); color: var(--brand-strong); }
+
+/* On a page of its own the update is an article */
+.update-card--page h1 { margin-top: var(--sp-4); max-width: 20ch; font-size: var(--fs-3xl); font-weight: var(--fw-bold); line-height: 1.04; letter-spacing: var(--ls-tight); word-spacing: 0.05em; overflow-wrap: anywhere; }
+.update-card--page .update-card-body { margin-top: var(--sp-8); font-size: 1.1875rem; line-height: 1.6; }
+
+.update-form-card { margin-bottom: var(--sp-10); padding: var(--sp-8); border: 1px solid var(--line); border-radius: var(--radius-xl); background: var(--surface); box-shadow: var(--shadow-panel); }
+@media (max-width: 640px) {
+  .project-timeline .update-card { padding-left: var(--sp-7); }
+  .update-card h3 { font-size: 1.3125rem; }
+  .update-card--page .update-card-body { margin-top: var(--sp-6); font-size: 1.0625rem; }
+  .update-form-card { padding: var(--sp-5) var(--sp-4); }
+}

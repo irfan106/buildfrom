@@ -1,5 +1,6 @@
 import { useState, useRef, KeyboardEvent } from "react";
 import "./TagPicker.css";
+import { CloseIcon } from "./CloseIcon";
 
 const SUGGESTIONS = [
   "saas", "b2b", "b2c", "mobile", "web", "api", "automation",
@@ -40,7 +41,7 @@ export function TagPicker({ value, onChange }: TagPickerProps) {
   }
 
   function handleKeyDown(e: KeyboardEvent<HTMLInputElement>) {
-    if (e.key === "Enter" || e.key === "," || e.key === "Tab") {
+    if (e.key === "Enter" || e.key === ",") {
       e.preventDefault();
       if (input.trim()) addTag(input);
     } else if (e.key === "Backspace" && !input && value.length > 0) {
@@ -63,7 +64,7 @@ export function TagPicker({ value, onChange }: TagPickerProps) {
               onClick={(e) => { e.stopPropagation(); removeTag(tag); }}
               aria-label={`Remove ${tag}`}
             >
-              ×
+              <CloseIcon />
             </button>
           </span>
         ))}
@@ -75,7 +76,7 @@ export function TagPicker({ value, onChange }: TagPickerProps) {
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
             onBlur={() => { if (input.trim()) addTag(input); }}
-            placeholder={value.length === 0 ? "Type a tag and press Enter…" : ""}
+            placeholder={value.length === 0 ? "Type a tag and press Enter" : ""}
             aria-label="Add tag"
           />
         )}
@@ -97,7 +98,7 @@ export function TagPicker({ value, onChange }: TagPickerProps) {
           </div>
         </div>
       )}
-      <span className="form-hint">{value.length}/{MAX_TAGS} tags · press Enter or comma to add</span>
+      <span className="form-hint">{value.length} of {MAX_TAGS} tags. Press Enter or comma to add one.</span>
     </div>
   );
 }

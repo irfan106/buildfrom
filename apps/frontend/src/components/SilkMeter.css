@@ -1,0 +1,17 @@
+.meter { display: block; width: calc(100% - 6px); margin-inline: 3px; height: 6px; overflow: visible; }
+.meter line { stroke-width: 6px; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.meter-track { stroke: var(--surface-2); }
+.meter-value { animation: meter-grow 900ms var(--ease-out) both; }
+@keyframes meter-grow { from { transform: scaleX(0); } }
+
+.score-arc { position: relative; flex-shrink: 0; width: 112px; text-align: center; }
+.score-arc svg { display: block; width: 100%; overflow: visible; }
+.score-arc path { fill: none; stroke-width: 9; stroke-linecap: round; }
+.score-arc-track { stroke: var(--surface-2); }
+.score-arc strong { display: block; margin-top: -34px; font-size: 2rem; font-weight: var(--fw-bold); font-stretch: var(--wide); line-height: 1; letter-spacing: var(--ls-tight); }
+.score-arc small { display: block; margin-top: 6px; color: var(--ink-3); font-size: var(--fs-xs); white-space: nowrap; }
+
+.dots { display: block; width: 100%; }
+.dots--blue { color: var(--silk-blue); }
+.dots--coral { color: var(--silk-coral); }
+.dots--amber { color: var(--silk-amber); }

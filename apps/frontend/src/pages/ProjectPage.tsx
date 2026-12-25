@@ -2,11 +2,18 @@ import "../styles/detail-page.css";
 import "./ProjectPage.css";
 import { useState, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
+import { Avatar } from "../components/Avatar";
 import { Button } from "../components/Button";
+import { ListSkeleton } from "../components/ListSkeleton";
+import { ShareButton } from "../components/ProblemActions";
+import { usePageTitle } from "../hooks/usePageTitle";
+import { categoryLabel, hueClass, plural, shortDate } from "../lib/format";
 import { useQuery, useMutation } from "@apollo/client/react";
 import { Navbar } from "../components/Navbar";
+import { Select } from "../components/Select";
 import { Footer } from "../components/Footer";
 import { EmptyState } from "../components/EmptyState";
+import { ProjectSuggestions } from "../components/Suggestions";
 import { ProjectStatusBadge } from "../components/ProjectStatusBadge";
 import { JoinRequestForm } from "../components/JoinRequestForm";
 import { JoinRequestsList } from "../components/JoinRequestsList";
@@ -18,8 +25,11 @@ import { WaitlistJoinedBadge } from "../components/WaitlistJoinedBadge";
 import { PayIntentDialog } from "../components/PayIntentDialog";
 import { PayIntentBadge } from "../components/PayIntentBadge";
 import type { PayIntentResult } from "../components/PayIntentDialog";
-import { ValidationScoreBreakdown } from "../components/ValidationScoreBreakdown";
-import type { ScoreBreakdown } from "../components/ValidationScoreBreakdown";
+import { ScoreRows, type ScoreBreakdown } from "../components/ScoreRows";
+import { ScoreParts } from "../components/ProjectDemandRow";
+import { getScoreTier } from "../components/ValidationScoreBadge";
+import { Threads } from "../components/Threads";
+import { CodeText } from "../components/CodeText";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { GET_PROJECT } from "../graphql/queries";
@@ -64,8 +74,8 @@ type Project = {
   myPayIntent?: { id: string; priceWillingness: string | null; note?: string | null } | null;
   createdAt: string;
   updatedAt: string;
-  problem?: { id: string; title: string; category?: string | null; tags: string[] } | null;
-  idea?: { id: string; title: string; description: string } | null;
+  problem?: { id: string; title: string; category?: string | null; validationCount: number } | null;
+  idea?: { id: string; title: string; voteCount: number; author?: { id: string; displayName: string } | null } | null;
   builder: { id: string; displayName: string; bio?: string | null };
   collaborators: { id: string; displayName: string }[];
   myJoinRequest?: JoinRequest | null;
@@ -75,7 +85,11 @@ type Project = {
 
 type ProjectData = { project: Project | null };
 
-const EDITABLE_STATUSES = ["ACTIVE", "PAUSED", "COMPLETED"];
+const EDITABLE_STATUSES = [
+  { value: "ACTIVE", label: "Active" },
+  { value: "PAUSED", label: "Paused" },
+  { value: "COMPLETED", label: "Completed" },
+];
 
 export function ProjectPage() {
   const { id } = useParams<{ id: string }>();
@@ -105,7 +119,8 @@ export function ProjectPage() {
   const [localPayIntent, setLocalPayIntent] = useState<PayIntentResult | null>(null);
   const [localPayIntentCount, setLocalPayIntentCount] = useState<number | null>(null);
   const [payIntentDialogOpen, setPayIntentDialogOpen] = useState(false);
-  const [showBreakdown, setShowBreakdown] = useState(false);
+  const [posting, setPosting] = useState(false);
+  const [joining, setJoining] = useState(false);
 
   useEffect(() => {
     const p = (data as ProjectData | undefined)?.project;
@@ -117,53 +132,27 @@ export function ProjectPage() {
     }
   }, [data, currentUser, localWaitlistCount]);
 
-  if (loading) {
+  const project = (data as ProjectData | undefined)?.project;
+  usePageTitle(project?.title ?? "Project");
+
+  if (loading && !project) {
     return (
       <>
         <Navbar />
-        <div className="page-shell" style={{ paddingTop: "calc(var(--nav-h) + var(--sp-8))" }}>
-          <div style={{ display: "flex", flexDirection: "column", gap: "var(--sp-3)", marginBottom: "var(--sp-6)" }}>
-            <div className="skeleton skel-line skel-line--lg" style={{ width: "55%" }} />
-            <div className="skeleton skel-line" style={{ width: "30%" }} />
-            <div className="skeleton skel-line skel-line--w-full" />
-            <div className="skeleton skel-line skel-line--w-75" />
-          </div>
-          <div style={{ display: "flex", gap: "var(--sp-6)", alignItems: "flex-start" }}>
-            <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: "var(--sp-4)" }}>
-              {Array.from({ length: 2 }).map((_, i) => (
-                <div key={i} className="skeleton-card">
-                  <div className="skeleton skel-line skel-line--lg skel-line--w-60" />
-                  <div className="skeleton skel-line skel-line--w-full" />
-                  <div className="skeleton skel-line skel-line--w-75" />
-                  <div className="skeleton skel-line skel-line--w-60" />
-                </div>
-              ))}
-            </div>
-            <div style={{ width: 260, flexShrink: 0, display: "flex", flexDirection: "column", gap: "var(--sp-3)" }}>
-              <div className="skeleton-card">
-                <div className="skeleton skel-line skel-line--w-60" />
-                <div className="skeleton skel-line skel-line--w-full" />
-                <div className="skeleton skel-line skel-line--w-30" />
-              </div>
-              <div className="skeleton-card">
-                <div className="skeleton skel-line skel-line--w-75" />
-                <div className="skeleton skel-line skel-line--w-full" />
-              </div>
-            </div>
-          </div>
-        </div>
+        <div className="page-shell"><ListSkeleton rows={4} /></div>
       </>
     );
   }
 
-  const project = (data as ProjectData | undefined)?.project;
   if (!project) {
     return (
       <>
         <Navbar />
         <div className="page-shell">
-          <EmptyState icon="🔍" title="Project not found" description="This project may have been removed or the link is incorrect." />
+          <EmptyState page title="No project here" description="It may have been removed, or the link is wrong." action={<Button to="/discover">Browse projects</Button>} />
+          <ProjectSuggestions />
         </div>
+        <Footer />
       </>
     );
   }
@@ -182,11 +171,11 @@ export function ProjectPage() {
     const title = editTitle.trim();
     const description = editDesc.trim();
     if (title.length < 5 || title.length > 120) {
-      setEditError("Title must be 5–120 characters");
+      setEditError("Title needs 5 to 120 characters");
       return;
     }
     if (description.length < 20 || description.length > 2000) {
-      setEditError("Description must be 20–2000 characters");
+      setEditError("Description needs 20 to 2000 characters");
       return;
     }
     try {
@@ -203,6 +192,7 @@ export function ProjectPage() {
     try {
       await abandonProject({ variables: { projectId: id } });
       showToast("Project abandoned", "success");
+      setEditing(false);
     } catch (err: unknown) {
       showToast(err instanceof Error ? err.message : "Failed to abandon project", "error");
     }
@@ -220,11 +210,16 @@ export function ProjectPage() {
 
   const myRequest = project.myJoinRequest;
   const isLoggedIn = !!currentUser;
-  const postedDate = new Date(project.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
   const displayWaitlistCount = localWaitlistCount ?? project.waitlistCount;
 
-  const showJoinForm =
-    isLoggedIn &&
+  const loginPath = `/login?next=/projects/${project.id}`;
+  const numbers = [
+    [displayWaitlistCount, "waiting"],
+    [localPayIntentCount ?? project.payIntentCount, "would pay"],
+    [project.followerCount, "following"],
+  ] as const;
+
+  const canAskToJoin =
     !project.isBuilder &&
     !project.isCollaborator &&
     project.status !== "ABANDONED" &&
@@ -242,227 +237,96 @@ export function ProjectPage() {
     <>
       <Navbar />
       <div className="page-shell">
-        {project.problem ? (
-          <Link to={`/problems/${project.problemId}`} className="detail-back">← Back to problem</Link>
-        ) : (
-          <Link to="/feed" className="detail-back">← Back to feed</Link>
-        )}
+        <Link to="/discover" className="detail-back">All projects</Link>
 
-        {/* Hero */}
-        <article className="detail-hero">
-          <div className="detail-hero-top">
-            <div className="detail-hero-meta">
-              <ProjectStatusBadge status={project.status} />
-              {project.problem?.category && <span className="tag-pill">{project.problem.category}</span>}
-            </div>
-            <div className="proj-hero-actions">
-              <FollowProjectButton
-                projectId={project.id}
-                isFollowing={project.isFollowing}
-                followerCount={project.followerCount}
-                isLoggedIn={isLoggedIn}
-                isBuilder={project.isBuilder}
-              />
-              {project.isBuilder && !editing && (
-                <>
-                  <Button variant="outlined" size="sm" to={`/projects/${project.id}/analytics`}>Analytics</Button>
-                  <Button variant="outlined" size="sm" onClick={startEdit}>Edit</Button>
-                  {project.status !== "ABANDONED" && (
-                    <Button variant="outlined" size="sm" destructive onClick={handleAbandon} disabled={abandoning}>
-                      {abandoning ? "Abandoning…" : "Abandon"}
-                    </Button>
-                  )}
-                </>
-              )}
-            </div>
-          </div>
-
-          {editing ? (
-            <form onSubmit={handleUpdate} noValidate className="proj-edit-form">
+        {editing ? (
+          <div className="panel project-edit">
+            <h1>Edit project</h1>
+            <form onSubmit={handleUpdate} noValidate>
               {editError && <p className="form-error" role="alert">{editError}</p>}
               <div className="form-field">
-                <label className="form-label">Title <span className="form-label-hint">(5–120 chars)</span></label>
-                <input className="form-input" value={editTitle} onChange={(e) => setEditTitle(e.target.value)} maxLength={120} aria-required="true" />
+                <label className="form-label" htmlFor="project-title">Title <span className="form-label-hint">5 to 120 characters</span></label>
+                <input id="project-title" className="form-input" value={editTitle} onChange={(e) => setEditTitle(e.target.value)} maxLength={120} aria-required="true" />
               </div>
               <div className="form-field">
-                <label className="form-label">Description <span className="form-label-hint">(20–2000 chars)</span></label>
-                <textarea className="form-textarea" value={editDesc} onChange={(e) => setEditDesc(e.target.value)} rows={5} maxLength={2000} aria-required="true" />
+                <label className="form-label" htmlFor="project-desc">Description <span className="form-label-hint">20 to 2000 characters</span></label>
+                <textarea id="project-desc" className="form-textarea" value={editDesc} onChange={(e) => setEditDesc(e.target.value)} rows={6} maxLength={2000} aria-required="true" />
               </div>
               <div className="form-field">
-                <label className="form-label">Status</label>
-                <select className="form-input" value={editStatus} onChange={(e) => setEditStatus(e.target.value)}>
-                  {EDITABLE_STATUSES.map((s) => (
-                    <option key={s} value={s}>{s.charAt(0) + s.slice(1).toLowerCase()}</option>
-                  ))}
-                </select>
+                <label className="form-label" htmlFor="project-status">Status</label>
+                <Select id="project-status" value={editStatus} options={EDITABLE_STATUSES} onChange={setEditStatus} />
               </div>
-              <div className="idea-form-actions">
-                <Button type="submit" loading={updating}>{updating ? "Saving…" : "Save changes"}</Button>
+              <div className="project-edit-end">
+                <Button type="submit" loading={updating}>Save changes</Button>
                 <Button variant="outlined" onClick={() => setEditing(false)}>Cancel</Button>
+                {project.status !== "ABANDONED" && <Button variant="ghost" destructive onClick={handleAbandon} loading={abandoning}>Abandon project</Button>}
               </div>
             </form>
-          ) : (
-            <>
-              <h1 className="detail-hero-title">{project.title}</h1>
-              <p className="detail-hero-desc">{project.description}</p>
-            </>
-          )}
-
-          {(project.problem || project.idea) && !editing && (
-            <div className="proj-origin-strip">
-              {project.problem && (
-                <Link to={`/problems/${project.problemId}`} className="proj-origin-chip">
-                  <span className="proj-origin-label">Problem</span>
-                  <span className="proj-origin-title">{project.problem.title}</span>
-                </Link>
-              )}
-              {project.idea && (
-                <div className="proj-origin-chip proj-origin-chip--static">
-                  <span className="proj-origin-label">Idea</span>
-                  <span className="proj-origin-title">{project.idea.title}</span>
-                </div>
-              )}
-            </div>
-          )}
-        </article>
-
-        {/* Two-column body */}
-        <div className="detail-body">
-          <div className="detail-main">
-            <JoinRequestsList requests={project.pendingJoinRequests} projectId={project.id} />
-
-            {showPending && (
-              <div className="join-request-pending-banner" aria-live="polite">
-                <span className="join-request-status join-request-status--pending">⏳ Pending review</span>
-                <p className="detail-signin-nudge">
-                  Your join request is awaiting the builder's response.{" "}
-                  <Link to="/me/requests">View all requests</Link>
-                </p>
-              </div>
-            )}
-
-            {showJoinForm && (
-              <JoinRequestForm projectId={project.id} wasRejected={myRequest?.status === "REJECTED"} />
-            )}
-
-            {!isLoggedIn && !project.isBuilder && project.status !== "ABANDONED" && (
-              <p className="detail-signin-nudge">
-                <Link to="/login">Sign in</Link> to request to join this project.
-              </p>
-            )}
-
-            <section aria-label="Updates">
-              <div className="detail-section-head">
-                <h2 className="detail-section-title">Updates</h2>
-                <span className="detail-section-count">{project.updateCount}</span>
-                {project.isBuilder && (
-                  <div className="proj-update-form-slot">
-                    <ProjectUpdateForm
-                      projectId={project.id}
-                      onPosted={(u) => setTimelineUpdates((prev) => [u, ...(prev ?? project.updates)])}
-                    />
-                  </div>
-                )}
-              </div>
-              <ProjectTimeline
-                updates={timelineUpdates ?? project.updates}
-                currentUserId={currentUser?.uid ?? null}
-              />
-            </section>
           </div>
-
-          <aside className="detail-sidebar">
-            {/* Traction */}
-            <div className="detail-stat-card">
-              <p className="detail-stat-card-title">Traction</p>
-              <div className="detail-stats-list">
-                <div className="detail-stat-row">
-                  <span className="detail-stat-label">Followers</span>
-                  <span className="detail-stat-value">{project.followerCount}</span>
-                </div>
-                <div className="detail-stat-row">
-                  <span className="detail-stat-label">Waitlist</span>
-                  <span className="detail-stat-value">{displayWaitlistCount}</span>
-                </div>
-                <div className="detail-stat-row">
-                  <span className="detail-stat-label">Pay intent</span>
-                  <span className="detail-stat-value">{localPayIntentCount ?? project.payIntentCount}</span>
-                </div>
-                <div className="detail-stat-row">
-                  <span className="detail-stat-label">Updates</span>
-                  <span className="detail-stat-value">{project.updateCount}</span>
-                </div>
-                <div className="detail-stat-row">
-                  <span className="detail-stat-label">Launched</span>
-                  <span className="detail-stat-value">{postedDate}</span>
+        ) : (
+          <article className="detail-head">
+            {displayWaitlistCount > 0 && <Threads count={displayWaitlistCount} className="project-threads" />}
+            <div className="detail-head-main">
+              <div className="project-name">
+                <Avatar name={project.title} size="xl" square />
+                <div>
+                  <h1 className="detail-title">{project.title}</h1>
+                  <p className="detail-meta">
+                    <span>By <Link to={`/profile/${project.builder.id}`}>{project.builder.displayName}</Link></span>
+                    <span>Started {shortDate(project.createdAt)}</span>
+                    {project.status !== "ACTIVE" && <ProjectStatusBadge status={project.status} />}
+                  </p>
                 </div>
               </div>
-            </div>
+              <p className="detail-text"><CodeText text={project.description} /></p>
 
-            {/* Validation score */}
-            {project.scoreBreakdown && (
-              <div className="detail-stat-card">
-                <p className="detail-stat-card-title">Validation score</p>
-                <ValidationScoreBreakdown
-                  breakdown={project.scoreBreakdown}
-                  open={showBreakdown}
-                  onToggle={() => setShowBreakdown((v) => !v)}
-                />
-              </div>
-            )}
-
-            {/* Builder */}
-            <div className="detail-stat-card">
-              <p className="detail-stat-card-title">Builder</p>
-              <div className="proj-builder-inline">
-                <div className="proj-builder-avatar">
-                  {project.builder.displayName[0]?.toUpperCase() ?? "?"}
-                </div>
-                <div className="proj-builder-info">
-                  <Link to={`/profile/${project.builder.id}`} className="proj-builder-name">
-                    {project.builder.displayName}
-                  </Link>
-                  {project.builder.bio && (
-                    <p className="proj-builder-bio">{project.builder.bio}</p>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* Team */}
-            {(project.collaborators.length > 0 || project.isCollaborator) && (
-              <div className="detail-stat-card">
-                <p className="detail-stat-card-title">Team ({project.collaboratorIds.length})</p>
-                <div className="collaborators-row">
-                  {project.collaborators.map((c) => (
-                    <div key={c.id} className="collab-avatar" title={c.displayName} aria-label={c.displayName}>
-                      {c.displayName[0]?.toUpperCase() ?? "?"}
+              {(project.problem || project.idea) && (
+                <dl className="detail-facts">
+                  {project.problem && (
+                    <div>
+                      <dt className={`cat ${hueClass(project.problem.category ?? "other")}`}>{categoryLabel(project.problem.category) ?? "Problem"} problem it fixes</dt>
+                      <dd>
+                        <Link to={`/problems/${project.problemId}`}>{project.problem.title}</Link>
+                        <span>{plural(project.problem.validationCount, "person has", "people have")} it</span>
+                      </dd>
                     </div>
-                  ))}
-                </div>
-                {project.isCollaborator && (
-                  <div className="member-status-row">
-                    <span className="member-badge">✓ You're a member</span>
-                    <Button variant="outlined" size="sm" onClick={handleLeave} disabled={leaving}>
-                      {leaving ? "Leaving…" : "Leave"}
-                    </Button>
-                  </div>
-                )}
+                  )}
+                  {project.idea && (
+                    <div>
+                      <dt>Idea it started from</dt>
+                      <dd>
+                        {project.idea.title}
+                        <span>{plural(project.idea.voteCount, "vote")}{project.idea.author && `, from ${project.idea.author.displayName}`}</span>
+                      </dd>
+                    </div>
+                  )}
+                </dl>
+              )}
+
+              <div className="detail-actions">
+                {project.isBuilder && <Button onClick={startEdit}>Edit project</Button>}
+                <FollowProjectButton projectId={project.id} isFollowing={project.isFollowing} isLoggedIn={isLoggedIn} isBuilder={project.isBuilder} />
+                <ShareButton path={`/projects/${project.id}`} title={project.title} />
               </div>
-            )}
+            </div>
 
-            {/* Want this? */}
-            {project.status !== "ABANDONED" && !project.isBuilder && (
-              <>
-                <div className="detail-stat-card proj-waitlist-card">
-                  <div className="proj-waitlist-header">
-                    <p className="detail-stat-card-title">Want this built?</p>
-                    {displayWaitlistCount > 0 && (
-                      <span className="waitlist-count-pill">{displayWaitlistCount} signed up</span>
-                    )}
-                  </div>
-                  <p className="proj-waitlist-desc">Signal interest to help the builder prioritize.</p>
+            <div className="detail-head-side">
+              <p className="detail-number"><strong>{project.validationScore}</strong> {getScoreTier(project.validationScore).label}</p>
+              {project.scoreBreakdown && <ScoreParts breakdown={project.scoreBreakdown} />}
+              <ul className="project-numbers">
+                {numbers.map(([value, label]) => <li key={label}><b>{value.toLocaleString("en-US")}</b> {label}</li>)}
+              </ul>
 
+              {project.isBuilder ? (
+                <div className="project-want">
+                  <h2>Who is waiting</h2>
+                  <p>See who signed up, what they would pay, and what changed this month.</p>
+                  <Button fullWidth to={`/projects/${project.id}/analytics`}>Open analytics</Button>
+                </div>
+              ) : project.status !== "ABANDONED" && (
+                <div className="project-want">
+                  <h2>Want this built?</h2>
+                  <p>Leave your email. The builder sees the count and can tell you when it launches.</p>
                   {showJoined ? (
                     <WaitlistJoinedBadge
                       projectId={project.id}
@@ -481,46 +345,105 @@ export function ProjectPage() {
                       }}
                     />
                   )}
-
-                  <div className="waitlist-cta-row">
-                    {isLoggedIn ? (
-                      localPayIntent ? (
-                        <PayIntentBadge
-                          projectId={project.id}
-                          intent={localPayIntent}
-                          onUpdated={(updated) => setLocalPayIntent(updated)}
-                          onCleared={() => {
-                            setLocalPayIntent(null);
-                            setLocalPayIntentCount((c) => Math.max(0, (c ?? 1) - 1));
-                          }}
-                        />
-                      ) : (
-                        <button type="button" className="pay-intent-btn" onClick={() => setPayIntentDialogOpen(true)}>
-                          💰 I'd pay for this
-                        </button>
-                      )
-                    ) : (
-                      <Link to="/login" className="pay-intent-btn">Sign in to express interest</Link>
-                    )}
-                  </div>
+                  {!isLoggedIn ? (
+                    <Button variant="outlined" fullWidth to={loginPath}>Sign in to say you would pay</Button>
+                  ) : localPayIntent ? (
+                    <PayIntentBadge
+                      projectId={project.id}
+                      intent={localPayIntent}
+                      onUpdated={(updated) => setLocalPayIntent(updated)}
+                      onCleared={() => {
+                        setLocalPayIntent(null);
+                        setLocalPayIntentCount((c) => Math.max(0, (c ?? 1) - 1));
+                      }}
+                    />
+                  ) : (
+                    <Button variant="outlined" fullWidth onClick={() => setPayIntentDialogOpen(true)}>I would pay for this</Button>
+                  )}
                 </div>
+              )}
+            </div>
+          </article>
+        )}
 
-                {payIntentDialogOpen && (
-                  <PayIntentDialog
-                    projectId={project.id}
-                    onRecorded={(intent) => {
-                      setLocalPayIntent(intent);
-                      setLocalPayIntentCount((c) => (c ?? 0) + 1);
-                      setPayIntentDialogOpen(false);
-                    }}
-                    onClose={() => setPayIntentDialogOpen(false)}
-                  />
-                )}
-              </>
+        <div className="detail-body">
+          <div>
+            <JoinRequestsList requests={project.pendingJoinRequests} projectId={project.id} />
+
+            <section aria-labelledby="updates-title">
+              <div className="detail-section-head">
+                <h2 className="page-section-title" id="updates-title">Updates {project.updateCount > 0 && <span>{project.updateCount}</span>}</h2>
+                {project.isBuilder && !posting && <Button onClick={() => setPosting(true)}>Post an update</Button>}
+              </div>
+              {posting && (
+                <ProjectUpdateForm
+                  projectId={project.id}
+                  onClose={() => setPosting(false)}
+                  onPosted={(u) => setTimelineUpdates((prev) => [u, ...(prev ?? project.updates)])}
+                />
+              )}
+              <ProjectTimeline updates={timelineUpdates ?? project.updates} currentUserId={currentUser?.uid ?? null} />
+            </section>
+          </div>
+
+          <aside className="detail-aside">
+            <section>
+              <h2>Who is building it</h2>
+              <ul className="project-people">
+                <li>
+                  <Avatar name={project.builder.displayName} />
+                  <div><Link to={`/profile/${project.builder.id}`}>{project.builder.displayName}</Link><br />Started the project</div>
+                  {project.builder.bio && <p>{project.builder.bio}</p>}
+                </li>
+                {project.collaborators.map((c) => (
+                  <li key={c.id}>
+                    <Avatar name={c.displayName} />
+                    <div><Link to={`/profile/${c.id}`}>{c.displayName}</Link><br />On the team</div>
+                  </li>
+                ))}
+              </ul>
+              {project.isCollaborator && (
+                <div className="project-join">
+                  <span className="member-badge">You are on the team</span>
+                  <Button variant="outlined" size="sm" onClick={handleLeave} loading={leaving}>Leave</Button>
+                </div>
+              )}
+              {showPending && (
+                <div className="project-join" role="status">
+                  <span className="join-request-status join-request-status--pending">Request sent</span>
+                  <p className="detail-note"><Link to="/me/requests">See all your requests</Link></p>
+                </div>
+              )}
+              {canAskToJoin && (
+                <div className="project-join">
+                  {isLoggedIn
+                    ? <Button variant="outlined" onClick={() => setJoining(true)}>Ask to join</Button>
+                    : <Button variant="outlined" to={loginPath}>Sign in to join</Button>}
+                </div>
+              )}
+            </section>
+            {project.scoreBreakdown && (
+              <section>
+                <h2>What the score is made of</h2>
+                <ScoreRows breakdown={project.scoreBreakdown} />
+              </section>
             )}
           </aside>
         </div>
       </div>
+
+      {joining && <JoinRequestForm projectId={project.id} wasRejected={myRequest?.status === "REJECTED"} onClose={() => setJoining(false)} />}
+      {payIntentDialogOpen && (
+        <PayIntentDialog
+          projectId={project.id}
+          onRecorded={(intent) => {
+            setLocalPayIntent(intent);
+            setLocalPayIntentCount((c) => (c ?? 0) + 1);
+            setPayIntentDialogOpen(false);
+          }}
+          onClose={() => setPayIntentDialogOpen(false)}
+        />
+      )}
       <Footer />
     </>
   );

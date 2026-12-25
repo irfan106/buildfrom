@@ -1,0 +1,26 @@
+.comment { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--sp-4); }
+.comment-thread > .comment { padding: var(--sp-8) 0; border-top: 1px solid var(--line); }
+.comment-thread > .comment:last-child { padding-bottom: 0; }
+.comment-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--sp-3); color: var(--ink-3); font-size: var(--fs-sm); }
+.comment-head :is(a, b) { color: var(--ink); font-size: var(--fs-md); font-weight: var(--fw-semibold); }
+.comment-head a:hover { color: var(--brand); }
+.comment-text { margin-top: var(--sp-1); max-width: 66ch; color: var(--ink-2); font-size: var(--fs-md); line-height: var(--lh-relaxed); overflow-wrap: anywhere; }
+.comment-footer { display: flex; align-items: center; gap: var(--sp-5); margin-top: var(--sp-2); font-size: var(--fs-sm); }
+.comment-footer:empty { display: none; }
+.comment-footer .text-btn { display: inline-flex; align-items: center; gap: var(--sp-1); color: var(--ink-3); font-weight: var(--fw-medium); }
+.comment-footer .text-btn:hover { color: var(--brand); }
+.detail-note + .comment-thread { margin-top: var(--sp-6); }
+.comment-reply-form { margin-top: var(--sp-4); }
+.comment-reply-actions { display: flex; gap: var(--sp-2); margin-top: var(--sp-3); }
+.comment-replies { display: grid; gap: var(--sp-6); margin-top: var(--sp-6); }
+
+.comment-write { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--sp-4); margin-bottom: var(--sp-8); }
+.comment-write .btn { margin-top: var(--sp-3); }
+@media (max-width: 640px) {
+  .comment { gap: var(--sp-3); }
+  .comment-thread > .comment { padding: var(--sp-6) 0; }
+  /* Replies start under the name above them, so deep threads keep room for words */
+  .comment-replies { margin-left: calc(var(--sp-8) * -1); }
+  .comment-write { grid-template-columns: minmax(0, 1fr); }
+  .comment-write .avatar { display: none; }
+}

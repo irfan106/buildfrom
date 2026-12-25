@@ -1,0 +1,30 @@
+.idea { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: var(--sp-16); padding: var(--sp-8); }
+.idea + .idea { border-top: 1px solid var(--line); }
+.idea-body { display: flex; flex-direction: column; align-items: flex-start; }
+.idea h3 { max-width: 34ch; font-size: 1.5rem; font-weight: var(--fw-semibold); font-stretch: 106%; line-height: 1.2; letter-spacing: -0.032em; word-spacing: 0.04em; overflow-wrap: anywhere; }
+.idea-text { margin: var(--sp-3) 0 var(--sp-5); max-width: 64ch; color: var(--ink-2); line-height: var(--lh-relaxed); white-space: pre-line; overflow-wrap: anywhere; }
+.idea-link { margin: calc(var(--sp-2) * -1) 0 var(--sp-5); font-size: var(--fs-sm); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; word-break: break-all; }
+.idea-link:hover { color: var(--brand); }
+.idea-by { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); margin-top: auto; color: var(--ink-3); font-size: var(--fs-sm); }
+.idea-by a, .idea-by b { color: var(--ink); font-weight: var(--fw-semibold); }
+.idea-by a:hover { color: var(--brand); }
+
+.idea-votes { display: flex; flex-direction: column; justify-content: center; gap: var(--sp-3); }
+.idea-votes p { color: var(--ink-2); font-size: var(--fs-sm); }
+.idea-votes strong { margin-right: 4px; color: var(--ink); font-size: 2.75rem; font-weight: var(--fw-bold); font-stretch: var(--wide); line-height: 1; letter-spacing: -0.058em; }
+.idea-actions { display: flex; gap: var(--sp-2); margin-top: var(--sp-2); }
+.idea-actions .vote--wide { height: 44px; }
+.idea-actions .vote.is-voted, .idea-actions .vote.is-voted:hover:not(:disabled) { cursor: pointer; }
+.idea-actions .btn { flex: 1; min-width: 0; padding-inline: var(--sp-4); }
+
+.idea-form { padding: var(--sp-8); border: 1px solid var(--line); border-radius: var(--radius-xl); background: var(--surface); box-shadow: var(--shadow-panel); }
+.idea-form h3 { margin-bottom: var(--sp-5); font-size: var(--fs-xl); font-weight: var(--fw-semibold); letter-spacing: var(--ls-snug); }
+.idea-form .form-field + .form-field { margin-top: var(--sp-4); }
+.idea-form + .problem-list, .idea-form + .empty-state { margin-top: var(--sp-5); }
+
+@media (max-width: 1100px) { .idea { grid-template-columns: minmax(0, 1fr) 260px; gap: var(--sp-10); } }
+@media (max-width: 760px) {
+  .idea { grid-template-columns: minmax(0, 1fr); gap: var(--sp-5); padding: var(--sp-6) var(--sp-5); }
+  .idea h3 { font-size: 1.3125rem; }
+  .idea-form { padding: var(--sp-6) var(--sp-4); }
+}

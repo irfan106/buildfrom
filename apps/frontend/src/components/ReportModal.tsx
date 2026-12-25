@@ -3,7 +3,9 @@ import { useMutation } from "@apollo/client/react";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { REPORT_CONTENT } from "../graphql/mutations";
-import "./ReportModal.css";
+import { Button } from "./Button";
+import { Modal } from "./Modal";
+import { Select } from "./Select";
 
 export type ReportTargetType = "PROBLEM" | "IDEA" | "COMMENT" | "PROJECT" | "BUILDER_PROFILE";
 
@@ -31,7 +33,7 @@ export function ReportModal({ targetType, targetId, onClose }: Props) {
 
   const [submit, { loading }] = useMutation(REPORT_CONTENT, {
     onCompleted: () => {
-      showToast("Report submitted. Thank you.", "success");
+      showToast("Report sent.", "success");
       onClose();
     },
     onError: (e) => showToast(e.message, "error"),
@@ -45,45 +47,22 @@ export function ReportModal({ targetType, targetId, onClose }: Props) {
   }
 
   return (
-    <div className="report-backdrop" onClick={onClose} role="dialog" aria-modal="true" aria-label="Report content">
-      <div className="report-modal" onClick={(e) => e.stopPropagation()}>
-        <h2 className="report-title">Report content</h2>
-        <p className="report-sub">Help us keep BuildFrom safe. Reports are reviewed by our team.</p>
-        <form onSubmit={handleSubmit}>
-          <div className="report-field">
-            <label className="report-label" htmlFor="report-reason">Reason</label>
-            <select
-              id="report-reason"
-              className="report-select"
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-            >
-              {REASONS.map((r) => (
-                <option key={r.value} value={r.value}>{r.label}</option>
-              ))}
-            </select>
-          </div>
-          <div className="report-field">
-            <label className="report-label" htmlFor="report-notes">Additional context <span className="report-optional">(optional)</span></label>
-            <textarea
-              id="report-notes"
-              className="report-textarea"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              rows={3}
-              maxLength={500}
-              placeholder="Describe the issue…"
-            />
-          </div>
-          <div className="report-actions">
-            <button type="button" className="report-cancel" onClick={onClose}>Cancel</button>
-            <button type="submit" className="report-submit" disabled={loading}>
-              {loading ? "Submitting…" : "Submit report"}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+    <Modal title="Report this" onClose={onClose}>
+      <form onSubmit={handleSubmit}>
+        <div className="form-field">
+          <label className="form-label" htmlFor="report-reason">What is wrong with it?</label>
+          <Select id="report-reason" value={reason} options={REASONS} onChange={setReason} />
+        </div>
+        <div className="form-field">
+          <label className="form-label" htmlFor="report-notes">Details <span className="form-label-hint">Optional</span></label>
+          <textarea id="report-notes" className="form-textarea" value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} maxLength={500} />
+        </div>
+        <div className="modal-actions">
+          <Button variant="outlined" onClick={onClose}>Cancel</Button>
+          <Button type="submit" loading={loading}>Send report</Button>
+        </div>
+      </form>
+    </Modal>
   );
 }
 
@@ -103,7 +82,7 @@ export function ReportButton({ targetType, targetId, className }: TriggerProps) 
     <>
       <button
         type="button"
-        className={className ?? "report-trigger"}
+        className={className ?? "text-btn"}
         onClick={() => setOpen(true)}
         aria-label="Report this content"
         title="Report"

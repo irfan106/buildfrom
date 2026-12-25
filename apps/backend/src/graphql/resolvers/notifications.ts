@@ -1,4 +1,5 @@
 import { Firestore } from "firebase-admin/firestore";
+import { DEFAULT_NOTIF_PREFS, type NotificationPrefsRecord } from "../types.js";
 
 export type NotificationType =
   | "COMMENT"
@@ -15,6 +16,19 @@ export type NotificationType =
   | "PAY_INTENT"
   | "PROBLEM_VOTED"
   | "MENTION";
+
+/** The switch in Settings that turns each type off. Types that are not here always arrive. */
+const SWITCHES: Partial<Record<NotificationType, keyof NotificationPrefsRecord>> = {
+  COMMENT: "comments",
+  REPLY: "replies",
+  IDEA_VOTED: "ideaVotes",
+  JOIN_REQUEST: "joinRequests",
+  JOIN_ACCEPTED: "joinAccepted",
+  JOIN_REJECTED: "joinAccepted",
+  WAITLIST_JOINED: "waitlistJoined",
+  PAY_INTENT: "payIntents",
+  PROJECT_FOLLOWED: "projectFollowed",
+};
 
 export type NotificationRecord = {
   id: string;
@@ -74,10 +88,20 @@ export async function markAllNotificationsRead(userId: string, db: Firestore): P
   return true;
 }
 
+async function wants(userId: string, type: NotificationType, db: Firestore): Promise<boolean> {
+  const key = SWITCHES[type];
+  if (!key) return true;
+  const user = await db.collection("users").doc(userId).get();
+  const saved = user.data()?.notificationPrefs as Partial<NotificationPrefsRecord> | undefined;
+  return saved?.[key] ?? DEFAULT_NOTIF_PREFS[key];
+}
+
+/** Does nothing when the person turned this type off in Settings. */
 export async function createNotification(
   input: Omit<NotificationRecord, "id" | "readAt" | "createdAt">,
   db: Firestore
 ): Promise<void> {
+  if (!(await wants(input.userId, input.type, db))) return;
   await db.collection("notifications").add({
     ...input,
     readAt: null,

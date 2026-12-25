@@ -1,270 +1,186 @@
 import "./ContactPage.css";
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useMutation } from "@apollo/client/react";
 import { Button } from "../components/Button";
+import { Choices } from "../components/Choices";
+import { Footer } from "../components/Footer";
 import { Navbar } from "../components/Navbar";
 import { useAuth } from "../context/AuthContext";
 import { SUBMIT_CONTACT_MESSAGE, SUBMIT_FEEDBACK } from "../graphql/mutations";
-
-type Tab = "contact" | "feedback";
-type ContactForm = { name: string; email: string; subject: string; message: string };
-type FeedbackForm = { type: string; title: string; message: string };
+import { usePageTitle } from "../hooks/usePageTitle";
 
 const FEEDBACK_TYPES = [
-  { id: "feature",  label: "Feature request", icon: "✦" },
-  { id: "bug",      label: "Bug / issue",      icon: "⚠" },
-  { id: "ui",       label: "UI problem",       icon: "◈" },
-  { id: "conflict", label: "Content conflict", icon: "⇄" },
-  { id: "perf",     label: "Performance",      icon: "⚡" },
-  { id: "other",    label: "Other",            icon: "·" },
-] as const;
+  { value: "feature", label: "Feature request", hint: "What would it let you do that you cannot do now?" },
+  { value: "bug", label: "Bug", hint: "What did you do, what did you expect, and what happened?" },
+  { value: "ui", label: "Hard to use", hint: "Which page, and where did you get stuck?" },
+  { value: "conflict", label: "Wrong content", hint: "Where did you see it, and what is wrong with it?" },
+  { value: "perf", label: "Slow", hint: "Which page is slow, and on what device?" },
+  { value: "other", label: "Something else", hint: "" },
+];
+
+const TOPICS = [
+  { value: "feedback", label: "Product feedback" },
+  { value: "bug", label: "Bug report" },
+  { value: "partnership", label: "Partnership" },
+  { value: "press", label: "Press" },
+  { value: "other", label: "Something else" },
+];
+
+const FAILED = "The message was not sent. Check your connection and try again.";
+
+const EMAILS = [
+  { address: "hello@buildfrom.io", about: "Anything else" },
+  { address: "security@buildfrom.io", about: "You found a security problem" },
+  { address: "privacy@buildfrom.io", about: "Your data, or a legal question" },
+];
+
+const ANSWERS = [
+  { to: "/about", label: "How BuildFrom works", about: "Votes, ideas and the validation score" },
+  { to: "/content-guidelines", label: "What you can post", about: "And what gets taken down" },
+  { to: "/data-rights", label: "Your data", about: "What you can ask us to do with it" },
+];
 
 export function ContactPage() {
-  const { currentUser } = useAuth();
-  const [tab, setTab] = useState<Tab>("contact");
-
-  const [contact, setContact] = useState<ContactForm>({
-    name: "",
-    email: currentUser?.email ?? "",
-    subject: "",
-    message: "",
-  });
-  const [contactSent, setContactSent] = useState(false);
-  const [contactError, setContactError] = useState("");
-
-  const [feedback, setFeedback] = useState<FeedbackForm>({ type: "", title: "", message: "" });
-  const [feedbackSent, setFeedbackSent] = useState(false);
-  const [feedbackError, setFeedbackError] = useState("");
-
-  const [submitContact, { loading: contactLoading }] = useMutation(SUBMIT_CONTACT_MESSAGE);
-  const [submitFeedbackMutation, { loading: feedbackLoading }] = useMutation(SUBMIT_FEEDBACK);
-
-  function handleContactChange(
-    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
-  ) {
-    setContact((f) => ({ ...f, [e.target.name]: e.target.value }));
-  }
-
-  async function handleContactSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setContactError("");
-    if (!contact.name.trim() || !contact.email.trim() || !contact.message.trim()) {
-      setContactError("Please fill in all required fields.");
-      return;
-    }
-    try {
-      await submitContact({ variables: { input: { name: contact.name.trim(), email: contact.email.trim(), subject: contact.subject || undefined, message: contact.message.trim() } } });
-      setContactSent(true);
-    } catch {
-      setContactError("Something went wrong. Please try again.");
-    }
-  }
-
-  async function handleFeedbackSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setFeedbackError("");
-    if (!feedback.type) { setFeedbackError("Please select a feedback type."); return; }
-    if (!feedback.message.trim()) { setFeedbackError("Please describe the issue or request."); return; }
-    try {
-      await submitFeedbackMutation({ variables: { input: { type: feedback.type, title: feedback.title || undefined, message: feedback.message.trim() } } });
-      setFeedbackSent(true);
-    } catch {
-      setFeedbackError("Something went wrong. Please try again.");
-    }
-  }
+  usePageTitle("Contact");
+  const [params, setParams] = useSearchParams();
+  const feedback = params.get("about") === "feedback";
 
   return (
     <>
       <Navbar />
-    <div className="contact-wrap">
-      <div className="contact-split">
-
-        {/* ── Left: brand panel ── */}
-        <div className="contact-brand">
-          <div className="contact-brand-mark">
-            <span className="contact-brand-dot" />
-            <span className="contact-brand-name">BuildFrom</span>
-          </div>
-
-          <h2 className="contact-brand-headline">
-            We read every<br />message.
-          </h2>
-          <p className="contact-brand-sub">
-            Questions, bug reports, or partnership ideas — send them our way.
-            We're a small team and we respond personally.
-          </p>
-
-          <div className="contact-channels">
-            <span className="contact-channels-label">Reach us directly</span>
-            <ul className="contact-channel-list">
-              <li>
-                <span className="contact-channel-icon">✉</span>
-                <div>
-                  <span className="contact-channel-type">General</span>
-                  <a href="mailto:hello@buildfrom.io">hello@buildfrom.io</a>
-                </div>
-              </li>
-              <li>
-                <span className="contact-channel-icon">🔒</span>
-                <div>
-                  <span className="contact-channel-type">Security</span>
-                  <a href="mailto:security@buildfrom.io">security@buildfrom.io</a>
-                </div>
-              </li>
-              <li>
-                <span className="contact-channel-icon">⚖</span>
-                <div>
-                  <span className="contact-channel-type">Legal &amp; Privacy</span>
-                  <a href="mailto:privacy@buildfrom.io">privacy@buildfrom.io</a>
-                </div>
-              </li>
-            </ul>
-            <p className="contact-reply-note">Typical reply: 1–2 business days.</p>
+      <div className="page-shell contact">
+        <h1 className="page-title page-title--large">Contact us</h1>
+        <p className="page-lede">Ask a question, or tell us what is broken.</p>
+        <div className="list-bar">
+          <div className="tabs" role="group" aria-label="Kind of message">
+            <button type="button" className="tab" aria-pressed={!feedback} onClick={() => setParams({}, { replace: true })}>Ask a question</button>
+            <button type="button" className="tab" aria-pressed={feedback} onClick={() => setParams({ about: "feedback" }, { replace: true })}>Give feedback</button>
           </div>
         </div>
-
-        {/* ── Right: form panel ── */}
-        <div className="contact-form-panel">
-          <div className="contact-form-inner">
-
-            <div>
-              <h1 className="contact-form-heading">Get in touch</h1>
-              <p className="contact-form-sub">Choose a topic below and send us a message.</p>
-            </div>
-
-            {/* Tabs */}
-            <div className="contact-tabs" role="tablist">
-              <button
-                role="tab"
-                aria-selected={tab === "contact"}
-                className={`contact-tab${tab === "contact" ? " contact-tab--active" : ""}`}
-                onClick={() => { setTab("contact"); setContactError(""); }}
-              >
-                Contact us
-              </button>
-              <button
-                role="tab"
-                aria-selected={tab === "feedback"}
-                className={`contact-tab${tab === "feedback" ? " contact-tab--active" : ""}`}
-                onClick={() => { setTab("feedback"); setFeedbackError(""); }}
-              >
-                Site feedback
-              </button>
-            </div>
-
-            {/* ── Contact form ── */}
-            {tab === "contact" && (
-              contactSent ? (
-                <div className="contact-success">
-                  <span className="contact-success-icon">✓</span>
-                  <h3>Message sent!</h3>
-                  <p>We'll get back to you at {contact.email}.</p>
-                </div>
-              ) : (
-                <form className="contact-fields" onSubmit={handleContactSubmit} noValidate>
-                  {contactError && <div className="contact-error" role="alert">{contactError}</div>}
-                  <div className="contact-row">
-                    <div className="form-field">
-                      <label className="form-label" htmlFor="c-name">Name <span aria-hidden="true">*</span></label>
-                      <input id="c-name" className="form-input" name="name" value={contact.name} onChange={handleContactChange} placeholder="Your name" />
-                    </div>
-                    <div className="form-field">
-                      <label className="form-label" htmlFor="c-email">Email <span aria-hidden="true">*</span></label>
-                      <input id="c-email" className="form-input" type="email" name="email" value={contact.email} onChange={handleContactChange} placeholder="you@example.com" />
-                    </div>
-                  </div>
-                  <div className="form-field">
-                    <label className="form-label" htmlFor="c-subject">Topic</label>
-                    <select id="c-subject" className="form-input" name="subject" value={contact.subject} onChange={handleContactChange}>
-                      <option value="">Select a topic…</option>
-                      <option value="feedback">Product feedback</option>
-                      <option value="bug">Bug report</option>
-                      <option value="partnership">Partnership</option>
-                      <option value="press">Press &amp; media</option>
-                      <option value="other">Other</option>
-                    </select>
-                  </div>
-                  <div className="form-field">
-                    <label className="form-label" htmlFor="c-message">Message <span aria-hidden="true">*</span></label>
-                    <textarea id="c-message" className="form-input" name="message" value={contact.message} onChange={handleContactChange} placeholder="Tell us what's on your mind…" rows={5} />
-                  </div>
-                  <Button type="submit" fullWidth loading={contactLoading} disabled={contactLoading}>
-                    {contactLoading ? "Sending…" : "Send message"}
-                  </Button>
-                </form>
-              )
-            )}
-
-            {/* ── Feedback form ── */}
-            {tab === "feedback" && (
-              feedbackSent ? (
-                <div className="contact-success">
-                  <span className="contact-success-icon">🙏</span>
-                  <h3>Feedback received!</h3>
-                  <p>We read every submission and act on the good ones. Thank you.</p>
-                </div>
-              ) : (
-                <form className="contact-fields" onSubmit={handleFeedbackSubmit} noValidate>
-                  {feedbackError && <div className="contact-error" role="alert">{feedbackError}</div>}
-
-                  <div className="form-field">
-                    <label className="form-label">What kind of feedback?</label>
-                    <div className="fb-type-grid" role="group" aria-label="Feedback type">
-                      {FEEDBACK_TYPES.map((t) => (
-                        <button
-                          key={t.id}
-                          type="button"
-                          className={`fb-type-chip${feedback.type === t.id ? " fb-type-chip--on" : ""}`}
-                          onClick={() => setFeedback((f) => ({ ...f, type: t.id }))}
-                        >
-                          <span className="fb-type-icon">{t.icon}</span>
-                          <span>{t.label}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="form-field">
-                    <label className="form-label" htmlFor="fb-title">Short title</label>
-                    <input
-                      id="fb-title"
-                      className="form-input"
-                      value={feedback.title}
-                      onChange={(e) => setFeedback((f) => ({ ...f, title: e.target.value }))}
-                      placeholder="One-line summary…"
-                    />
-                  </div>
-
-                  <div className="form-field">
-                    <label className="form-label" htmlFor="fb-msg">Details <span aria-hidden="true">*</span></label>
-                    <textarea
-                      id="fb-msg"
-                      className="form-input"
-                      value={feedback.message}
-                      onChange={(e) => setFeedback((f) => ({ ...f, message: e.target.value }))}
-                      placeholder={
-                        feedback.type === "bug"      ? "Steps to reproduce, what you expected, what happened…" :
-                        feedback.type === "feature"  ? "What problem would this solve? How should it work?" :
-                        feedback.type === "conflict" ? "Where did you see it? What was inaccurate or conflicting?" :
-                        "Describe the issue or suggestion in detail…"
-                      }
-                      rows={5}
-                    />
-                  </div>
-
-                  <Button type="submit" fullWidth loading={feedbackLoading} disabled={feedbackLoading}>
-                    {feedbackLoading ? "Sending…" : "Submit feedback"}
-                  </Button>
-                </form>
-              )
-            )}
-
-          </div>
+        <div className="form-with-aside">
+          {feedback ? <FeedbackForm /> : <ContactForm />}
+          <aside className="form-aside">
+            <section>
+              <h2>Email us instead</h2>
+              <div className="contact-links">
+                {EMAILS.map((e) => <a key={e.address} href={`mailto:${e.address}`}><b>{e.address}</b><span>{e.about}</span></a>)}
+              </div>
+            </section>
+            <section>
+              <h2>May already be answered</h2>
+              <div className="contact-links">
+                {ANSWERS.map((a) => <Link key={a.to} to={a.to}><b>{a.label}</b><span>{a.about}</span></Link>)}
+              </div>
+            </section>
+          </aside>
         </div>
-
       </div>
-    </div>
+      <Footer />
     </>
+  );
+}
+
+/** Takes the place of a form once it is sent. */
+function Sent({ title, text, onAgain }: { title: string; text: string; onAgain: () => void }) {
+  return (
+    <div className="contact-sent" role="status">
+      <h2>{title}</h2>
+      <p>{text}</p>
+      <Button variant="outlined" onClick={onAgain}>Write another</Button>
+    </div>
+  );
+}
+
+function ContactForm() {
+  const { currentUser } = useAuth();
+  const [form, setForm] = useState({ name: currentUser?.displayName ?? "", email: currentUser?.email ?? "", subject: "", message: "" });
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState("");
+  const [submit, { loading }] = useMutation(SUBMIT_CONTACT_MESSAGE);
+
+  function change(e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) {
+    setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    const input = { name: form.name.trim(), email: form.email.trim(), subject: form.subject || undefined, message: form.message.trim() };
+    if (!input.name || !input.email || !input.message) { setError("Fill in your name, email and message."); return; }
+    try {
+      await submit({ variables: { input } });
+      setSent(true);
+    } catch {
+      setError(FAILED);
+    }
+  }
+
+  if (sent) {
+    return <Sent title="Message sent" text={`We will reply to ${form.email}.`} onAgain={() => { setForm((f) => ({ ...f, subject: "", message: "" })); setSent(false); }} />;
+  }
+
+  return (
+    <form className="contact-form panel" onSubmit={handleSubmit} noValidate>
+      {error && <p className="form-error" role="alert">{error}</p>}
+      <div className="contact-row">
+        <div className="form-field">
+          <label className="form-label" htmlFor="c-name">Name</label>
+          <input id="c-name" className="form-input" name="name" value={form.name} onChange={change} autoComplete="name" required />
+        </div>
+        <div className="form-field">
+          <label className="form-label" htmlFor="c-email">Email</label>
+          <input id="c-email" className="form-input" type="email" name="email" value={form.email} onChange={change} autoComplete="email" required />
+        </div>
+      </div>
+      <Choices label="Topic" hint="Optional" options={TOPICS} selected={[form.subject]} onToggle={(subject) => setForm((f) => ({ ...f, subject: f.subject === subject ? "" : subject }))} />
+      <div className="form-field">
+        <label className="form-label" htmlFor="c-message">Message</label>
+        <textarea id="c-message" className="form-textarea" name="message" value={form.message} onChange={change} rows={7} required />
+      </div>
+      <div><Button type="submit" loading={loading}>Send message</Button></div>
+    </form>
+  );
+}
+
+function FeedbackForm() {
+  const [form, setForm] = useState({ type: "", title: "", message: "" });
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState("");
+  const [submit, { loading }] = useMutation(SUBMIT_FEEDBACK);
+  const hint = FEEDBACK_TYPES.find((t) => t.value === form.type)?.hint;
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    if (!form.type) { setError("Pick what kind of feedback this is."); return; }
+    if (!form.message.trim()) { setError("Add some details so we can act on it."); return; }
+    try {
+      await submit({ variables: { input: { type: form.type, title: form.title || undefined, message: form.message.trim() } } });
+      setSent(true);
+    } catch {
+      setError(FAILED);
+    }
+  }
+
+  if (sent) {
+    return <Sent title="Feedback sent" text="Thank you for taking the time." onAgain={() => { setForm({ type: "", title: "", message: "" }); setSent(false); }} />;
+  }
+
+  return (
+    <form className="contact-form panel" onSubmit={handleSubmit} noValidate>
+      {error && <p className="form-error" role="alert">{error}</p>}
+      <Choices label="What is it about?" options={FEEDBACK_TYPES} selected={[form.type]} onToggle={(type) => setForm((f) => ({ ...f, type }))} />
+      <div className="form-field">
+        <label className="form-label" htmlFor="fb-title">Short title <span className="form-label-hint">Optional</span></label>
+        <input id="fb-title" className="form-input" value={form.title} onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))} />
+      </div>
+      <div className="form-field">
+        <label className="form-label" htmlFor="fb-msg">Details</label>
+        {hint && <span className="form-hint" id="fb-hint">{hint}</span>}
+        <textarea id="fb-msg" className="form-textarea" value={form.message} onChange={(e) => setForm((f) => ({ ...f, message: e.target.value }))} rows={7} aria-describedby={hint ? "fb-hint" : undefined} required />
+      </div>
+      <div><Button type="submit" loading={loading}>Send feedback</Button></div>
+    </form>
   );
 }

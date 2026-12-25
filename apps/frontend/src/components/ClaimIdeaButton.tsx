@@ -1,8 +1,10 @@
 import { useMutation } from "@apollo/client/react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext";
 import { CLAIM_IDEA } from "../graphql/mutations";
 import { GET_IDEAS } from "../graphql/queries";
-import { useToast } from "../context/ToastContext";
+import { Button } from "./Button";
 
 type Props = {
   ideaId: string;
@@ -10,17 +12,11 @@ type Props = {
   isClaimed: boolean;
   claimedByName?: string | null;
   projectId?: string | null;
-  isLoggedIn: boolean;
 };
 
-export function ClaimIdeaButton({
-  ideaId,
-  problemId,
-  isClaimed,
-  claimedByName,
-  projectId,
-  isLoggedIn,
-}: Props) {
+/** Starts a project from an idea, or leads to the project somebody already started. */
+export function ClaimIdeaButton({ ideaId, problemId, isClaimed, claimedByName, projectId }: Props) {
+  const { currentUser } = useAuth();
   const navigate = useNavigate();
   const { showToast } = useToast();
   const [claimIdea, { loading }] = useMutation(CLAIM_IDEA, {
@@ -28,45 +24,26 @@ export function ClaimIdeaButton({
   });
 
   if (isClaimed) {
-    const label = claimedByName ? `Claimed by ${claimedByName}` : "Claimed";
-    return projectId ? (
-      <span className="idea-claimed-badge">
-        <Link to={`/projects/${projectId}`} className="idea-claimed-link">
-          🔨 {label}
-        </Link>
-      </span>
-    ) : (
-      <span className="idea-claimed-badge">🔨 {label}</span>
-    );
-  }
-
-  if (!isLoggedIn) {
-    return (
-      <Link to="/login" className="idea-claim-link" title="Sign in to claim this idea">
-        Sign in to claim
-      </Link>
-    );
+    const label = claimedByName ? `Built by ${claimedByName.split(" ")[0]}` : "Being built";
+    return projectId
+      ? <Button variant="outlined" to={`/projects/${projectId}`}>{label}</Button>
+      : <Button variant="outlined" disabled>{label}</Button>;
   }
 
   async function handleClaim() {
+    if (!currentUser) {
+      navigate(`/login?next=${encodeURIComponent(`/problems/${problemId}`)}`);
+      return;
+    }
     try {
       const result = await claimIdea({ variables: { ideaId } });
-      const pid = (result.data as { claimIdea?: { id: string } } | undefined)?.claimIdea?.id;
-      showToast("Idea claimed! Project created.", "success");
-      if (pid) navigate(`/projects/${pid}`);
+      const id = (result.data as { claimIdea?: { id: string } } | undefined)?.claimIdea?.id;
+      showToast("Project started.", "success");
+      if (id) navigate(`/projects/${id}`);
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : "Failed to claim idea", "error");
+      showToast(err instanceof Error ? err.message : "The project was not started. Try again.", "error");
     }
   }
 
-  return (
-    <button
-      className="idea-claim-btn"
-      onClick={handleClaim}
-      disabled={loading}
-      aria-label="Claim this idea and start building"
-    >
-      {loading ? "Claiming…" : "🚀 Claim & build"}
-    </button>
-  );
+  return <Button variant="outlined" onClick={handleClaim} loading={loading}>Claim and build</Button>;
 }

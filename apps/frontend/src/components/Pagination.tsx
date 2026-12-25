@@ -23,7 +23,7 @@ export function Pagination({ page, totalPages, onPageChange }: PaginationProps) 
         disabled={page === 1}
         aria-label="Previous page"
       >
-        ←
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 3L5 8l5 5" /></svg>
       </button>
 
       {pages.map((p, i) =>
@@ -47,7 +47,7 @@ export function Pagination({ page, totalPages, onPageChange }: PaginationProps) 
         disabled={page === totalPages}
         aria-label="Next page"
       >
-        →
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5" /></svg>
       </button>
     </nav>
   );

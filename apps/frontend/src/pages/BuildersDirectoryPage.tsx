@@ -1,141 +1,92 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@apollo/client/react";
-import { Navbar } from "../components/Navbar";
-import { Footer } from "../components/Footer";
-import { BuilderProfileCard } from "../components/BuilderProfileCard";
+import { BuilderCard, BuilderCardSkeleton, type ListedBuilder } from "../components/BuilderCard";
+import { Button } from "../components/Button";
 import { EmptyState } from "../components/EmptyState";
+import { Footer } from "../components/Footer";
+import { Navbar } from "../components/Navbar";
+import { SKILL_LABELS } from "../components/SkillBadge";
 import { GET_BUILDERS } from "../graphql/queries";
+import { usePageTitle } from "../hooks/usePageTitle";
+import { plural } from "../lib/format";
 
-const SKILL_OPTIONS = [
-  { value: "",          label: "All skills" },
-  { value: "FRONTEND",  label: "Frontend" },
-  { value: "BACKEND",   label: "Backend" },
-  { value: "FULLSTACK", label: "Full Stack" },
-  { value: "MOBILE",    label: "Mobile" },
-  { value: "DESIGN",    label: "Design" },
-  { value: "PRODUCT",   label: "Product" },
-  { value: "MARKETING", label: "Marketing" },
-  { value: "DEVOPS",    label: "DevOps" },
-  { value: "DATA",      label: "Data" },
+const TIMES = [
+  { value: "", label: "Any time" },
+  { value: "FULL_TIME", label: "Full time" },
+  { value: "PART_TIME", label: "Part time" },
+  { value: "WEEKENDS", label: "Weekends" },
 ];
-
-const AVAILABILITY_OPTIONS = [
-  { value: "",             label: "Any availability" },
-  { value: "FULL_TIME",    label: "Full time" },
-  { value: "PART_TIME",    label: "Part time" },
-  { value: "WEEKENDS",     label: "Weekends" },
-  { value: "NOT_AVAILABLE",label: "Not available" },
-];
-
-type BuilderProfile = {
-  userId: string;
-  skills: string[];
-  experienceLevel: string;
-  availability: string;
-  bio?: string | null;
-  links: string[];
-  user: { id: string; displayName: string; bio?: string | null };
-};
 
 export function BuildersDirectoryPage() {
-  const [skill, setSkill]               = useState("");
-  const [availability, setAvailability] = useState("");
+  usePageTitle("Builders");
+  const [params, setParams] = useSearchParams();
+  const skill = params.get("skill") ?? "";
+  const time = params.get("time") ?? "";
 
-  const { data, loading } = useQuery(GET_BUILDERS, {
-    variables: { skill: skill || undefined, availability: availability || undefined, limit: 40 },
+  // Filtering happens here, so the counts next to each skill are always right for the chosen time.
+  const { data, loading, error, refetch } = useQuery<{ builders: ListedBuilder[] }>(GET_BUILDERS, {
+    variables: { limit: 100 },
     fetchPolicy: "cache-and-network",
   });
+  const all = data?.builders ?? [];
+  const free = all.filter((b) => !time || b.availability === time);
+  const skills = Object.entries(SKILL_LABELS)
+    .map(([value, label]) => ({ value, label, count: free.filter((b) => b.skills.includes(value)).length }))
+    .filter((s) => s.value === skill || all.some((b) => b.skills.includes(s.value)));
+  const builders = free
+    .filter((b) => !skill || b.skills.includes(skill))
+    .sort((a, b) => Number(a.availability === "NOT_AVAILABLE") - Number(b.availability === "NOT_AVAILABLE"));
 
-  const builders: BuilderProfile[] =
-    (data as { builders: BuilderProfile[] } | undefined)?.builders ?? [];
-
-  const countLabel = loading ? "" : ` · ${builders.length} builder${builders.length !== 1 ? "s" : ""}`;
+  function update(key: string, value: string) {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setParams(next, { replace: true });
+  }
 
   return (
     <>
       <Navbar />
       <div className="page-shell">
-
-        <div className="directory-header">
-          <span className="section-pill">Directory</span>
-          <h1 className="builder-page-title">Builder Directory</h1>
-          <div className="directory-header-row">
-            <p className="builder-page-subtitle">
-              Find collaborators by skill and availability{countLabel}
-            </p>
-            <Link to="/me/builder" className="directory-profile-cta">
-              Add your profile →
-            </Link>
+        <header className="page-head row-split">
+          <div>
+            <h1 className="page-title page-title--large">Builders</h1>
+            <p className="page-lede">People who want to build something with you.</p>
           </div>
-        </div>
+          <Button variant="outlined" to="/me/builder">Add your profile</Button>
+        </header>
 
-        {/* Filters */}
-        <div className="directory-filters">
-          <div className="requests-filter" role="group" aria-label="Filter by skill">
-            {SKILL_OPTIONS.map(({ value, label }) => (
-              <button
-                key={value}
-                className={`requests-filter-btn${skill === value ? " requests-filter-btn--active" : ""}`}
-                onClick={() => setSkill(value)}
-              >
-                {label}
-              </button>
-            ))}
+        {loading && !data ? (
+          <div className="builder-cards" role="status" aria-label="Loading builders">
+            {Array.from({ length: 4 }, (_, i) => <BuilderCardSkeleton key={i} />)}
           </div>
-
-          <div className="directory-avail-row">
-            <span className="directory-avail-label">Availability</span>
-            <div className="requests-filter" role="group" aria-label="Filter by availability">
-              {AVAILABILITY_OPTIONS.map(({ value, label }) => (
-                <button
-                  key={value}
-                  className={`requests-filter-btn${availability === value ? " requests-filter-btn--active" : ""}`}
-                  onClick={() => setAvailability(value)}
-                >
-                  {label}
+        ) : error && !data ? (
+          <EmptyState title="Builders did not load" description="Check your connection, then try again." action={{ label: "Try again", onClick: () => { refetch(); } }} />
+        ) : all.length === 0 ? (
+          <EmptyState title="No builders yet" description="Be the first to say what you can build." action={<Button to="/me/builder">Add your profile</Button>} />
+        ) : (
+          <>
+            <div className="filter-pills" role="group" aria-label="Skill">
+              <button type="button" aria-pressed={!skill} onClick={() => update("skill", "")}>All skills</button>
+              {skills.map((s) => (
+                <button key={s.value} type="button" aria-pressed={skill === s.value} onClick={() => update("skill", skill === s.value ? "" : s.value)}>
+                  {s.label} <span className="filter-pill-count">{s.count}</span>
                 </button>
               ))}
             </div>
-          </div>
-        </div>
-
-        {/* Grid */}
-        {loading && builders.length === 0 ? (
-          <div className="builders-grid">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="skeleton-card builder-profile-card">
-                <div className="builder-card-header">
-                  <div className="skeleton" style={{ width: 44, height: 44, borderRadius: "50%", flexShrink: 0 }} />
-                  <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 6 }}>
-                    <div className="skeleton skel-line skel-line--lg skel-line--w-60" />
-                    <div className="skeleton skel-line skel-line--w-30" />
-                  </div>
-                </div>
-                <div className="skeleton skel-line skel-line--w-full" />
-                <div className="skeleton skel-line skel-line--w-75" />
-                <div style={{ display: "flex", gap: 6, marginTop: 4 }}>
-                  {[48, 64, 56].map((w, j) => (
-                    <div key={j} className="skeleton" style={{ height: 22, width: w, borderRadius: 999 }} />
-                  ))}
-                </div>
+            <div className="list-bar">
+              <div className="tabs" role="group" aria-label="Availability">
+                {TIMES.map((t) => (
+                  <button key={t.value} type="button" className="tab" aria-pressed={time === t.value} onClick={() => update("time", t.value)}>{t.label}</button>
+                ))}
               </div>
-            ))}
-          </div>
-        ) : builders.length === 0 ? (
-          <EmptyState
-            icon="🔍"
-            title="No builders found"
-            description="Try adjusting your filters, or check back later."
-          />
-        ) : (
-          <div className="builders-grid">
-            {builders.map((b) => (
-              <BuilderProfileCard key={b.userId} profile={b} showUser />
-            ))}
-          </div>
+              <span className="list-count" role="status">{plural(builders.length, "builder")}</span>
+            </div>
+            {builders.length === 0
+              ? <EmptyState title="No builders match" description="Pick another skill or time." action={{ label: "Clear filters", onClick: () => setParams({}, { replace: true }) }} />
+              : <div className="builder-cards">{builders.map((b) => <BuilderCard key={b.userId} builder={b} />)}</div>}
+          </>
         )}
-
       </div>
       <Footer />
     </>

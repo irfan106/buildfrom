@@ -1,48 +1,113 @@
 import { gql } from "@apollo/client";
 
+const PROBLEM_SUMMARY = gql`
+  fragment ProblemSummary on Problem {
+    id title description category tags severity
+    validationCount commentCount myValidation createdAt
+  }
+`;
+
+const LISTED_PROJECT = gql`
+  fragment ListedProject on Project {
+    id title description status validationScore createdAt lastUpdateAt
+    scoreBreakdown { voteScore waitlistScore engagementScore }
+    waitlistCount payIntentCount followerCount updateCount
+    problem { id title description category validationCount }
+    idea { id title description voteCount author { id displayName } }
+    builder { id displayName }
+  }
+`;
+
+const LISTED_BUILDER = gql`
+  fragment ListedBuilder on BuilderProfile {
+    userId skills experienceLevel availability bio links
+    user { id displayName bio }
+    projects { id title status }
+  }
+`;
+
 export const GET_PROBLEMS = gql`
-  query GetProblems($sort: SortOrder, $limit: Int, $offset: Int, $tag: String) {
-    problems(sort: $sort, limit: $limit, offset: $offset, tag: $tag) {
-      id title description category tags
-      validationCount notRelevantCount commentCount
-      userId createdAt
-    }
+  query GetProblems($sort: SortOrder, $limit: Int, $offset: Int, $tag: String, $category: String) {
+    problems(sort: $sort, limit: $limit, offset: $offset, tag: $tag, category: $category) { ...ProblemSummary }
   }
-`;
-
-export const GET_TRENDING_PROBLEMS = gql`
-  query GetTrendingProblems($limit: Int) {
-    trendingProblems(limit: $limit) {
-      id title description category tags
-      validationCount notRelevantCount commentCount
-      userId createdAt
-    }
-  }
-`;
-
-export const GET_FEATURED_PROBLEMS = gql`
-  query GetFeaturedProblems($limit: Int) {
-    featuredProblems(limit: $limit) {
-      id title description category tags
-      validationCount commentCount createdAt
-    }
-  }
+  ${PROBLEM_SUMMARY}
 `;
 
 export const GET_PROBLEMS_COUNT = gql`
-  query GetProblemsCount($sort: SortOrder, $tag: String) {
-    problemsCount(sort: $sort, tag: $tag)
+  query GetProblemsCount($sort: SortOrder, $tag: String, $category: String) {
+    problemsCount(sort: $sort, tag: $tag, category: $category)
+  }
+`;
+
+export const GET_FEED_FACETS = gql`
+  query GetFeedFacets {
+    feedFacets {
+      tags { name count }
+      categories { name count }
+    }
+  }
+`;
+
+/** The most votes any problem has, which demand bars are measured against. */
+export const GET_TOP_VOTES = gql`
+  query GetTopVotes {
+    problems(sort: MOST_VALIDATED, limit: 1) { id validationCount }
+  }
+`;
+
+export const GET_MY_TOPICS = gql`
+  query GetMyTopics {
+    me { id displayName onboarded interests }
+  }
+`;
+
+export const GET_LANDING = gql`
+  query GetLanding {
+    platformStats { problemCount validationCount builderCount projectCount }
+    problems(sort: MOST_VALIDATED, limit: 6) { ...ProblemSummary }
+    newest: problems(sort: LATEST, limit: 12) { ...ProblemSummary }
+  }
+  ${PROBLEM_SUMMARY}
+`;
+
+export const GET_PLATFORM_STATS = gql`
+  query GetPlatformStats {
+    platformStats { problemCount validationCount builderCount projectCount }
   }
 `;
 
 export const GET_PROBLEM = gql`
   query GetProblem($id: ID!) {
     problem(id: $id) {
-      id title description category tags
-      validationCount notRelevantCount commentCount ideaCount bestIdeaId
-      userId createdAt
+      ...ProblemSummary
+      audience frequency workaround
+      notRelevantCount ideaCount bestIdeaId userId
+      projects { id title status }
     }
   }
+  ${PROBLEM_SUMMARY}
+`;
+
+export const GET_SIMILAR_PROBLEMS = gql`
+  query GetSimilarProblems($text: String!, $limit: Int, $excludeId: ID) {
+    similarProblems(text: $text, limit: $limit, excludeId: $excludeId) {
+      ...ProblemSummary
+    }
+  }
+  ${PROBLEM_SUMMARY}
+`;
+
+export const GET_SAVED_PROBLEM_IDS = gql`
+  query GetSavedProblemIds {
+    mySavedProblemIds
+  }
+`;
+
+export const GET_SAVED_PROBLEMS = gql`
+  query GetSavedProblems {
+    mySavedProblems { ...ProblemSummary }
+  }
+  ${PROBLEM_SUMMARY}
 `;
 
 export const GET_IDEAS = gql`
@@ -79,13 +144,14 @@ export const GET_USER = gql`
     user(id: $id) {
       id displayName bio email location website github twitter createdAt
       problemsPosted {
-        id title category validationCount commentCount createdAt
+        ...ProblemSummary
       }
       builderProfile {
         userId skills experienceLevel availability bio links lookingFor focusAreas timezone
       }
     }
   }
+  ${PROBLEM_SUMMARY}
 `;
 
 export const GET_PROJECT = gql`
@@ -101,8 +167,8 @@ export const GET_PROJECT = gql`
         inputs { voteCount waitlistCount followerCount commentCount payIntentCount }
       }
       createdAt updatedAt
-      problem { id title category tags }
-      idea { id title description }
+      problem { id title category validationCount }
+      idea { id title voteCount author { id displayName } }
       builder { id displayName bio }
       collaborators { id displayName }
       myJoinRequest { id status message createdAt }
@@ -134,15 +200,9 @@ export const GET_PROJECT_FOLLOWERS = gql`
 
 export const GET_FOLLOWED_PROJECTS = gql`
   query GetFollowedProjects {
-    followedProjects {
-      id title description status tags createdAt updatedAt
-      followerCount updateCount lastUpdateAt
-      collaboratorIds
-      problem { id title }
-      idea { id title }
-      builder { id displayName }
-    }
+    followedProjects { ...ListedProject }
   }
+  ${LISTED_PROJECT}
 `;
 
 export const GET_ACTIVITY_FEED = gql`
@@ -164,16 +224,17 @@ export const GET_PROJECT_UPDATE = gql`
     projectUpdate(id: $id) {
       id projectId authorId type title body imageUrls links createdAt updatedAt
       author { id displayName }
-      project { id title status }
+      project { ...ListedProject }
     }
   }
+  ${LISTED_PROJECT}
 `;
 
 export const GET_MY_JOIN_REQUESTS = gql`
   query GetMyJoinRequests($status: JoinRequestStatus) {
     myJoinRequests(status: $status) {
       id projectId status message createdAt resolvedAt
-      project { id title status problem { id title } }
+      project { id title status builder { id displayName } problem { id title category } }
     }
   }
 `;
@@ -187,35 +248,31 @@ export const GET_ME = gql`
         comments replies joinRequests joinAccepted ideaVotes projectFollowed waitlistJoined payIntents weeklyDigest
       }
       problemsPosted {
-        id title category validationCount commentCount createdAt
+        ...ProblemSummary
       }
       builderProfile {
         userId skills experienceLevel availability bio links lookingFor focusAreas timezone
       }
     }
   }
+  ${PROBLEM_SUMMARY}
 `;
 
 export const GET_MY_WAITLIST_ENTRIES = gql`
   query GetMyWaitlistEntries {
     myWaitlistEntries {
-      id projectId email source createdAt
-      project {
-        id title status
-        problem { id title }
-      }
+      id projectId email createdAt
+      project { ...ListedProject }
     }
   }
+  ${LISTED_PROJECT}
 `;
 
 export const GET_TOP_VALIDATED_PROJECTS = gql`
   query GetTopValidatedProjects($limit: Int, $offset: Int) {
-    topValidatedProjects(limit: $limit, offset: $offset) {
-      id title status validationScore waitlistCount payIntentCount createdAt
-      problem { id title }
-      builder { id displayName }
-    }
+    topValidatedProjects(limit: $limit, offset: $offset) { ...ListedProject }
   }
+  ${LISTED_PROJECT}
 `;
 
 export const GET_PROJECT_ANALYTICS = gql`
@@ -223,6 +280,7 @@ export const GET_PROJECT_ANALYTICS = gql`
     projectAnalytics(projectId: $projectId, days: $days) {
       current {
         total voteScore waitlistScore engagementScore
+        inputs { voteCount waitlistCount followerCount commentCount payIntentCount }
       }
       timeline {
         date waitlistCount payIntentCount followerCount voteCount
@@ -242,54 +300,43 @@ export const GET_PROJECT_ANALYTICS = gql`
 
 export const GET_MY_PROJECTS = gql`
   query GetMyProjects {
-    myProjects {
-      id title description status tags createdAt updatedAt
-      collaboratorIds validationScore waitlistCount
-      problem { id title }
-      idea { id title }
-    }
+    myProjects { ...ListedProject pendingJoinRequests { id } }
   }
+  ${LISTED_PROJECT}
+`;
+
+export const GET_USER_PROJECTS = gql`
+  query GetUserProjects($id: ID!) {
+    user(id: $id) { id projects { ...ListedProject } }
+  }
+  ${LISTED_PROJECT}
 `;
 
 export const GET_MY_COLLABORATIONS = gql`
   query GetMyCollaborations {
-    myCollaborations {
-      id title description status tags createdAt updatedAt
-      collaboratorIds
-      builder { id displayName }
-      problem { id title }
-      idea { id title }
-    }
+    myCollaborations { ...ListedProject }
   }
-`;
-
-export const GET_BUILDER_PROFILE = gql`
-  query GetBuilderProfile($userId: ID!) {
-    builderProfile(userId: $userId) {
-      userId skills experienceLevel availability bio links lookingFor focusAreas timezone createdAt updatedAt
-      user { id displayName bio }
-    }
-  }
+  ${LISTED_PROJECT}
 `;
 
 export const GET_BUILDERS = gql`
   query GetBuilders($skill: Skill, $availability: Availability, $limit: Int, $offset: Int) {
-    builders(skill: $skill, availability: $availability, limit: $limit, offset: $offset) {
-      userId skills experienceLevel availability bio links
-      user { id displayName bio }
-    }
+    builders(skill: $skill, availability: $availability, limit: $limit, offset: $offset) { ...ListedBuilder }
   }
+  ${LISTED_BUILDER}
 `;
-
 
 export const SEARCH_ALL = gql`
   query SearchAll($query: String!, $limit: Int) {
     searchAll(query: $query, limit: $limit) {
-      problems { id title description category tags validationCount commentCount createdAt }
-      projects { id title description status tags builderId createdAt builder { id displayName } }
-      builders { userId skills bio user { id displayName } }
+      problems { ...ProblemSummary }
+      projects { ...ListedProject }
+      builders { ...ListedBuilder }
     }
   }
+  ${PROBLEM_SUMMARY}
+  ${LISTED_PROJECT}
+  ${LISTED_BUILDER}
 `;
 
 export const GET_MY_NOTIFICATIONS = gql`

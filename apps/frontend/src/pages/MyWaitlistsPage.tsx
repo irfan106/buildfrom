@@ -1,202 +1,87 @@
-import "./MyWaitlistsPage.css";
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useMutation, useQuery } from "@apollo/client/react";
+import { AccountNav } from "../components/AccountNav";
 import { Button } from "../components/Button";
-import { useQuery, useMutation } from "@apollo/client/react";
-import { Navbar } from "../components/Navbar";
-import { Footer } from "../components/Footer";
 import { EmptyState } from "../components/EmptyState";
-import { ProjectStatusBadge } from "../components/ProjectStatusBadge";
+import { Footer } from "../components/Footer";
+import { Navbar } from "../components/Navbar";
+import { ProjectDemandRow, ProjectDemandSkeleton, type TopProject } from "../components/ProjectDemandRow";
+import { ProjectSuggestions } from "../components/Suggestions";
 import { useToast } from "../context/ToastContext";
-import { GET_MY_WAITLIST_ENTRIES } from "../graphql/queries";
 import { LEAVE_WAITLIST } from "../graphql/mutations";
+import { GET_MY_WAITLIST_ENTRIES } from "../graphql/queries";
+import { usePageTitle } from "../hooks/usePageTitle";
+import { shortDate } from "../lib/format";
 
-type WaitlistProject = {
-  id: string;
-  title: string;
-  status: string;
-  problem?: { id: string; title: string } | null;
-};
-
-type WaitlistEntry = {
-  id: string;
-  projectId: string;
-  email: string;
-  source: string;
-  createdAt: string;
-  project: WaitlistProject;
-};
-
-type WaitlistData = { myWaitlistEntries: WaitlistEntry[] };
-
-const SOURCE_LABELS: Record<string, string> = {
-  PROJECT_PAGE:  "Project page",
-  ACTIVITY_FEED: "Activity feed",
-  OTHER:         "Other",
-};
-
-function relativeDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-}
+type WaitlistEntry = { id: string; projectId: string; email: string; createdAt: string; project: TopProject };
 
 export function MyWaitlistsPage() {
+  usePageTitle("Waitlists");
   const { showToast } = useToast();
-  const [leaving, setLeaving] = useState<string | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
-
-  const { data, loading } = useQuery(GET_MY_WAITLIST_ENTRIES);
-  const [leaveWaitlist] = useMutation(LEAVE_WAITLIST, {
+  const { data, loading, error, refetch } = useQuery<{ myWaitlistEntries: WaitlistEntry[] }>(GET_MY_WAITLIST_ENTRIES, { fetchPolicy: "cache-and-network" });
+  const [leaveWaitlist, { loading: leaving }] = useMutation(LEAVE_WAITLIST, {
     refetchQueries: [{ query: GET_MY_WAITLIST_ENTRIES }],
   });
 
-  const entries = (data as WaitlistData | undefined)?.myWaitlistEntries ?? [];
-
-  async function handleLeave(projectId: string) {
-    setLeaving(projectId);
-    setConfirmId(null);
+  async function handleLeave(entry: WaitlistEntry) {
     try {
-      await leaveWaitlist({ variables: { projectId } });
-      showToast("Left waitlist", "success");
+      await leaveWaitlist({ variables: { projectId: entry.projectId } });
+      showToast(`You left the waitlist for ${entry.project.title}.`, "success");
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : "Failed to leave waitlist", "error");
+      showToast(err instanceof Error ? err.message : "Could not leave the waitlist. Try again.", "error");
     } finally {
-      setLeaving(null);
+      setConfirmId(null);
     }
   }
 
-  const activeCount = entries.filter((e) => e.project.status === "ACTIVE").length;
+  const entries = data?.myWaitlistEntries ?? [];
 
   return (
     <>
       <Navbar />
       <div className="page-shell">
+        <AccountNav />
+        <header className="page-head">
+          <h1 className="page-title page-title--large">Waitlists</h1>
+          <p className="page-lede">Products you want to use. The builder has the email you signed up with.</p>
+        </header>
 
-        {/* Hero */}
-        <div className="wl-hero">
-          <span className="section-pill">My account</span>
-          <h1 className="wl-hero-title">My Waitlists</h1>
-          <p className="wl-hero-sub">
-            {entries.length > 0
-              ? <>{entries.length} waitlist{entries.length !== 1 ? "s" : ""} · {activeCount} active project{activeCount !== 1 ? "s" : ""}</>
-              : "Projects you've joined waitlists for"}
-          </p>
-        </div>
-
-        <div className="wl-layout">
-
-          {/* Main */}
-          <main className="wl-main">
-            {loading ? (
-              <div className="waitlist-entry-list">
-                {Array.from({ length: 3 }).map((_, i) => (
-                  <div key={i} className="waitlist-entry-card wl-skeleton">
-                    <div className="skel-line skel-line--w-60 skel-mb" />
-                    <div className="skel-line skel-line--w-30" />
-                  </div>
-                ))}
-              </div>
-            ) : entries.length === 0 ? (
-              <EmptyState
-                icon="📋"
-                title="No waitlists yet"
-                description="Join a project's waitlist to get notified when it launches."
-                action={<Button to="/discover">Discover projects</Button>}
+        {loading && !data ? (
+          <ProjectDemandSkeleton rows={2} />
+        ) : error && !data ? (
+          <EmptyState title="Your waitlists did not load" description="Check your connection, then try again." action={{ label: "Try again", onClick: () => { refetch(); } }} />
+        ) : entries.length === 0 ? (
+          <>
+            <EmptyState
+              title="You are not on a waitlist"
+              description="Joining one shows the builder that somebody wants the thing. It counts for half of a project's score."
+              action={<Button to="/discover">Browse projects</Button>}
+            />
+            <ProjectSuggestions />
+          </>
+        ) : (
+          <div className="problem-list">
+            {entries.map((entry) => (
+              <ProjectDemandRow
+                key={entry.id}
+                project={entry.project}
+                foot={confirmId === entry.id ? (
+                  <>
+                    <span>Give up your place?</span>
+                    <Button destructive size="sm" onClick={() => handleLeave(entry)} loading={leaving}>Leave waitlist</Button>
+                    <Button variant="outlined" size="sm" onClick={() => setConfirmId(null)}>Stay</Button>
+                  </>
+                ) : (
+                  <>
+                    <Button variant="outlined" size="sm" onClick={() => setConfirmId(entry.id)} aria-label={`Leave the waitlist for ${entry.project.title}`}>Leave</Button>
+                    <span>You joined {shortDate(entry.createdAt)} as {entry.email}</span>
+                  </>
+                )}
               />
-            ) : (
-              <div className="waitlist-entry-list">
-                {entries.map((entry) => (
-                  <div
-                    key={entry.id}
-                    className={`waitlist-entry-card wl-entry-card--${entry.project.status.toLowerCase()}`}
-                  >
-                    <div className="waitlist-entry-main">
-                      <div className="waitlist-entry-header">
-                        <Link to={`/projects/${entry.project.id}`} className="waitlist-entry-title">
-                          {entry.project.title}
-                        </Link>
-                        <ProjectStatusBadge status={entry.project.status} />
-                      </div>
-
-                      {entry.project.problem && (
-                        <p className="waitlist-entry-problem">↳ {entry.project.problem.title}</p>
-                      )}
-
-                      <div className="waitlist-entry-meta">
-                        <span>Joined {relativeDate(entry.createdAt)}</span>
-                        <span className="waitlist-entry-meta-sep">·</span>
-                        <span>{entry.email}</span>
-                        <span className="waitlist-entry-meta-sep">·</span>
-                        <span className="source-pill">{SOURCE_LABELS[entry.source] ?? entry.source}</span>
-                      </div>
-                    </div>
-
-                    <div className="wl-entry-actions">
-                      {confirmId === entry.projectId ? (
-                        <>
-                          <Button
-                            variant="contained"
-                            destructive
-                            size="sm"
-                            onClick={() => handleLeave(entry.projectId)}
-                            disabled={leaving === entry.projectId}
-                          >
-                            {leaving === entry.projectId ? "Leaving…" : "Confirm leave"}
-                          </Button>
-                          <Button
-                            variant="outlined"
-                            size="sm"
-                            onClick={() => setConfirmId(null)}
-                          >
-                            Cancel
-                          </Button>
-                        </>
-                      ) : (
-                        <button
-                          type="button"
-                          className="waitlist-leave-btn"
-                          onClick={() => setConfirmId(entry.projectId)}
-                          disabled={leaving === entry.projectId}
-                        >
-                          Leave
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </main>
-
-          {/* Sidebar */}
-          <aside className="wl-sidebar">
-            {entries.length > 0 && (
-              <div className="wl-sidebar-card">
-                <p className="wl-sidebar-title">Overview</p>
-                <dl className="wl-stats">
-                  <div className="wl-stat-row">
-                    <dt>Waitlists</dt>
-                    <dd>{entries.length}</dd>
-                  </div>
-                  <div className="wl-stat-row">
-                    <dt>Active projects</dt>
-                    <dd className="wl-stat-active">{activeCount}</dd>
-                  </div>
-                </dl>
-              </div>
-            )}
-
-            <div className="wl-sidebar-card wl-sidebar-card--tip">
-              <p className="wl-sidebar-title">What is a waitlist?</p>
-              <p className="wl-sidebar-tip-text">
-                Builders use waitlists to gauge demand before launch. Being on one means you'll hear first when the product ships.
-              </p>
-            </div>
-
-            <Link to="/discover" className="wl-discover-cta">
-              Discover more projects →
-            </Link>
-          </aside>
-        </div>
+            ))}
+          </div>
+        )}
       </div>
       <Footer />
     </>

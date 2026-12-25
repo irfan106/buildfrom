@@ -1,12 +1,20 @@
 import { Firestore } from "firebase-admin/firestore";
 import { UserRecord, ProblemRecord, BuilderProfileRecord, NotificationPrefsRecord, DEFAULT_NOTIF_PREFS } from "../types.js";
 import { listFollowedProjectIds } from "./projectFollowers.js";
-import { listProjectsByIds } from "./projects.js";
+import { docToProblem, toProblemGQL } from "./problems.js";
+import { listProjectsByBuilder, listProjectsByIds } from "./projects.js";
 
 type UserGQL = UserRecord & {
   problemsPosted: ProblemRecord[];
   builderProfile: () => Promise<(BuilderProfileRecord & { user: () => Promise<UserRecord | null> }) | null>;
   followedProjects: () => Promise<unknown[]>;
+  projects: () => Promise<unknown[]>;
+};
+
+const PRIVATE_FIELDS = {
+  email: null,
+  notificationPrefs: { ...DEFAULT_NOTIF_PREFS },
+  interests: [] as string[],
 };
 
 async function fetchUserGQL(
@@ -22,27 +30,25 @@ async function fetchUserGQL(
     .collection("problems")
     .where("userId", "==", id)
     .orderBy("createdAt", "desc")
-    .limit(10)
+    .limit(50)
     .get();
 
-  const problemsPosted: ProblemRecord[] = problemsSnap.docs.map((d) => {
-    const pdata = d.data() as Omit<ProblemRecord, "id">;
-    return { id: d.id, ...pdata };
-  });
+  const problemsPosted = problemsSnap.docs.map((d) => toProblemGQL(docToProblem(d), viewerId ?? null, db));
 
   const isSelf = viewerId === id;
 
   return {
     id,
     ...data,
+    email: isSelf ? data.email : null,
     location: data.location ?? null,
     website:  data.website  ?? null,
     github:   data.github   ?? null,
     twitter:  data.twitter  ?? null,
-    notificationPrefs: { ...DEFAULT_NOTIF_PREFS, ...(data.notificationPrefs ?? {}) },
+    notificationPrefs: { ...DEFAULT_NOTIF_PREFS, ...(isSelf ? data.notificationPrefs ?? {} : {}) },
     profileVisibility: data.profileVisibility ?? "PUBLIC",
     onboarded: data.onboarded ?? false,
-    interests: data.interests ?? [],
+    interests: isSelf ? data.interests ?? [] : [],
     problemsPosted,
     builderProfile: async () => {
       const bpDoc = await db.collection("builderProfiles").doc(id).get();
@@ -61,15 +67,17 @@ async function fetchUserGQL(
       const ids = await listFollowedProjectIds(id, db);
       return listProjectsByIds(ids, id, db);
     },
+    projects: () => listProjectsByBuilder(id, viewerId ?? null, db),
   };
 }
 
 export async function getUser(
   id: string,
+  viewerId: string | null,
   db: Firestore | null
 ): Promise<UserGQL | null> {
   if (!db) return null;
-  return fetchUserGQL(id, db);
+  return fetchUserGQL(id, db, viewerId ?? undefined);
 }
 
 export async function getMe(
@@ -96,6 +104,7 @@ export async function getMe(
       problemsPosted: [],
       builderProfile: async () => null,
       followedProjects: async () => [],
+      projects: async () => [],
     };
   }
   return (await fetchUserGQL(userId, db, userId)) ?? {
@@ -115,6 +124,7 @@ export async function getMe(
     problemsPosted: [],
     builderProfile: async () => null,
     followedProjects: async () => [],
+    projects: async () => [],
   };
 }
 
@@ -124,11 +134,12 @@ export async function updateNotificationPrefs(
   input: Partial<NotificationPrefsRecord>,
   db: Firestore
 ): Promise<UserGQL> {
-  const userRef = db.collection("users").doc(userId);
-  const snap = await userRef.get();
-  const existing: Partial<NotificationPrefsRecord> = (snap.data() as any)?.notificationPrefs ?? {};
-  const merged = { ...DEFAULT_NOTIF_PREFS, ...existing, ...input };
-  await userRef.set({ notificationPrefs: merged, updatedAt: new Date().toISOString() }, { merge: true });
+  // Writes only the switches that changed, so two quick changes cannot undo each other.
+  const changed = Object.fromEntries(Object.entries(input).filter(([, on]) => typeof on === "boolean"));
+  await db.collection("users").doc(userId).set(
+    { notificationPrefs: changed, updatedAt: new Date().toISOString() },
+    { merge: true }
+  );
   return (await fetchUserGQL(userId, db, userId))!;
 }
 
@@ -195,6 +206,7 @@ export async function deleteMyAccount(userId: string, db: Firestore): Promise<bo
     deleteWhere("joinRequests", "userId", userId),
     deleteWhere("notifications", "userId", userId),
     deleteWhere("builderProfiles", "userId", userId),
+    deleteWhere("savedProblems", "userId", userId),
     deleteWhere("commentReactions", "userId", userId),
   ]);
 
@@ -222,14 +234,15 @@ export async function searchUsers(query: string, limit: number = 5, db: Firestor
     .endAt(query + "")
     .limit(limit)
     .get();
-  return snap.docs.map((d) => ({ id: d.id, ...d.data() } as UserRecord));
+  return snap.docs.map((d) => ({ id: d.id, ...d.data(), ...PRIVATE_FIELDS } as UserRecord));
 }
 
+/** Looks up someone else's public profile. Never returns their email or settings. */
 export async function getUserById(userId: string, db: Firestore): Promise<UserRecord | null> {
   const doc = await db.collection("users").doc(userId).get();
   if (!doc.exists) return null;
   const data = doc.data() as Omit<UserRecord, "id">;
-  return { id: userId, ...data };
+  return { id: userId, ...data, ...PRIVATE_FIELDS };
 }
 
 export async function updateUserProfile(
@@ -245,6 +258,7 @@ export async function updateUserProfile(
 ): Promise<UserGQL> {
   const now = new Date().toISOString();
   const userRef = db.collection("users").doc(userId);
+  const existing = await userRef.get();
 
   await userRef.set(
     {
@@ -255,7 +269,7 @@ export async function updateUserProfile(
       ...(website   !== undefined && { website }),
       ...(github    !== undefined && { github }),
       ...(twitter   !== undefined && { twitter }),
-      createdAt: now,
+      ...(!existing.data()?.createdAt && { createdAt: now }),
       updatedAt: now
     },
     { merge: true }
@@ -276,10 +290,7 @@ export async function updateUserProfile(
     .limit(10)
     .get();
 
-  const problemsPosted: ProblemRecord[] = problemsSnap.docs.map((d) => {
-    const pdata = d.data() as Omit<ProblemRecord, "id">;
-    return { id: d.id, ...pdata };
-  });
+  const problemsPosted = problemsSnap.docs.map((d) => toProblemGQL(docToProblem(d), userId, db));
 
   return {
     id: userId,
@@ -301,5 +312,6 @@ export async function updateUserProfile(
       const ids = await listFollowedProjectIds(userId, db);
       return listProjectsByIds(ids, userId, db);
     },
+    projects: () => listProjectsByBuilder(userId, userId, db),
   };
 }

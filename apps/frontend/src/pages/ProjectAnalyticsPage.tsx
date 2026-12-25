@@ -1,216 +1,153 @@
 import "../styles/detail-page.css";
-import { useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import "./ProjectAnalyticsPage.css";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useQuery } from "@apollo/client/react";
-import { Navbar } from "../components/Navbar";
+import { CombinedGraphQLErrors } from "@apollo/client/errors";
+import { Avatar } from "../components/Avatar";
+import { Button } from "../components/Button";
+import { DailyBars } from "../components/DailyBars";
 import { EmptyState } from "../components/EmptyState";
-import { AnalyticsKpiCard } from "../components/AnalyticsKpiCard";
-import { AnalyticsTimelineChart } from "../components/AnalyticsTimelineChart";
-import type { TimePoint } from "../components/AnalyticsTimelineChart";
-import { WaitlistTable } from "../components/WaitlistTable";
-import { PayIntentTable } from "../components/PayIntentTable";
+import { Footer } from "../components/Footer";
+import { ListSkeleton } from "../components/ListSkeleton";
+import { Navbar } from "../components/Navbar";
+import { PayIntentTable, type PayIntent } from "../components/PayIntentTable";
+import { ScoreParts } from "../components/ProjectDemandRow";
+import { ScoreRows, type ScoreBreakdown } from "../components/ScoreRows";
+import { getScoreTier } from "../components/ValidationScoreBadge";
+import { SOURCE_LABELS, WaitlistTable, type WaitlistEntry } from "../components/WaitlistTable";
+import { useToast } from "../context/ToastContext";
 import { GET_PROJECT_ANALYTICS } from "../graphql/queries";
+import { usePageTitle } from "../hooks/usePageTitle";
+import { downloadFile, toCsv } from "../lib/csv";
 
-type WaitlistEntry = {
-  id: string;
-  email: string;
-  source: string;
-  createdAt: string;
-};
-
-type PayIntent = {
-  id: string;
-  priceWillingness: string | null;
-  note: string | null;
-  createdAt: string;
-  user: { id: string; displayName: string };
-};
-
-type AnalyticsProject = {
-  id: string;
-  title: string;
-  isBuilder: boolean;
-  validationScore: number;
-  waitlistCount: number;
-  payIntentCount: number;
-  followerCount: number;
-  waitlistEntries: WaitlistEntry[];
-  payIntents: PayIntent[];
-};
-
-type Current = {
-  total: number;
-  voteScore: number;
-  waitlistScore: number;
-  engagementScore: number;
-};
+type TimePoint = { date: string; waitlistCount: number; payIntentCount: number; followerCount: number; voteCount: number };
 
 type AnalyticsData = {
   projectAnalytics: {
-    project: AnalyticsProject;
-    current: Current;
+    project: {
+      id: string;
+      title: string;
+      waitlistCount: number;
+      payIntentCount: number;
+      followerCount: number;
+      waitlistEntries: WaitlistEntry[];
+      payIntents: PayIntent[];
+    };
+    current: ScoreBreakdown;
     timeline: TimePoint[];
   };
 };
 
-type Tab = "overview" | "waitlist" | "payintents";
-
-function scoreTierLabel(score: number): string {
-  if (score <= 30) return "Early signal";
-  if (score <= 60) return "Validating";
-  if (score <= 85) return "Strong demand";
-  return "Highly validated";
-}
-
-function timelineSum(timeline: TimePoint[], metric: keyof Omit<TimePoint, "date">): number {
-  return timeline.reduce((sum, p) => sum + p[metric], 0);
-}
+const VIEWS = ["overview", "waitlist", "pay"] as const;
 
 export function ProjectAnalyticsPage() {
   const { id } = useParams<{ id: string }>();
-  const [tab, setTab] = useState<Tab>("overview");
+  const { showToast } = useToast();
+  const [params, setParams] = useSearchParams();
+  const view = VIEWS.find((v) => v === params.get("view")) ?? "overview";
+  const { data, loading, error } = useQuery<AnalyticsData>(GET_PROJECT_ANALYTICS, { variables: { projectId: id, days: 30 } });
 
-  const { data, loading, error } = useQuery(GET_PROJECT_ANALYTICS, {
-    variables: { projectId: id, days: 30 },
-  });
+  const analytics = data?.projectAnalytics;
+  usePageTitle(analytics ? `Analytics for ${analytics.project.title}` : "Analytics");
 
   if (loading) {
     return (
       <>
         <Navbar />
-        <div className="page-shell">
-          <div className="analytics-layout">
-            <div className="skeleton" style={{ height: "0.875rem", width: "120px", marginBottom: "1.75rem" }} />
-            <div className="skeleton" style={{ height: "1.6rem", width: "200px", marginBottom: "0.4rem" }} />
-            <div className="skeleton" style={{ height: "0.875rem", width: "280px", marginBottom: "1.75rem" }} />
-            <div className="analytics-tabs analytics-tabs--skeleton">
-              {["Overview", "Waitlist", "Pay Intents"].map((t) => (
-                <span key={t} className="analytics-tab" style={{ pointerEvents: "none", opacity: 0.35 }}>{t}</span>
-              ))}
-            </div>
-            <div className="kpi-grid">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="kpi-card">
-                  <div className="skeleton" style={{ height: "0.625rem", width: "55%", marginBottom: "0.5rem" }} />
-                  <div className="skeleton" style={{ height: "1.75rem", width: "40%" }} />
-                </div>
-              ))}
-            </div>
-            <div className="analytics-chart-card">
-              <div className="skeleton" style={{ height: "200px", borderRadius: "4px" }} />
-            </div>
-          </div>
-        </div>
+        <div className="page-shell"><ListSkeleton rows={4} /></div>
       </>
     );
   }
 
-  const analytics = (data as AnalyticsData | undefined)?.projectAnalytics;
-
   if (error || !analytics) {
-    const forbidden = error?.message?.includes("FORBIDDEN");
+    const forbidden = CombinedGraphQLErrors.is(error) && error.errors.some((e) => e.extensions?.code === "FORBIDDEN");
     return (
       <>
         <Navbar />
         <div className="page-shell">
           <EmptyState
-            icon={forbidden ? "🔒" : "⚠️"}
-            title={forbidden ? "Builder access only" : "Error loading analytics"}
-            description={
-              forbidden
-                ? "Only the project builder can view analytics."
-                : (error?.message ?? "Failed to load analytics data.")
-            }
+            page
+            title={forbidden ? "Only the builder can see this" : "Analytics did not load"}
+            description={forbidden ? "Sign in with the account that started the project." : "Check your connection and reload the page."}
+            action={<Button variant="outlined" to={`/projects/${id}`}>Back to project</Button>}
           />
         </div>
+        <Footer />
       </>
     );
   }
 
   const { project, current, timeline } = analytics;
+  const { waitlistEntries, payIntents } = project;
+  const tabs = { overview: "Overview", waitlist: "Waitlist", pay: "Would pay" };
+  const counts = { overview: null, waitlist: project.waitlistCount, pay: project.payIntentCount };
+  const series = (key: Exclude<keyof TimePoint, "date">) => timeline.map((p) => ({ date: p.date, count: p[key] }));
 
-  const waitlistNew = timelineSum(timeline, "waitlistCount");
-  const payIntentNew = timelineSum(timeline, "payIntentCount");
-  const followerNew = timelineSum(timeline, "followerCount");
+  function show(next: string) {
+    setParams(next === "overview" ? {} : { view: next }, { replace: true });
+  }
+
+  function download() {
+    const rows = waitlistEntries.map((e) => [e.email, SOURCE_LABELS[e.source] ?? SOURCE_LABELS.OTHER, e.createdAt]);
+    const slug = project.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    downloadFile(`${slug || "project"}-waitlist.csv`, toCsv([["Email", "Signed up from", "Date"], ...rows]), "text/csv");
+    showToast("CSV downloaded.", "success");
+  }
 
   return (
     <>
       <Navbar />
       <div className="page-shell">
-        <div className="analytics-layout">
-          <Link to={`/projects/${project.id}`} className="detail-back">
-            ← Back to project
-          </Link>
-
-          <div className="analytics-header">
-            <h2 className="analytics-page-title">Analytics</h2>
-            <p className="analytics-project-name">{project.title}</p>
+        <Link to={`/projects/${project.id}`} className="detail-back">Back to project</Link>
+        <header className="analytics-head">
+          <Avatar name={project.title} size="xl" square />
+          <div>
+            <h1 className="detail-title">{project.title}</h1>
+            <p className="page-lede">Who is waiting for it, and who would pay.</p>
           </div>
+        </header>
 
-          <div className="analytics-tabs" role="tablist">
-            {(["overview", "waitlist", "payintents"] as Tab[]).map((t) => {
-              const labels: Record<Tab, string> = {
-                overview: "Overview",
-                waitlist: `Waitlist (${project.waitlistEntries.length})`,
-                payintents: `Pay Intents (${project.payIntents.length})`,
-              };
-              return (
-                <button
-                  key={t}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === t}
-                  className={`analytics-tab ${tab === t ? "analytics-tab--active" : ""}`}
-                  onClick={() => setTab(t)}
-                >
-                  {labels[t]}
-                </button>
-              );
-            })}
+        <div className="list-bar">
+          <div className="tabs" role="group" aria-label="What to show">
+            {VIEWS.map((v) => (
+              <button key={v} type="button" className="tab" aria-pressed={view === v} onClick={() => show(v)}>
+                {tabs[v]}{counts[v] !== null && <span className="tab-count">{counts[v]}</span>}
+              </button>
+            ))}
           </div>
-
-          {tab === "overview" && (
+          {view === "waitlist" && waitlistEntries.length > 0 && (
             <>
-              <div className="kpi-grid">
-                <AnalyticsKpiCard
-                  label="Validation Score"
-                  value={current.total}
-                  subtext={scoreTierLabel(current.total)}
-                  subtextType="neutral"
-                />
-                <AnalyticsKpiCard
-                  label="Waitlist Signups"
-                  value={project.waitlistCount}
-                  subtext={waitlistNew > 0 ? `+${waitlistNew} last 30 days` : undefined}
-                  subtextType="up"
-                />
-                <AnalyticsKpiCard
-                  label="Pay Intents"
-                  value={project.payIntentCount}
-                  subtext={payIntentNew > 0 ? `+${payIntentNew} last 30 days` : undefined}
-                  subtextType="up"
-                />
-                <AnalyticsKpiCard
-                  label="Followers"
-                  value={project.followerCount}
-                  subtext={followerNew > 0 ? `+${followerNew} last 30 days` : undefined}
-                  subtextType="up"
-                />
-              </div>
-
-              <AnalyticsTimelineChart timeline={timeline} />
+              {project.waitlistCount > waitlistEntries.length && <span className="list-count">Newest {waitlistEntries.length} shown</span>}
+              <Button size="sm" variant="outlined" className="analytics-download" onClick={download}>Download CSV</Button>
             </>
           )}
-
-          {tab === "waitlist" && (
-            <WaitlistTable entries={project.waitlistEntries} />
-          )}
-
-          {tab === "payintents" && (
-            <PayIntentTable intents={project.payIntents} />
-          )}
         </div>
+
+        {view === "overview" && (
+          <div className="analytics-overview">
+            <section className="analytics-score" aria-label="Validation score">
+              <p className="detail-number"><strong>{current.total}</strong> {getScoreTier(current.total).label}</p>
+              <ScoreParts breakdown={current} />
+              <ScoreRows breakdown={current} />
+            </section>
+            <div className="analytics-days">
+              <DailyBars title="On the waitlist" unit="signup" total={project.waitlistCount} days={series("waitlistCount")} />
+              <DailyBars title="Would pay" unit="answer" total={project.payIntentCount} days={series("payIntentCount")} />
+              <DailyBars title="Followers" unit="follower" total={project.followerCount} days={series("followerCount")} />
+              <DailyBars title="Votes on the idea" unit="vote" total={current.inputs.voteCount} days={series("voteCount")} />
+            </div>
+          </div>
+        )}
+
+        {view === "waitlist" && (waitlistEntries.length > 0
+          ? <WaitlistTable entries={waitlistEntries} />
+          : <EmptyState title="Nobody is waiting yet" description="Share the project page to get the first signups." action={<Button to={`/projects/${project.id}`}>Open the project page</Button>} />)}
+
+        {view === "pay" && (payIntents.length > 0
+          ? <PayIntentTable intents={payIntents} />
+          : <EmptyState title="Nobody said they would pay yet" description="People can say so on the project page, with a price and a note." action={<Button to={`/projects/${project.id}`}>Open the project page</Button>} />)}
       </div>
+      <Footer />
     </>
   );
 }

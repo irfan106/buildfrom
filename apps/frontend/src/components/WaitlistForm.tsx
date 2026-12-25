@@ -24,7 +24,7 @@ export function WaitlistForm({ projectId, onJoined }: Props) {
       await joinWaitlist({
         variables: { input: { projectId, email: trimmed, source: "PROJECT_PAGE" } },
       });
-      showToast("You're on the waitlist!", "success");
+      showToast("You are on the waitlist.", "success");
       onJoined(trimmed);
     } catch (err: unknown) {
       showToast(err instanceof Error ? err.message : "Failed to join waitlist", "error");

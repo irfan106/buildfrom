@@ -9,14 +9,14 @@ The platform where validated problems meet builders ready to ship. Post problems
 - **Frontend** — React 19 · TypeScript · Vite · Apollo Client · React Router v6
 - **Backend** — Express · GraphQL (`graphql-http`) · `tsx watch`
 - **Auth & Data** — Firebase Web SDK + `firebase-admin` + Firestore
-- **Design** — Sage green + warm gold theme. Lora (display) + Inter (body). See [DESIGN.md](DESIGN.md).
+- **Design** — Light theme, white pages with a WebGL silk ribbon, votes and scores drawn from live data. Mona Sans. See [DESIGN.md](DESIGN.md).
 
 ## Project structure
 
 ```text
 apps/
   backend/    Express + GraphQL API + Firebase Admin + per-domain resolvers
-  frontend/   React SPA — 27 pages, 40+ components, full design system
+  frontend/   React SPA — pages, components and design system
 ```
 
 See [CLAUDE.md](CLAUDE.md) for the architecture deep-dive.
@@ -56,7 +56,10 @@ npm.cmd run dev:backend   # Express on http://localhost:4000
 ## Features
 
 ### Problems
-- Community-curated problem feed with upvotes ("I face this too")
+- Homepage search that shows who already has a problem while you type it
+- Problem feed with voting, sorting, and category and tag filters kept in the address
+- Save problems, share them, and pick topics to see first
+- Similar problems suggested while posting, to avoid duplicates
 - Threaded comments with replies
 - Problem detail page with ideas section + best-idea selection
 
@@ -69,7 +72,7 @@ npm.cmd run dev:backend   # Express on http://localhost:4000
 - Builder profiles + builder directory
 - Build-in-public project updates with milestones
 - Project timeline + status badges (idea / building / launched)
-- Project analytics: follower growth, waitlist signups, pay-intents
+- Project analytics: follower growth, waitlist signups, pay-intents, waitlist CSV export
 
 ### Validation signals
 - Waitlists (sign up for a project's launch)
@@ -82,7 +85,7 @@ npm.cmd run dev:backend   # Express on http://localhost:4000
 - Notifications on join requests, comments, idea votes (backend events)
 
 ### Pages
-- Landing, Feed, Discover, Problem detail, Project detail, Builders directory, Builder profile, Profile, Login, Post a problem
+- Landing, Feed, Saved problems, Discover, Problem detail, Project detail, Builders directory, Builder profile, Profile, Login, Post a problem
 - My Projects / My Waitlists / My Join Requests / My Following / Builder Profile editor / Project Analytics
 - About, Contact (with feedback form), 7 legal pages (Privacy, Terms, Content Guidelines, Cookies, Copyright, Data Rights, Acceptable Use)
 

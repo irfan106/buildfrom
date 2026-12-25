@@ -1,137 +1,157 @@
 import "./NotificationsPage.css";
-import { useQuery, useMutation } from "@apollo/client/react";
-import { Link } from "react-router-dom";
-import { Navbar } from "../components/Navbar";
-import { Footer } from "../components/Footer";
+import { Link, useSearchParams } from "react-router-dom";
+import { useMutation, useQuery } from "@apollo/client/react";
 import { Button } from "../components/Button";
-import { GET_MY_NOTIFICATIONS, GET_UNREAD_COUNT } from "../graphql/queries";
+import { EmptyState } from "../components/EmptyState";
+import { Footer } from "../components/Footer";
+import { ListSkeleton } from "../components/ListSkeleton";
+import { Navbar } from "../components/Navbar";
 import { MARK_ALL_NOTIFICATIONS_READ, MARK_NOTIFICATION_READ } from "../graphql/mutations";
+import { GET_MY_NOTIFICATIONS, GET_UNREAD_COUNT } from "../graphql/queries";
+import { usePageTitle } from "../hooks/usePageTitle";
+import { relativeTime } from "../lib/format";
 
-const TYPE_ICONS: Record<string, string> = {
-  COMMENT:          "💬",
-  REPLY:            "↩",
-  JOIN_REQUEST:     "🤝",
-  JOIN_ACCEPTED:    "✓",
-  IDEA_VOTED:       "✦",
-  PROJECT_FOLLOWED: "⭐",
-  WAITLIST_JOINED:  "📋",
-  PAY_INTENT:       "💳",
+type Notification = {
+  id: string;
+  type: string;
+  title: string;
+  body: string;
+  link?: string | null;
+  readAt?: string | null;
+  createdAt: string;
 };
 
-function timeAgo(iso: string): string {
-  const diff = Date.now() - new Date(iso).getTime();
-  const mins = Math.floor(diff / 60000);
-  if (mins < 1) return "just now";
-  if (mins < 60) return `${mins}m ago`;
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}h ago`;
-  return `${Math.floor(hrs / 24)}d ago`;
+/** What a notification is about. The icon and color tell them apart in the list. */
+const KINDS = [
+  {
+    id: "comments", label: "Comments", hue: "hue-0", types: ["COMMENT", "REPLY", "MENTION"],
+    about: "Somebody comments on your problem, replies to you or mentions you.",
+    icon: "M3 4.5h14v9H9l-4 3.5v-3.5H3z",
+  },
+  {
+    id: "ideas", label: "Votes and ideas", hue: "hue-2", types: ["PROBLEM_VOTED", "IDEA_POSTED", "IDEA_VOTED", "BEST_IDEA"],
+    about: "Your problem gets a vote or an idea, or your idea is picked.",
+    icon: "M10 4l6.5 11h-13z",
+  },
+  {
+    id: "projects", label: "Projects", hue: "hue-1", types: ["JOIN_REQUEST", "JOIN_ACCEPTED", "JOIN_REJECTED", "PROJECT_FOLLOWED", "PROJECT_UPDATE", "WAITLIST_JOINED", "PAY_INTENT"],
+    about: "Somebody joins your waitlist, would pay or asks to work with you.",
+    icon: "M10 9.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM4 16.5c.6-3 3-4.5 6-4.5s5.4 1.5 6 4.5",
+  },
+];
+
+function kindOf(type: string) {
+  return KINDS.find((k) => k.types.includes(type)) ?? KINDS[2];
 }
 
-function groupByDay(notifications: any[]): { label: string; items: any[] }[] {
-  const groups: Record<string, any[]> = {};
-  notifications.forEach((n) => {
-    const d = new Date(n.createdAt);
-    const today = new Date();
-    const yesterday = new Date(today);
-    yesterday.setDate(today.getDate() - 1);
-    let label: string;
-    if (d.toDateString() === today.toDateString()) label = "Today";
-    else if (d.toDateString() === yesterday.toDateString()) label = "Yesterday";
-    else label = d.toLocaleDateString("en-US", { month: "long", day: "numeric" });
-    if (!groups[label]) groups[label] = [];
-    groups[label].push(n);
-  });
-  return Object.entries(groups).map(([label, items]) => ({ label, items }));
+function KindIcon({ kind }: { kind: (typeof KINDS)[number] }) {
+  return <span className={`notif-icon ${kind.hue}`} aria-hidden="true"><svg viewBox="0 0 20 20"><path d={kind.icon} /></svg></span>;
+}
+
+function dayLabel(iso: string) {
+  const day = new Date(iso);
+  const today = new Date();
+  const yesterday = new Date(today);
+  yesterday.setDate(today.getDate() - 1);
+  if (day.toDateString() === today.toDateString()) return "Today";
+  if (day.toDateString() === yesterday.toDateString()) return "Yesterday";
+  return day.toLocaleDateString("en-US", { month: "long", day: "numeric" });
+}
+
+function groupByDay(notifications: Notification[]) {
+  const groups = new Map<string, Notification[]>();
+  for (const n of notifications) {
+    const label = dayLabel(n.createdAt);
+    groups.set(label, [...(groups.get(label) ?? []), n]);
+  }
+  return [...groups];
+}
+
+/** Today and yesterday are in the heading, so the row only needs the hour. */
+function timeLabel(iso: string) {
+  return Date.now() - Date.parse(iso) < 3_600_000 ? relativeTime(iso) : new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 }
 
 export function NotificationsPage() {
-  const { data, loading, refetch } = useQuery(GET_MY_NOTIFICATIONS, { variables: { limit: 50 } });
-  const [markRead] = useMutation(MARK_NOTIFICATION_READ, { refetchQueries: [{ query: GET_UNREAD_COUNT }] });
-  const [markAll] = useMutation(MARK_ALL_NOTIFICATIONS_READ, {
-    onCompleted: () => refetch(),
-    refetchQueries: [{ query: GET_UNREAD_COUNT }],
-  });
+  usePageTitle("Notifications");
+  const [params, setParams] = useSearchParams();
+  const { data, loading, error, refetch } = useQuery<{ myNotifications: Notification[] }>(GET_MY_NOTIFICATIONS, { variables: { limit: 50 }, fetchPolicy: "cache-and-network" });
+  const refetchQueries = [{ query: GET_UNREAD_COUNT }, { query: GET_MY_NOTIFICATIONS, variables: { limit: 50 } }];
+  const [markRead] = useMutation(MARK_NOTIFICATION_READ, { refetchQueries });
+  const [markAll, { loading: marking }] = useMutation(MARK_ALL_NOTIFICATIONS_READ, { refetchQueries });
 
-  const notifications: any[] = (data as any)?.myNotifications ?? [];
-  const unread = notifications.filter((n: any) => !n.readAt).length;
-  const groups = groupByDay(notifications);
+  const all = data?.myNotifications ?? [];
+  const unread = all.filter((n) => !n.readAt);
+  const filters = [
+    { id: "", label: "All", items: all },
+    { id: "unread", label: "Unread", items: unread },
+    ...KINDS.map((k) => ({ id: k.id, label: k.label, items: all.filter((n) => kindOf(n.type) === k) })),
+  ].filter((f) => f.id === "" || f.items.length > 0);
+  const filter = filters.find((f) => f.id === params.get("show")) ?? filters[0];
 
   return (
     <>
       <Navbar />
-      <div className="page-shell notif-shell">
-        <div className="notif-header">
-          <div>
-            <span className="section-pill">Account</span>
-            <h1 className="notif-heading">Notifications</h1>
-            {unread > 0 && <p className="notif-sub">{unread} unread</p>}
-          </div>
-          {unread > 0 && (
-            <Button variant="outlined" size="sm" onClick={() => markAll()}>
-              Mark all read
-            </Button>
-          )}
-        </div>
+      <div className="page-shell">
+        <header className="page-head row-split">
+          <h1 className="page-title page-title--large">Notifications</h1>
+          {unread.length > 0 && <Button variant="outlined" onClick={() => markAll()} loading={marking}>Mark all as read</Button>}
+        </header>
 
-        {loading && (
-          <div className="notif-loading">
-            {[1, 2, 3, 4, 5].map((n) => <div key={n} className="notif-skeleton" />)}
-          </div>
-        )}
-
-        {!loading && notifications.length === 0 && (
-          <div className="notif-empty">
-            <span className="notif-empty-icon">🔔</span>
-            <h3>Nothing yet</h3>
-            <p>You'll see comments, join requests, idea votes, and other activity here.</p>
-            <Link to="/feed">Browse the feed →</Link>
-          </div>
-        )}
-
-        {!loading && groups.map(({ label, items }) => (
-          <section key={label} className="notif-group">
-            <h2 className="notif-group-label">{label}</h2>
-            <ul className="notif-list">
-              {items.map((n: any) => (
-                <li key={n.id}>
-                  {n.link ? (
-                    <Link
-                      to={n.link}
-                      className={`notif-item${n.readAt ? "" : " notif-item--unread"}`}
-                      onClick={() => !n.readAt && markRead({ variables: { id: n.id } })}
-                    >
-                      <NotifContent n={n} />
-                    </Link>
-                  ) : (
-                    <div
-                      className={`notif-item${n.readAt ? "" : " notif-item--unread"}`}
-                      onClick={() => !n.readAt && markRead({ variables: { id: n.id } })}
-                    >
-                      <NotifContent n={n} />
-                    </div>
-                  )}
-                </li>
+        {loading && !data ? (
+          <ListSkeleton rows={5} />
+        ) : error && !data ? (
+          <EmptyState title="Notifications did not load" description="Check your connection, then try again." action={{ label: "Try again", onClick: () => { refetch(); } }} />
+        ) : all.length === 0 ? (
+          <>
+            <EmptyState
+              title="Nothing yet"
+              description="Post a problem or start a project, and you hear here when people respond."
+              action={<Button to="/post">Post a problem</Button>}
+            />
+            <section className="page-section">
+              <h2 className="page-section-title">What you will hear about</h2>
+              <ul className="notif-kinds">
+                {KINDS.map((k) => <li key={k.id}><KindIcon kind={k} /><h3>{k.label}</h3><p>{k.about}</p></li>)}
+              </ul>
+            </section>
+          </>
+        ) : (
+          <>
+            <div className="tabs" role="group" aria-label="Which notifications">
+              {filters.map((f) => (
+                <button key={f.id} type="button" className="tab" aria-pressed={f === filter} onClick={() => setParams(f.id ? { show: f.id } : {}, { replace: true })}>
+                  {f.label}<span className="tab-count">{f.items.length}</span>
+                </button>
               ))}
-            </ul>
-          </section>
-        ))}
+            </div>
+            {groupByDay(filter.items).map(([label, items]) => (
+              <section key={label} className="notif-day">
+                <h2>{label}</h2>
+                <div className="problem-list">
+                  {items.map((n) => {
+                    const read = () => { if (!n.readAt) markRead({ variables: { id: n.id } }); };
+                    return (
+                      <article key={n.id} className={`notif${n.readAt ? "" : " is-new"}`}>
+                        <KindIcon kind={kindOf(n.type)} />
+                        <div>
+                          <h3>{n.link ? <Link to={n.link} onClick={read}>{n.title}</Link> : n.title}{!n.readAt && <span className="sr-only"> (unread)</span>}</h3>
+                          {n.body && <p className="clamp-2">{n.body}</p>}
+                        </div>
+                        <div className="notif-side">
+                          {!n.readAt && <button type="button" className="text-btn" onClick={read}>Mark as read</button>}
+                          <time dateTime={n.createdAt}>{timeLabel(n.createdAt)}</time>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              </section>
+            ))}
+          </>
+        )}
       </div>
       <Footer />
-    </>
-  );
-}
-
-function NotifContent({ n }: { n: any }) {
-  return (
-    <>
-      {!n.readAt && <span className="notif-dot" aria-label="Unread" />}
-      <span className="notif-icon">{TYPE_ICONS[n.type] ?? "🔔"}</span>
-      <div className="notif-body">
-        <span className="notif-title">{n.title}</span>
-        <span className="notif-text">{n.body}</span>
-      </div>
-      <span className="notif-time">{timeAgo(n.createdAt)}</span>
     </>
   );
 }

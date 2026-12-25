@@ -1,6 +1,7 @@
 import { Firestore } from "firebase-admin/firestore";
 import { GraphQLError } from "graphql";
 import { computeScore } from "../lib/validationScore.js";
+import { getProject } from "./projects.js";
 
 export type AnalyticsTimePoint = {
   date: string;
@@ -25,6 +26,7 @@ export type ValidationScoreBreakdown = {
 };
 
 export type ProjectAnalyticsResult = {
+  project: () => ReturnType<typeof getProject>;
   current: ValidationScoreBreakdown;
   timeline: AnalyticsTimePoint[];
 };
@@ -129,6 +131,7 @@ export async function getProjectAnalytics(
   const { total, voteScore, waitlistScore, engagementScore } = computeScore(inputs);
 
   return {
+    project: () => getProject(projectId, viewerId, db),
     current: { total, voteScore, waitlistScore, engagementScore, inputs },
     timeline,
   };

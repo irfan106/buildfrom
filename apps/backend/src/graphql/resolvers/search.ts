@@ -1,99 +1,102 @@
 import { Firestore } from "firebase-admin/firestore";
-import { ProblemRecord, BuilderProfileRecord } from "../types.js";
-import { getUserById } from "./users.js";
+import { BuilderProfileRecord } from "../types.js";
+import { normalizeProfile, toBuilderGQL } from "./builders.js";
+import { docToProblem, toProblemGQL } from "./problems.js";
+import { docToProject, toProjectGQL } from "./projects.js";
 
-type ProjectSnap = { id: string; title: string; description: string | null; status: string; builderId: string; createdAt: string; [key: string]: unknown };
+const POOL = 300;
+const MAX_LIMIT = 50;
 
-export async function searchAll(
-  query: string,
-  limit: number = 8,
-  viewerId: string | null,
-  db: Firestore | null
-) {
-  if (!db) return { problems: [], projects: [], builders: [] };
-  const q = query.toLowerCase().trim();
-  if (!q) return { problems: [], projects: [], builders: [] };
+/** "saas-billing" and "SaaS billing" are the same two words. Matches searchTerms in the frontend's Marked.tsx. */
+export function searchTerms(query: string): string[] {
+  return query.toLowerCase().split(/[\s\-#,]+/).filter(Boolean);
+}
+
+type Field = { text: string | null | undefined; weight: number };
+
+/** How well the fields match. Every word has to appear somewhere, or it is 0. A word counts for its best field, and double when a word in the text starts with it. */
+export function relevance(terms: string[], fields: Field[]): number {
+  let total = 0;
+  for (const term of terms) {
+    let best = 0;
+    for (const { text, weight } of fields) {
+      const value = (text ?? "").toLowerCase();
+      if (!value.includes(term)) continue;
+      const startsWord = value.split(/[^\p{L}\p{N}]+/u).some((word) => word.startsWith(term));
+      best = Math.max(best, startsWord ? weight * 2 : weight);
+    }
+    if (best === 0) return 0;
+    total += best;
+  }
+  return total;
+}
+
+/** Best matches first. Equal matches go by `tie`, highest first. */
+function rank<T>(items: T[], terms: string[], fields: (item: T) => Field[], tie: (item: T) => number, limit: number): T[] {
+  return items
+    .map((item) => ({ item, score: relevance(terms, fields(item)) }))
+    .filter(({ score }) => score > 0)
+    .sort((a, b) => b.score - a.score || tie(b.item) - tie(a.item))
+    .slice(0, limit)
+    .map(({ item }) => item);
+}
+
+export async function searchAll(query: string, limit: number = 8, viewerId: string | null, db: Firestore | null) {
+  const terms = searchTerms(query);
+  if (!db || terms.length === 0) return { problems: [], projects: [], builders: [] };
+  const max = Math.min(Math.max(1, limit), MAX_LIMIT);
 
   const [problemsSnap, projectsSnap, buildersSnap] = await Promise.all([
-    db.collection("problems").orderBy("createdAt", "desc").limit(300).get(),
-    db.collection("projects").orderBy("createdAt", "desc").limit(300).get(),
-    db.collection("builderProfiles").limit(300).get(),
+    db.collection("problems").orderBy("createdAt", "desc").limit(POOL).get(),
+    db.collection("projects").orderBy("createdAt", "desc").limit(POOL).get(),
+    db.collection("builderProfiles").limit(POOL).get(),
   ]);
 
-  const problems = problemsSnap.docs
-    .map((d) => ({ id: d.id, ...d.data() } as ProblemRecord))
-    .filter(
-      (p) =>
-        p.title.toLowerCase().includes(q) ||
-        p.description.toLowerCase().includes(q) ||
-        (p.category ?? "").toLowerCase().includes(q) ||
-        (p.tags ?? []).some((t) => t.toLowerCase().includes(q))
-    )
-    .slice(0, limit)
-    .map((p) => ({
-      ...p,
-      tags: p.tags ?? [],
-      validationCount: p.validationCount ?? 0,
-      notRelevantCount: p.notRelevantCount ?? 0,
-      commentCount: p.commentCount ?? 0,
-      ideaCount: p.ideaCount ?? 0,
-      bestIdeaId: p.bestIdeaId ?? null,
-      ideas: () => Promise.resolve([]),
-      projects: () => Promise.resolve([]),
-    }));
-
-  const projects = projectsSnap.docs
-    .map((d) => ({ id: d.id, ...d.data() } as ProjectSnap))
-    .filter(
-      (p) =>
-        (p.title ?? "").toLowerCase().includes(q) ||
-        (p.description ?? "").toLowerCase().includes(q)
-    )
-    .slice(0, limit)
-    .map((p) => ({
-      ...p,
-      isBuilder: p.builderId === viewerId,
-      isCollaborator: false,
-      isFollowing: false,
-      builder: () => db ? getUserById(p.builderId, db) : Promise.resolve(null),
-      collaboratorIds: (p.collaboratorIds as string[]) ?? [],
-      collaborators: () => Promise.resolve([]),
-      pendingJoinRequests: () => Promise.resolve([]),
-      myJoinRequest: null,
-      followerCount: (p.followerCount as number) ?? 0,
-      updateCount: (p.updateCount as number) ?? 0,
-      waitlistCount: (p.waitlistCount as number) ?? 0,
-      payIntentCount: (p.payIntentCount as number) ?? 0,
-      validationScore: (p.validationScore as number) ?? 0,
-    }));
-
-  // Batch-fetch user docs so we can also search by displayName
-  const builderDocs = buildersSnap.docs.map(
-    (d) => ({ id: d.id, ...d.data() } as BuilderProfileRecord & { id: string })
-  );
-  const userIds = builderDocs.map((b) => b.userId);
-  const userDocs = userIds.length
-    ? await db.getAll(...userIds.map((uid) => db.collection("users").doc(uid)))
-    : [];
-  const userMap = new Map(
-    userDocs.map((d) => [d.id, d.exists ? (d.data() as { displayName?: string | null }) : null])
+  const problems = rank(
+    problemsSnap.docs.map(docToProblem),
+    terms,
+    (p) => [
+      { text: p.title, weight: 4 },
+      { text: p.category, weight: 2 },
+      { text: p.tags.join(" "), weight: 2 },
+      { text: p.description, weight: 1 },
+    ],
+    (p) => p.validationCount,
+    max
   );
 
-  const builders = builderDocs
-    .filter((b) => {
-      const userName = (userMap.get(b.userId)?.displayName ?? "").toLowerCase();
-      return (
-        userName.includes(q) ||
-        (b.bio ?? "").toLowerCase().includes(q) ||
-        (b.focusAreas ?? []).some((a) => a.toLowerCase().includes(q)) ||
-        (b.skills ?? []).some((s) => s.toLowerCase().includes(q))
-      );
-    })
-    .slice(0, limit)
-    .map((b) => ({
-      ...b,
-      user: () => (db ? getUserById(b.userId, db) : Promise.resolve(null)),
-    }));
+  const projects = rank(
+    projectsSnap.docs.map((d) => docToProject(d.id, d.data())),
+    terms,
+    (p) => [
+      { text: p.title, weight: 4 },
+      { text: p.tags.join(" "), weight: 2 },
+      { text: p.description, weight: 1 },
+    ],
+    (p) => p.waitlistCount,
+    max
+  );
 
-  return { problems, projects, builders };
+  // Names live on the user documents
+  const profiles = buildersSnap.docs.map((d) => normalizeProfile(d.data() as BuilderProfileRecord));
+  const userDocs = profiles.length ? await db.getAll(...profiles.map((b) => db.collection("users").doc(b.userId))) : [];
+  const names = new Map(userDocs.map((d) => [d.id, d.data()?.displayName as string | undefined]));
+  const builders = rank(
+    profiles,
+    terms,
+    (b) => [
+      { text: names.get(b.userId), weight: 4 },
+      { text: b.skills.join(" "), weight: 2 },
+      { text: b.focusAreas.join(" "), weight: 2 },
+      { text: b.bio, weight: 1 },
+    ],
+    (b) => Date.parse(b.updatedAt) || 0,
+    max
+  );
+
+  return {
+    problems: problems.map((p) => toProblemGQL(p, viewerId, db)),
+    projects: projects.map((p) => toProjectGQL(p, viewerId, db)),
+    builders: builders.map((b) => toBuilderGQL(b, db)),
+  };
 }

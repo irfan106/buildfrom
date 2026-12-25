@@ -1,0 +1,32 @@
+/* Adds to ProblemDemandRow.css, which holds the shared row layout */
+.demand-row--project { grid-template-columns: minmax(0, 1fr) 340px; }
+.project-demand-head { display: flex; align-items: center; gap: var(--sp-4); }
+.demand-row--project h2 { margin-top: 0; }
+.project-demand-head .demand-row-meta { margin-top: var(--sp-1); }
+.demand-row--project .demand-row-desc { margin-top: var(--sp-5); }
+.project-demand-problem { color: var(--ink-3); font-size: var(--fs-sm); }
+.project-demand-problem a { position: relative; z-index: 1; margin-left: var(--sp-2); color: var(--ink); font-weight: var(--fw-medium); }
+.project-demand-problem .cat::before { flex-shrink: 0; }
+.project-demand-problem a:hover { color: var(--brand); }
+
+/* What the row means to the person looking, and what they can do about it */
+.project-demand-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3) var(--sp-4); margin-top: var(--sp-5); color: var(--ink-2); font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.project-demand-foot :is(a, button) { position: relative; z-index: 1; }
+
+.score-part--waitlistScore { color: var(--silk-blue); }
+.score-part--voteScore { color: var(--silk-coral); }
+.score-part--engagementScore { color: var(--silk-amber); }
+.score-parts line:not(.meter-track) { stroke: currentColor; }
+/* Same shares as the bar above: 50, 30 and 20 */
+.score-parts ul { display: grid; grid-template-columns: 51fr 30fr 19fr; margin-top: var(--sp-2); color: var(--ink-3); font-size: var(--fs-xs); }
+
+.project-demand-facts { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-5); margin-top: var(--sp-2); color: var(--ink-2); font-size: var(--fs-sm); }
+.project-demand-facts b { color: var(--ink); font-weight: var(--fw-semibold); }
+
+@media (max-width: 1100px) { .demand-row--project { grid-template-columns: minmax(0, 1fr) 270px; } }
+@media (max-width: 760px) {
+  .demand-row--project { grid-template-columns: minmax(0, 1fr); }
+  .project-demand-problem a { display: flex; margin: 2px 0 0; }
+  .demand-row--project .demand-row-votes { display: flex; align-items: stretch; }
+  .demand-row--project .demand-row-votes strong { display: inline; }
+}

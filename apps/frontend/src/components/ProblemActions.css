@@ -1,0 +1,49 @@
+/* Vote: small block in lists, wide button on the problem page */
+.vote {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-weight: var(--fw-bold);
+  font-stretch: 108%;
+  transition: background var(--dur-base), border-color var(--dur-base), color var(--dur-base);
+}
+.vote svg { fill: var(--ink-3); transition: fill var(--dur-base), transform var(--dur-base) var(--ease-out); }
+.vote:focus-visible { border-radius: var(--radius-pill); }
+.vote:hover:not(:disabled) { background: var(--demand-tint); border-color: var(--demand); color: var(--demand); }
+.vote:hover:not(:disabled) svg { fill: var(--demand); transform: translateY(-1px); }
+
+.vote--compact { flex-direction: column; gap: 6px; width: 58px; height: 58px; font-size: var(--fs-base); line-height: 1; }
+
+.vote--wide { height: 48px; gap: var(--sp-2); padding: 0 var(--sp-5); background: var(--action); color: var(--on-brand); font-size: var(--fs-base); }
+.vote--wide svg, .vote--wide:hover:not(:disabled) svg { fill: currentColor; }
+.vote--wide:hover:not(:disabled) { border-color: transparent; background: var(--action-hover); color: var(--on-brand); box-shadow: 0 12px 24px -10px var(--action-hover); }
+.vote--wide .vote-count { margin-left: var(--sp-1); padding-left: var(--sp-3); border-left: 1px solid currentColor; }
+
+/* For lists, where a column of navy buttons would shout */
+.vote--soft:not(.is-voted, :hover) { background: var(--brand-tint); color: var(--ink); }
+.vote--soft:not(.is-voted, :hover) svg { fill: var(--demand); }
+
+.vote.is-voted, .vote.is-voted:hover:not(:disabled) { border-color: var(--demand); background: var(--demand); color: var(--on-brand); box-shadow: none; cursor: default; }
+.vote.is-voted svg, .vote.is-voted:hover:not(:disabled) svg { fill: currentColor; transform: none; }
+
+.action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-3);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+}
+.action-btn:hover { color: var(--ink); }
+.action-btn svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.action-btn.is-saved { color: var(--brand); }
+.action-btn.is-saved svg { fill: currentColor; }
+
+.action-btn--boxed { height: 48px; padding: 0 var(--sp-4); border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: var(--surface); color: var(--ink); font-size: var(--fs-sm); font-weight: var(--fw-semibold); }
+.action-btn--boxed:hover { background: var(--surface-2); border-color: var(--ink-3); }
+.action-btn--boxed[aria-pressed="true"] { border-color: var(--ink-3); }
+.action-btn--sm { height: 34px; padding: 0 var(--sp-4); font-size: var(--fs-xs); }

@@ -1,4 +1,7 @@
+import { shortDate } from "../lib/format";
 import { useMutation } from "@apollo/client/react";
+import { Link } from "react-router-dom";
+import { Avatar } from "./Avatar";
 import { Button } from "./Button";
 import { RESPOND_TO_JOIN_REQUEST } from "../graphql/mutations";
 import { GET_PROJECT } from "../graphql/queries";
@@ -26,7 +29,7 @@ export function JoinRequestsList({ requests, projectId }: Props) {
   async function handleRespond(requestId: string, accept: boolean, name: string) {
     try {
       await respond({ variables: { requestId, accept } });
-      showToast(accept ? `${name} accepted` : `Request from ${name} rejected`, "success");
+      showToast(accept ? `${name} accepted.` : `${name} declined.`, "success");
     } catch (err: unknown) {
       showToast(err instanceof Error ? err.message : "Failed to respond", "error");
     }
@@ -35,40 +38,24 @@ export function JoinRequestsList({ requests, projectId }: Props) {
   if (requests.length === 0) return null;
 
   return (
-    <section aria-label="Pending join requests" style={{ marginTop: "2rem" }}>
-      <h3 className="section-heading">Join Requests ({requests.length})</h3>
-      <div className="join-request-list">
+    <section className="join-requests" aria-labelledby="requests-title">
+      <h2 className="page-section-title" id="requests-title">Want to join <span>{requests.length}</span></h2>
+      <ul className="problem-list">
         {requests.map((req) => (
-          <div key={req.id} className="join-request-row">
-            <div className="join-request-info">
-              <div className="join-request-user">{req.user.displayName}</div>
-              <p className="join-request-message">{req.message}</p>
-              <span className="join-request-date">
-                {new Date(req.createdAt).toLocaleDateString()}
-              </span>
+          <li key={req.id}>
+            <Avatar name={req.user.displayName} />
+            <div>
+              <Link to={`/profile/${req.user.id}`}>{req.user.displayName}</Link>
+              <span>{shortDate(req.createdAt)}</span>
+              <p>{req.message}</p>
             </div>
-            <div className="join-request-actions">
-              <Button
-                size="sm"
-                onClick={() => handleRespond(req.id, true, req.user.displayName)}
-                disabled={loading}
-                aria-label={`Accept ${req.user.displayName}'s request`}
-              >
-                Accept
-              </Button>
-              <Button
-                variant="outlined"
-                size="sm"
-                onClick={() => handleRespond(req.id, false, req.user.displayName)}
-                disabled={loading}
-                aria-label={`Reject ${req.user.displayName}'s request`}
-              >
-                Reject
-              </Button>
+            <div>
+              <Button size="sm" onClick={() => handleRespond(req.id, true, req.user.displayName)} disabled={loading} aria-label={`Accept ${req.user.displayName}`}>Accept</Button>
+              <Button size="sm" variant="outlined" onClick={() => handleRespond(req.id, false, req.user.displayName)} disabled={loading} aria-label={`Decline ${req.user.displayName}`}>Decline</Button>
             </div>
-          </div>
+          </li>
         ))}
-      </div>
+      </ul>
     </section>
   );
 }

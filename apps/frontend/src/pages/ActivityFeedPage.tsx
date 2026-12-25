@@ -1,159 +1,144 @@
 import "./ActivityFeedPage.css";
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Button } from "../components/Button";
 import { useQuery } from "@apollo/client/react";
-import { Navbar } from "../components/Navbar";
-import { Footer } from "../components/Footer";
+import { AccountNav } from "../components/AccountNav";
+import { Avatar } from "../components/Avatar";
+import { Button } from "../components/Button";
+import { CodeText } from "../components/CodeText";
 import { EmptyState } from "../components/EmptyState";
-import { ActivityFeedItem, FeedEntry } from "../components/ActivityFeedItem";
-import { GET_ACTIVITY_FEED } from "../graphql/queries";
+import { Footer } from "../components/Footer";
+import { ListSkeleton } from "../components/ListSkeleton";
+import { MilestoneTypeBadge, type UpdateType } from "../components/MilestoneTypeBadge";
+import { Navbar } from "../components/Navbar";
+import type { TopProject } from "../components/ProjectDemandRow";
+import { ProjectSuggestions } from "../components/Suggestions";
+import { GET_ACTIVITY_FEED, GET_FOLLOWED_PROJECTS } from "../graphql/queries";
+import { usePageTitle } from "../hooks/usePageTitle";
+import { plural, relativeTime } from "../lib/format";
 
 const PAGE_SIZE = 20;
 
+type FeedEntry = {
+  update: {
+    id: string;
+    type: UpdateType;
+    title: string;
+    body: string;
+    createdAt: string;
+    author?: { id: string; displayName: string } | null;
+  };
+  project: { id: string; title: string };
+};
 type FeedData = { activityFeed: FeedEntry[] };
 
-function FeedSkeleton() {
+function Entry({ update, project }: FeedEntry) {
   return (
-    <div className="activity-feed-list">
-      {[0, 1, 2].map((i) => (
-        <div key={i} className="activity-feed-item activity-feed-skeleton-item">
-          <div className="skel-line skel-line--w-30 skel-mb" />
-          <div className="skel-line skel-line--lg skel-line--w-75" />
-          <div className="skel-line skel-line--w-full" />
-          <div className="skel-line skel-line--w-60" />
-        </div>
-      ))}
-    </div>
+    <article className="update-entry">
+      <Avatar name={project.title} size="lg" square />
+      <div className="update-entry-box">
+        <p className="update-entry-meta">
+          <Link to={`/projects/${project.id}`}>{project.title}</Link>
+          {update.type !== "GENERIC" && <MilestoneTypeBadge type={update.type} />}
+          {update.author && <span>{update.author.displayName}</span>}
+          <time dateTime={update.createdAt}>{relativeTime(update.createdAt)}</time>
+        </p>
+        <h2><Link to={`/projects/${project.id}/updates/${update.id}`}>{update.title}</Link></h2>
+        <p className="update-entry-text"><CodeText text={update.body} /></p>
+      </div>
+    </article>
   );
 }
 
 export function ActivityFeedPage() {
-  const [offset, setOffset] = useState(0);
-  const [allEntries, setAllEntries] = useState<FeedEntry[]>([]);
-  const [hasMore, setHasMore] = useState(true);
-  const [initialLoaded, setInitialLoaded] = useState(false);
+  usePageTitle("Updates");
+  const [entries, setEntries] = useState<FeedEntry[] | null>(null);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [projectId, setProjectId] = useState<string | null>(null);
 
-  const { data, loading, fetchMore } = useQuery(GET_ACTIVITY_FEED, {
+  const { data, loading, error, refetch, fetchMore } = useQuery<FeedData>(GET_ACTIVITY_FEED, {
     variables: { limit: PAGE_SIZE, offset: 0 },
     fetchPolicy: "cache-and-network",
   });
+  const { data: followed } = useQuery<{ followedProjects: TopProject[] }>(GET_FOLLOWED_PROJECTS);
+  const projects = followed?.followedProjects ?? [];
 
   useEffect(() => {
-    const entries = (data as FeedData | undefined)?.activityFeed;
-    if (entries) {
-      setAllEntries(entries);
-      setHasMore(entries.length === PAGE_SIZE);
-      setInitialLoaded(true);
-    }
+    if (!data) return;
+    setEntries(data.activityFeed);
+    setHasMore(data.activityFeed.length === PAGE_SIZE);
   }, [data]);
 
   async function loadMore() {
-    const nextOffset = offset + PAGE_SIZE;
-    const result = await fetchMore({ variables: { limit: PAGE_SIZE, offset: nextOffset } });
-    const newEntries = (result.data as FeedData).activityFeed;
-    setAllEntries((prev) => [...prev, ...newEntries]);
-    setOffset(nextOffset);
-    setHasMore(newEntries.length === PAGE_SIZE);
+    setLoadingMore(true);
+    try {
+      const result = await fetchMore({ variables: { limit: PAGE_SIZE, offset: entries?.length ?? 0 } });
+      const next = result.data?.activityFeed ?? [];
+      setEntries((prev) => [...(prev ?? []), ...next]);
+      setHasMore(next.length === PAGE_SIZE);
+    } finally {
+      setLoadingMore(false);
+    }
   }
 
-  const followedProjects = Array.from(
-    new Map(allEntries.map((e) => [e.project.id, e.project])).values()
-  );
+  const shown = (entries ?? []).filter((e) => !projectId || e.project.id === projectId);
 
   return (
     <>
       <Navbar />
       <div className="page-shell">
+        <AccountNav />
+        <header className="page-head">
+          <h1 className="page-title page-title--large">Updates</h1>
+          <p className="page-lede">News from the projects you follow, newest first.</p>
+        </header>
 
-        {/* Hero */}
-        <div className="activity-hero">
-          <span className="section-pill">Activity</span>
-          <h1 className="activity-hero-title">Activity Feed</h1>
-          <p className="activity-hero-sub">
-            Updates from projects you follow
-            {followedProjects.length > 0 && (
-              <> · <strong>{followedProjects.length}</strong> project{followedProjects.length !== 1 ? "s" : ""}</>
-            )}
-          </p>
-        </div>
-
-        <div className="activity-layout">
-          {/* Main feed */}
-          <main className="activity-main">
-            {!initialLoaded && loading ? (
-              <FeedSkeleton />
-            ) : allEntries.length === 0 ? (
-              <EmptyState
-                icon="📡"
-                title="Nothing here yet"
-                description="Follow projects to see their updates here."
-                action={
-                  <div className="empty-state-actions">
-                    <Button to="/feed">Browse problems</Button>
-                    <Button variant="outlined" to="/builders">Find builders</Button>
-                  </div>
-                }
-              />
-            ) : (
-              <>
-                <div className="activity-feed-list">
-                  {allEntries.map((entry) => (
-                    <ActivityFeedItem
-                      key={entry.update.id}
-                      update={entry.update}
-                      project={entry.project}
-                    />
-                  ))}
+        {!entries && loading ? (
+          <ListSkeleton />
+        ) : error && !entries ? (
+          <EmptyState title="Updates did not load" description="Check your connection, then try again." action={{ label: "Try again", onClick: () => refetch() }} />
+        ) : !entries?.length ? (
+          <>
+            <EmptyState
+              title={projects.length > 0 ? "Nothing posted yet" : "You do not follow a project"}
+              description={projects.length > 0
+                ? `You follow ${plural(projects.length, "project")}. Their news shows up here.`
+                : "Follow one and its news shows up here."}
+              action={<Button to="/discover">Browse projects</Button>}
+            />
+            {projects.length === 0 && <ProjectSuggestions />}
+          </>
+        ) : (
+          <div className="updates">
+            <div>
+              {shown.map((entry) => <Entry key={entry.update.id} {...entry} />)}
+              {shown.length === 0 && (
+                <EmptyState title="No updates from this project" description={hasMore ? "There may be some further back." : "It has not posted any yet."} action={{ label: "Show all projects", onClick: () => setProjectId(null) }} />
+              )}
+              {hasMore && (
+                <div className="page-actions">
+                  <Button variant="outlined" onClick={loadMore} loading={loadingMore}>Show older updates</Button>
                 </div>
-
-                {hasMore && (
-                  <div className="load-more-row">
-                    <Button variant="outlined" onClick={loadMore} disabled={loading}>
-                      {loading ? "Loading…" : "Load more"}
-                    </Button>
-                  </div>
-                )}
-              </>
-            )}
-          </main>
-
-          {/* Sidebar */}
-          <aside className="activity-sidebar">
-            {followedProjects.length > 0 ? (
-              <div className="activity-sidebar-card">
-                <p className="activity-sidebar-title">Projects you follow</p>
-                <ul className="activity-followed-list">
-                  {followedProjects.map((p) => (
+              )}
+            </div>
+            {projects.length > 0 && (
+              <aside className="updates-side">
+                <h2>Projects you follow</h2>
+                <ul>
+                  {projects.map((p) => (
                     <li key={p.id}>
-                      <Link to={`/projects/${p.id}`} className="activity-followed-link">
-                        <span className={`activity-followed-status activity-followed-status--${p.status.toLowerCase()}`} />
-                        {p.title}
-                      </Link>
+                      <button type="button" aria-pressed={projectId === p.id} onClick={() => setProjectId(projectId === p.id ? null : p.id)}>
+                        <Avatar name={p.title} square />
+                        <span><strong>{p.title}</strong><small>{p.updateCount > 0 ? plural(p.updateCount, "update") : "No updates yet"}</small></span>
+                      </button>
                     </li>
                   ))}
                 </ul>
-              </div>
-            ) : (
-              <div className="activity-sidebar-card activity-sidebar-card--empty">
-                <p className="activity-sidebar-title">No projects followed</p>
-                <p className="activity-sidebar-empty-desc">
-                  Browse validated problems to find projects worth following.
-                </p>
-                <Button variant="outlined" size="sm" to="/discover">
-                  Discover projects →
-                </Button>
-              </div>
+              </aside>
             )}
-
-            <div className="activity-sidebar-card activity-sidebar-card--tip">
-              <p className="activity-sidebar-title">What shows here?</p>
-              <p className="activity-sidebar-tip-text">
-                Milestone updates, launch announcements, and progress posts from builders whose projects you follow.
-              </p>
-            </div>
-          </aside>
-        </div>
+          </div>
+        )}
       </div>
       <Footer />
     </>

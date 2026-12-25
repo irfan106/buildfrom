@@ -7,6 +7,8 @@ const httpLink = createHttpLink({
 });
 
 const authLink = setContext(async (_, { headers }) => {
+  // Wait for the saved session to load, or the first queries would run signed out.
+  await auth.authStateReady();
   const token = await auth.currentUser?.getIdToken();
   return {
     headers: {

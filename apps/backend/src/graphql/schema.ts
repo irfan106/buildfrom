@@ -33,8 +33,26 @@ export const schema = buildSchema(`
     bestIdeaId: ID
     userId: ID
     createdAt: String!
+    myValidation: ValidationType
     ideas: [Idea!]!
     projects: [Project!]!
+  }
+
+  type PlatformStats {
+    problemCount: Int!
+    validationCount: Int!
+    builderCount: Int!
+    projectCount: Int!
+  }
+
+  type Facet {
+    name: String!
+    count: Int!
+  }
+
+  type FeedFacets {
+    tags: [Facet!]!
+    categories: [Facet!]!
   }
 
   type ProjectUpdate {
@@ -85,7 +103,7 @@ export const schema = buildSchema(`
     id: ID!
     displayName: String!
     bio: String
-    email: String!
+    email: String
     location: String
     website: String
     github: String
@@ -98,6 +116,7 @@ export const schema = buildSchema(`
     problemsPosted: [Problem!]!
     builderProfile: BuilderProfile
     followedProjects: [Project!]!
+    projects: [Project!]!
   }
 
   type Comment {
@@ -186,6 +205,7 @@ export const schema = buildSchema(`
   }
 
   type ProjectAnalytics {
+    project: Project!
     current: ValidationScoreBreakdown!
     timeline: [AnalyticsTimePoint!]!
   }
@@ -208,6 +228,7 @@ export const schema = buildSchema(`
     lookingFor: [CollaborationType!]!
     focusAreas: [String!]!
     timezone: String
+    projects: [Project!]!
     createdAt: String!
     updatedAt: String!
   }
@@ -386,8 +407,13 @@ export const schema = buildSchema(`
   type Query {
     health: String!
     firebaseConfigured: Boolean!
-    problems(sort: SortOrder, limit: Int, offset: Int, tag: String): [Problem!]!
-    problemsCount(sort: SortOrder, tag: String): Int!
+    platformStats: PlatformStats!
+    feedFacets: FeedFacets!
+    problems(sort: SortOrder, limit: Int, offset: Int, tag: String, category: String): [Problem!]!
+    problemsCount(sort: SortOrder, tag: String, category: String): Int!
+    similarProblems(text: String!, limit: Int, excludeId: ID): [Problem!]!
+    mySavedProblems: [Problem!]!
+    mySavedProblemIds: [ID!]!
     featuredProblems(limit: Int): [Problem!]!
     trendingProblems(limit: Int): [Problem!]!
     problem(id: ID!): Problem
@@ -420,6 +446,7 @@ export const schema = buildSchema(`
   type Mutation {
     postProblem(input: CreateProblemInput!): Problem!
     validateProblem(problemId: ID!, type: ValidationType!): Problem!
+    toggleSavedProblem(problemId: ID!): Boolean!
     addComment(problemId: ID!, text: String!, parentId: ID, mentionedUserIds: [ID!]): Comment!
     updateUserProfile(displayName: String, bio: String, location: String, website: String, github: String, twitter: String): User!
     postIdea(input: CreateIdeaInput!): Idea!

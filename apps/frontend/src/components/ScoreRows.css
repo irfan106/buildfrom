@@ -1,0 +1,6 @@
+.score-rows { border-top: 1px solid var(--line); font-size: var(--fs-sm); }
+.score-rows li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--sp-4); align-items: baseline; padding: var(--sp-3) 0; border-bottom: 1px solid var(--line); }
+.score-rows b { font-weight: var(--fw-semibold); }
+.score-rows span { color: var(--ink-3); }
+.score-rows b + span { color: var(--ink-2); }
+.score-rows span + span { grid-column: 1 / -1; }

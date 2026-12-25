@@ -1,6 +1,8 @@
 import { GraphQLError } from "graphql";
 import { firebase } from "../lib/firebase.js";
-import { listProblems, countProblems, getProblem, createProblem, validateProblem, featuredProblems, trendingProblems } from "./resolvers/problems.js";
+import { listProblems, countProblems, getProblem, createProblem, validateProblem, featuredProblems, trendingProblems, getFeedFacets, similarProblems } from "./resolvers/problems.js";
+import { getPlatformStats } from "./resolvers/stats.js";
+import { listSavedProblems, listSavedProblemIds, toggleSavedProblem } from "./resolvers/savedProblems.js";
 import { getComments, addComment } from "./resolvers/comments.js";
 import { getUser, getMe, updateUserProfile, updateNotificationPrefs, updatePrivacySettings, deleteMyAccount, completeOnboarding, searchUsers } from "./resolvers/users.js";
 import { listIdeas, getIdea, createIdea, toggleIdeaVote, markBestIdea } from "./resolvers/ideas.js";
@@ -39,16 +41,31 @@ export const root = {
   health: () => "ok",
   firebaseConfigured: () => firebase.configured,
   problems: (
-    { sort = "TRENDING", limit = 25, offset = 0, tag }: { sort?: string; limit?: number; offset?: number; tag?: string },
+    { sort = "TRENDING", limit = 25, offset = 0, tag, category }: { sort?: string; limit?: number; offset?: number; tag?: string; category?: string },
     context: Context
-  ) => listProblems(sort, limit, offset, context.auth?.userId ?? null, firebase.db, tag),
+  ) => listProblems(sort, limit, offset, context.auth?.userId ?? null, firebase.db, { tag, category }),
   problemsCount: (
-    { sort = "TRENDING", tag }: { sort?: string; tag?: string }
-  ) => countProblems(sort, firebase.db, tag),
+    { sort = "TRENDING", tag, category }: { sort?: string; tag?: string; category?: string }
+  ) => countProblems(sort, firebase.db, { tag, category }),
+  platformStats: () => getPlatformStats(firebase.db),
+  feedFacets: () => getFeedFacets(firebase.db),
+  similarProblems: (
+    { text, limit = 4, excludeId }: { text: string; limit?: number; excludeId?: string },
+    context: Context
+  ) => similarProblems(text.slice(0, 300), Math.min(limit, 10), excludeId ?? null, context.auth?.userId ?? null, firebase.db),
+  mySavedProblems: (_: unknown, context: Context) => {
+    requireAuth(context.auth);
+    return listSavedProblems(context.auth.userId, requireDb());
+  },
+  mySavedProblemIds: (_: unknown, context: Context) => {
+    requireAuth(context.auth);
+    return listSavedProblemIds(context.auth.userId, requireDb());
+  },
   problem: ({ id }: { id: string }, context: Context) =>
     getProblem(id, context.auth?.userId ?? null, firebase.db),
   comments: ({ problemId }: { problemId: string }) => getComments(problemId, firebase.db),
-  user: ({ id }: { id: string }) => getUser(id, firebase.db),
+  user: ({ id }: { id: string }, context: Context) =>
+    getUser(id, context.auth?.userId ?? null, firebase.db),
   me: (_: unknown, context: Context) => {
     requireAuth(context.auth);
     return getMe(context.auth.userId, context.auth.email, firebase.db);
@@ -198,6 +215,10 @@ export const root = {
     requireAuth(context.auth);
     if (!firebase.db) throw new GraphQLError("Firebase not configured");
     return validateProblem(problemId, type, context.auth.userId, firebase.db);
+  },
+  toggleSavedProblem: ({ problemId }: { problemId: string }, context: Context) => {
+    requireAuth(context.auth);
+    return toggleSavedProblem(problemId, context.auth.userId, requireDb());
   },
   addComment: (
     { problemId, text, parentId, mentionedUserIds }: { problemId: string; text: string; parentId?: string; mentionedUserIds?: string[] },

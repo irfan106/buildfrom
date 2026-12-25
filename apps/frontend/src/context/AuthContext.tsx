@@ -1,5 +1,5 @@
 import {
-  createContext, useContext, useEffect, useState, type ReactNode
+  createContext, useContext, useEffect, useRef, useState, type ReactNode
 } from "react";
 import {
   type User,
@@ -10,9 +10,11 @@ import {
   GoogleAuthProvider,
   onAuthStateChanged,
   updateProfile,
+  sendPasswordResetEmail,
   signOut as firebaseSignOut,
 } from "firebase/auth";
 import { auth } from "../lib/firebaseClient";
+import { apolloClient } from "../lib/apolloClient";
 
 async function ensureUserInDb(displayName: string): Promise<void> {
   try {
@@ -39,6 +41,7 @@ type AuthContextValue = {
   signIn(email: string, password: string): Promise<void>;
   signOut(): Promise<void>;
   signInWithGoogle(): Promise<{ isNewUser: boolean }>;
+  resetPassword(email: string): Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -47,8 +50,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
+  const lastUid = useRef<string | null | undefined>(undefined);
+
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
+      const uid = user?.uid ?? null;
+      // Cached results hold per-person fields (votes, saves), so drop them when the person changes.
+      if (lastUid.current !== undefined && lastUid.current !== uid) {
+        apolloClient.resetStore().catch(() => {});
+      }
+      lastUid.current = uid;
       setCurrentUser(user);
       setLoading(false);
     });
@@ -71,6 +82,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await firebaseSignOut(auth);
   }
 
+  async function resetPassword(email: string) {
+    await sendPasswordResetEmail(auth, email);
+  }
+
   async function signInWithGoogle(): Promise<{ isNewUser: boolean }> {
     const provider = new GoogleAuthProvider();
     const result = await signInWithPopup(auth, provider);
@@ -81,7 +96,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ currentUser, loading, signUp, signIn, signOut, signInWithGoogle }}>
+    <AuthContext.Provider value={{ currentUser, loading, signUp, signIn, signOut, signInWithGoogle, resetPassword }}>
       {children}
     </AuthContext.Provider>
   );

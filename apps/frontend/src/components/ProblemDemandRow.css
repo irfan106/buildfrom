@@ -1,0 +1,31 @@
+.demand-row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 264px; gap: var(--sp-16); padding: var(--sp-8); transition: background var(--dur-base); }
+.demand-row + .demand-row { border-top: 1px solid var(--line); }
+.demand-row:hover { background: var(--canvas); }
+
+.demand-row-body { display: flex; flex-direction: column; align-items: flex-start; }
+.demand-row-meta, .demand-row-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-5); color: var(--ink-3); font-size: var(--fs-sm); }
+.demand-row h2 { margin-top: var(--sp-3); max-width: 34ch; font-size: 1.5rem; font-weight: var(--fw-semibold); font-stretch: 106%; line-height: 1.2; letter-spacing: -0.032em; word-spacing: 0.04em; }
+.demand-row h2 a::after { content: ""; position: absolute; inset: 0; }
+.demand-row:hover h2 { color: var(--brand); }
+.demand-row-desc { display: -webkit-box; margin: var(--sp-3) 0 var(--sp-5); max-width: 68ch; color: var(--ink-2); -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.demand-row-foot { margin-top: auto; }
+.demand-row-foot .action-btn { padding: var(--sp-1) 0; font-size: inherit; }
+.demand-row .vote, .demand-row .action-btn { position: relative; z-index: 1; }
+
+.demand-row-votes { display: flex; flex-direction: column; justify-content: center; gap: var(--sp-3); }
+.demand-row-votes p { color: var(--ink-2); font-size: var(--fs-sm); }
+.demand-row-votes strong { margin-right: 4px; color: var(--ink); font-size: 2.75rem; font-weight: var(--fw-bold); font-stretch: var(--wide); line-height: 1; letter-spacing: -0.058em; }
+.demand-row-votes .vote { margin-top: var(--sp-2); height: 44px; }
+.demand-row-votes .vote-count { display: none; }
+.demand-row-skel-count { width: 110px; height: 44px; }
+
+@media (max-width: 1100px) { .demand-row { grid-template-columns: minmax(0, 1fr) 220px; gap: var(--sp-10); } }
+@media (max-width: 760px) {
+  .demand-row { grid-template-columns: minmax(0, 1fr); gap: var(--sp-5); padding: var(--sp-6) var(--sp-5); }
+  .demand-row h2 { font-size: 1.3125rem; }
+  /* The count and the button share a line, with the bar above them */
+  .demand-row-votes { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--sp-4) var(--sp-3); }
+  .demand-row-votes .meter { grid-column: 1 / -1; grid-row: 1; }
+  .demand-row-votes strong { display: block; font-size: 2rem; }
+  .demand-row-votes .vote { margin-top: 0; padding: 0 var(--sp-4); }
+}

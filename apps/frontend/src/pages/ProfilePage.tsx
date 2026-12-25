@@ -1,47 +1,35 @@
 import "./ProfilePage.css";
-import "../styles/detail-page.css";
-import { useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { Fragment, useState } from "react";
+import { useParams } from "react-router-dom";
 import { useQuery, useMutation } from "@apollo/client/react";
-import { Navbar } from "../components/Navbar";
-import { Footer } from "../components/Footer";
-import { ProblemCard } from "../components/ProblemCard";
-import { BuilderProfileCard } from "../components/BuilderProfileCard";
+import { Avatar } from "../components/Avatar";
+import { AVAILABILITY_LABELS, EXPERIENCE_LABELS, LOOKING_FOR_LABELS, type BuilderProfile } from "../components/BuilderCard";
+import { Button } from "../components/Button";
 import { EmptyState } from "../components/EmptyState";
+import { Footer } from "../components/Footer";
+import { ListSkeleton } from "../components/ListSkeleton";
+import { Navbar } from "../components/Navbar";
+import { ProblemDemandRow, type ProblemSummary } from "../components/ProblemDemandRow";
+import { ProjectDemandRow, type TopProject } from "../components/ProjectDemandRow";
+import { SkillBadge } from "../components/SkillBadge";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
-import { GET_USER, GET_ME } from "../graphql/queries";
 import { UPDATE_USER_PROFILE } from "../graphql/mutations";
-import { Button } from "../components/Button";
-
-const AVAILABILITY_LABELS: Record<string, string> = {
-  FULL_TIME:     "Full time",
-  PART_TIME:     "Part time",
-  WEEKENDS:      "Weekends only",
-  NOT_AVAILABLE: "Not available",
-};
-
-type BuilderProfileShape = {
-  userId: string;
-  skills: string[];
-  experienceLevel: string;
-  availability: string;
-  bio?: string | null;
-  links: string[];
-};
+import { GET_ME, GET_TOP_VOTES, GET_USER, GET_USER_PROJECTS } from "../graphql/queries";
+import { usePageTitle } from "../hooks/usePageTitle";
+import { plural } from "../lib/format";
 
 type UserShape = {
   id: string;
   displayName: string;
   bio?: string | null;
-  email: string;
   location?: string | null;
   website?: string | null;
   github?: string | null;
   twitter?: string | null;
   createdAt: string;
-  problemsPosted: Parameters<typeof ProblemCard>[0]["problem"][];
-  builderProfile?: BuilderProfileShape | null;
+  problemsPosted: ProblemSummary[];
+  builderProfile?: BuilderProfile | null;
 };
 
 function memberSince(iso: string) {
@@ -57,6 +45,34 @@ function normalizeUrl(raw: string) {
   return raw.startsWith("http") ? raw : `https://${raw}`;
 }
 
+function bareUrl(raw: string) {
+  return raw.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
+}
+
+/** What this person can build and when, beside their name. */
+function BuilderFacts({ profile, isOwn }: { profile: BuilderProfile; isOwn: boolean }) {
+  const facts = [
+    ["Time", AVAILABILITY_LABELS[profile.availability] ?? profile.availability],
+    ["Level", EXPERIENCE_LABELS[profile.experienceLevel] ?? profile.experienceLevel],
+    ["Based in", profile.timezone],
+    ["Open to", profile.lookingFor?.map((v) => LOOKING_FOR_LABELS[v] ?? v).join(", ")],
+    ["Interests", profile.focusAreas?.join(", ")],
+  ].filter(([, value]) => value) as [string, string][];
+  return (
+    <section className="profile-builder">
+      <h2>As a builder</h2>
+      <div className="builder-card-skills">{profile.skills.map((s) => <SkillBadge key={s} skill={s} />)}</div>
+      <dl>{facts.map(([label, value]) => <Fragment key={label}><dt>{label}</dt><dd>{value}</dd></Fragment>)}</dl>
+      {profile.links.length > 0 && (
+        <ul className="profile-links">
+          {profile.links.map((link) => <li key={link}><a href={link} target="_blank" rel="noopener noreferrer">{bareUrl(link)}</a></li>)}
+        </ul>
+      )}
+      {isOwn && <Button variant="outlined" size="sm" to="/me/builder">Edit builder profile</Button>}
+    </section>
+  );
+}
+
 export function ProfilePage() {
   const { id } = useParams<{ id: string }>();
   const { currentUser } = useAuth();
@@ -65,6 +81,8 @@ export function ProfilePage() {
   const { data, loading } = useQuery(isOwnProfile ? GET_ME : GET_USER, {
     variables: isOwnProfile ? {} : { id },
   });
+  const { data: projectData } = useQuery<{ user: { projects: TopProject[] } | null }>(GET_USER_PROJECTS, { variables: { id } });
+  const { data: top } = useQuery<{ problems: { validationCount: number }[] }>(GET_TOP_VOTES);
 
   const [editing, setEditing] = useState(false);
   const [displayName, setDisplayName] = useState("");
@@ -80,43 +98,27 @@ export function ProfilePage() {
     refetchQueries: [{ query: GET_ME }],
   });
 
-  if (loading) {
+  type UserData = { me?: UserShape; user?: UserShape };
+  const user = (data as UserData)?.me ?? (data as UserData)?.user;
+  usePageTitle(user?.displayName ?? "Profile");
+
+  if (loading && !user) {
     return (
       <>
         <Navbar />
-        <div className="page-shell" style={{ paddingTop: "calc(var(--nav-h) + var(--sp-8))" }}>
-          <div style={{ display: "flex", gap: "var(--sp-5)", alignItems: "flex-start", marginBottom: "var(--sp-8)" }}>
-            <div className="skeleton" style={{ width: 72, height: 72, borderRadius: "50%", flexShrink: 0 }} />
-            <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 8 }}>
-              <div className="skeleton skel-line skel-line--lg" style={{ width: "40%" }} />
-              <div className="skeleton skel-line" style={{ width: "25%" }} />
-              <div className="skeleton skel-line" style={{ width: "60%" }} />
-            </div>
-          </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: "var(--sp-3)" }}>
-            {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="skeleton-card">
-                <div className="skeleton skel-line skel-line--lg skel-line--w-60" />
-                <div className="skeleton skel-line skel-line--w-full" />
-                <div className="skeleton skel-line skel-line--w-75" />
-              </div>
-            ))}
-          </div>
-        </div>
+        <div className="page-shell"><ListSkeleton rows={4} /></div>
       </>
     );
   }
-
-  type UserData = { me?: UserShape; user?: UserShape };
-  const user = (data as UserData)?.me ?? (data as UserData)?.user;
 
   if (!user) {
     return (
       <>
         <Navbar />
         <div className="page-shell">
-          <EmptyState icon="👤" title="User not found" description="This profile could not be loaded." />
+          <EmptyState page title="No profile here" description="The person may have deleted their account, or the link is wrong." />
         </div>
+        <Footer />
       </>
     );
   }
@@ -137,248 +139,121 @@ export function ProfilePage() {
       await updateProfile({
         variables: {
           displayName: displayName.trim() || undefined,
-          bio:         bio.trim()         || undefined,
-          location:    location.trim()    || undefined,
-          website:     website.trim()     || undefined,
-          github:      normalizeHandle(github.trim()) || undefined,
-          twitter:     normalizeHandle(twitter.trim()) || undefined,
+          bio:         bio.trim(),
+          location:    location.trim(),
+          website:     website.trim(),
+          github:      normalizeHandle(github.trim()),
+          twitter:     normalizeHandle(twitter.trim()),
         },
       });
-      showToast("Profile updated", "success");
+      showToast("Profile saved.", "success");
       setEditing(false);
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : "Failed to update profile", "error");
+      showToast(err instanceof Error ? err.message : "Your profile was not saved. Try again.", "error");
     }
   }
 
-  const initials      = user.displayName.slice(0, 2).toUpperCase();
-  const problemCount  = user.problemsPosted?.length ?? 0;
-  const hasLinks      = user.website || user.github || user.twitter;
+  const problems = user.problemsPosted ?? [];
+  const votes = problems.reduce((sum, p) => sum + p.validationCount, 0);
+  const most = Math.max(1, top?.problems[0]?.validationCount ?? 0, ...problems.map((p) => p.validationCount));
+  const projects = [...(projectData?.user?.projects ?? [])].sort((x, y) => Number(x.status === "ABANDONED") - Number(y.status === "ABANDONED"));
+  const builder = user.builderProfile;
+  const builderBio = builder?.bio && builder.bio !== user.bio ? builder.bio : null;
 
   return (
     <>
       <Navbar />
       <div className="page-shell">
-
         {editing ? (
-          /* ── Edit card ─────────────────────────────── */
-          <div className="profile-edit-card">
-            <div className="profile-edit-card-header">
-              <h2 className="profile-edit-card-title">Edit profile</h2>
-            </div>
-
-            <form onSubmit={saveEdit} className="profile-edit-form">
-              <div className="profile-edit-row">
-                <div className="form-field">
-                  <label className="form-label">Display name</label>
-                  <input
-                    className="form-input"
-                    value={displayName}
-                    onChange={(e) => setDisplayName(e.target.value)}
-                    placeholder="Your name"
-                  />
-                </div>
-                <div className="form-field">
-                  <label className="form-label">Location</label>
-                  <input
-                    className="form-input"
-                    value={location}
-                    onChange={(e) => setLocation(e.target.value)}
-                    placeholder="City, Country"
-                  />
-                </div>
-              </div>
-
+          <div className="profile-edit">
+            <header className="page-head"><h1 className="page-title page-title--large">Edit profile</h1></header>
+            <form onSubmit={saveEdit} className="panel">
+            <div className="profile-edit-row">
               <div className="form-field">
-                <label className="form-label">Bio</label>
-                <textarea
-                  className="form-textarea"
-                  rows={3}
-                  value={bio}
-                  onChange={(e) => setBio(e.target.value)}
-                  placeholder="A short bio — what you build, what you care about..."
-                />
+                <label className="form-label" htmlFor="p-name">Name</label>
+                <input id="p-name" className="form-input" value={displayName} onChange={(e) => setDisplayName(e.target.value)} maxLength={60} required />
               </div>
-
-              <div className="profile-edit-row">
-                <div className="form-field">
-                  <label className="form-label">Website</label>
-                  <input
-                    className="form-input"
-                    type="url"
-                    value={website}
-                    onChange={(e) => setWebsite(e.target.value)}
-                    placeholder="https://yoursite.com"
-                  />
-                </div>
-                <div className="form-field">
-                  <label className="form-label">GitHub username</label>
-                  <input
-                    className="form-input"
-                    value={github}
-                    onChange={(e) => setGithub(e.target.value)}
-                    placeholder="username"
-                  />
-                </div>
+              <div className="form-field">
+                <label className="form-label" htmlFor="p-location">Location</label>
+                <input id="p-location" className="form-input" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="City, country" />
               </div>
-
-              <div className="form-field profile-edit-field--half">
-                <label className="form-label">Twitter / X handle</label>
-                <input
-                  className="form-input"
-                  value={twitter}
-                  onChange={(e) => setTwitter(e.target.value)}
-                  placeholder="handle (no @)"
-                />
+            </div>
+            <div className="form-field">
+              <label className="form-label" htmlFor="p-bio">About you</label>
+              <textarea id="p-bio" className="form-textarea" rows={3} value={bio} onChange={(e) => setBio(e.target.value)} />
+            </div>
+            <div className="profile-edit-row">
+              <div className="form-field">
+                <label className="form-label" htmlFor="p-website">Website</label>
+                <input id="p-website" className="form-input" type="url" value={website} onChange={(e) => setWebsite(e.target.value)} placeholder="https://" />
               </div>
-
-              <div className="profile-edit-actions">
-                <Button type="submit" loading={saving}>
-                  {saving ? "Saving…" : "Save profile"}
-                </Button>
-                <Button variant="outlined" onClick={() => setEditing(false)}>
-                  Cancel
-                </Button>
+              <div className="form-field">
+                <label className="form-label" htmlFor="p-github">GitHub username</label>
+                <input id="p-github" className="form-input" value={github} onChange={(e) => setGithub(e.target.value)} />
               </div>
+              <div className="form-field">
+                <label className="form-label" htmlFor="p-x">X username</label>
+                <input id="p-x" className="form-input" value={twitter} onChange={(e) => setTwitter(e.target.value)} />
+              </div>
+            </div>
+            <div className="page-actions">
+              <Button type="submit" loading={saving}>Save profile</Button>
+              <Button variant="outlined" onClick={() => setEditing(false)}>Cancel</Button>
+            </div>
             </form>
           </div>
         ) : (
-          /* ── Hero card ─────────────────────────────── */
-          <article className="detail-hero profile-hero">
-            <div className="profile-hero-inner">
-              <div className="profile-avatar">{initials}</div>
-
-              <div className="profile-info">
-                <div className="profile-name-row">
-                  <h1 className="profile-name">{user.displayName}</h1>
-                  {user.builderProfile && (
-                    <span className={`builder-availability builder-availability--${user.builderProfile.availability.toLowerCase()}`}>
-                      {AVAILABILITY_LABELS[user.builderProfile.availability] ?? user.builderProfile.availability}
-                    </span>
-                  )}
-                </div>
-
-                {user.bio && <p className="profile-bio">{user.bio}</p>}
-
-                <div className="profile-meta-row">
-                  {user.location && (
-                    <span className="profile-meta-item">
-                      <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                        <path d="M8 1.5A4.5 4.5 0 0 0 3.5 6c0 3 4.5 8.5 4.5 8.5S12.5 9 12.5 6A4.5 4.5 0 0 0 8 1.5zm0 6a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z" fill="currentColor"/>
-                      </svg>
-                      {user.location}
-                    </span>
-                  )}
-                  <span className="profile-meta-item profile-meta-item--muted">
-                    Member since {memberSince(user.createdAt)}
-                  </span>
-                  <span className="profile-stat-chip">
-                    {problemCount} problem{problemCount !== 1 ? "s" : ""} posted
-                  </span>
-                </div>
-
-                {hasLinks && (
-                  <div className="profile-links-row">
-                    {user.website && (
-                      <a
-                        href={normalizeUrl(user.website)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="profile-link-chip"
-                      >
-                        <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                          <circle cx="8" cy="8" r="6.5" stroke="currentColor" strokeWidth="1.5"/>
-                          <path d="M8 1.5c-1.5 2-2.5 4-2.5 6.5s1 4.5 2.5 6.5M8 1.5c1.5 2 2.5 4 2.5 6.5S9.5 12.5 8 14.5M1.5 8h13" stroke="currentColor" strokeWidth="1.5"/>
-                        </svg>
-                        {user.website.replace(/^https?:\/\//, "").replace(/\/$/, "")}
-                      </a>
-                    )}
-                    {user.github && (
-                      <a
-                        href={`https://github.com/${user.github}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="profile-link-chip"
-                      >
-                        <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-                          <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/>
-                        </svg>
-                        {user.github}
-                      </a>
-                    )}
-                    {user.twitter && (
-                      <a
-                        href={`https://twitter.com/${user.twitter}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="profile-link-chip"
-                      >
-                        <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-                          <path d="M12.6.75h2.454l-5.36 6.142L16 15.25h-4.937l-3.867-5.07-4.425 5.07H.316l5.733-6.57L0 .75h5.063l3.495 4.633L12.601.75zm-.86 13.028h1.36L4.323 2.145H2.865z"/>
-                        </svg>
-                        @{user.twitter}
-                      </a>
-                    )}
+          <>
+            <header className={`profile-head${builder || isOwnProfile ? "" : " profile-head--alone"}`}>
+              <div className="profile-who">
+                <div className="profile-name">
+                  <Avatar name={user.displayName} size="xl" />
+                  <div>
+                    <h1 className="page-title page-title--large">{user.displayName}</h1>
+                    {user.bio && <p>{user.bio}</p>}
                   </div>
-                )}
-
-                {isOwnProfile && (
-                  <Button variant="outlined" size="sm" className="profile-edit-btn" onClick={startEdit}>
-                    Edit profile
-                  </Button>
-                )}
+                </div>
+                {builderBio && <p className="profile-about">{builderBio}</p>}
+                <div className="profile-meta">
+                  {user.location && <span>{user.location}</span>}
+                  <span>Joined {memberSince(user.createdAt)}</span>
+                  {votes > 0 && <span>{plural(votes, "vote")} on problems they posted</span>}
+                  {user.website && <a href={normalizeUrl(user.website)} target="_blank" rel="noopener noreferrer">{bareUrl(user.website)}</a>}
+                  {user.github && <a href={`https://github.com/${user.github}`} target="_blank" rel="noopener noreferrer">GitHub</a>}
+                  {user.twitter && <a href={`https://x.com/${user.twitter}`} target="_blank" rel="noopener noreferrer">X</a>}
+                </div>
+                {isOwnProfile && <div className="profile-actions"><Button variant="outlined" onClick={startEdit}>Edit profile</Button></div>}
               </div>
-            </div>
-          </article>
-        )}
+              {builder ? <BuilderFacts profile={builder} isOwn={isOwnProfile} /> : isOwnProfile && (
+                <section className="profile-builder">
+                  <h2>Do you build things?</h2>
+                  <p>Say what you can do and when, and people can find you in the builder list.</p>
+                  <Button size="sm" to="/me/builder">Add a builder profile</Button>
+                </section>
+              )}
+            </header>
 
-        {/* Two-column body */}
-        <div className="detail-body">
-          <div className="detail-main">
-            <section aria-label="Problems posted">
-              <div className="detail-section-head">
-                <h2 className="detail-section-title">Problems posted</h2>
-                <span className="detail-section-count">{problemCount}</span>
-              </div>
-              {problemCount === 0 ? (
+            {projects.length > 0 && (
+              <section className="page-section">
+                <h2 className="page-section-title">Projects <span>{projects.length}</span></h2>
+                <div className="problem-list">{projects.map((p) => <ProjectDemandRow key={p.id} project={p} />)}</div>
+              </section>
+            )}
+
+            <section className="page-section">
+              <h2 className="page-section-title">Problems posted {problems.length > 0 && <span>{problems.length}</span>}</h2>
+              {problems.length === 0 ? (
                 <EmptyState
-                  icon="📝"
-                  title="No problems posted yet"
-                  description={isOwnProfile ? "Problems you post will appear here." : "This user hasn't posted any problems yet."}
+                  title={isOwnProfile ? "You have not posted a problem" : "None yet"}
+                  description={isOwnProfile ? "Post one and see who else has it." : `${user.displayName} has not posted a problem.`}
+                  action={isOwnProfile ? <Button to="/post">Post a problem</Button> : undefined}
                 />
               ) : (
-                <div className="problem-grid">
-                  {user.problemsPosted?.map((p) => (
-                    <ProblemCard key={p.id} problem={p} />
-                  ))}
-                </div>
+                <div className="problem-list">{problems.map((p) => <ProblemDemandRow key={p.id} problem={p} most={most} />)}</div>
               )}
             </section>
-          </div>
-
-          <aside className="detail-sidebar">
-            <div className="detail-stat-card">
-              <div className="profile-builder-head">
-                <p className="detail-stat-card-title">Builder profile</p>
-                {isOwnProfile && (
-                  <Button variant="outlined" size="sm" to="/me/builder">
-                    {user.builderProfile ? "Edit" : "Set up"}
-                  </Button>
-                )}
-              </div>
-              {user.builderProfile ? (
-                <BuilderProfileCard profile={user.builderProfile} />
-              ) : (
-                <p className="profile-section-empty">
-                  {isOwnProfile
-                    ? "Set up your builder profile to show your skills and find collaborators."
-                    : "This user hasn't set up a builder profile yet."}
-                </p>
-              )}
-            </div>
-          </aside>
-        </div>
-
+          </>
+        )}
       </div>
       <Footer />
     </>

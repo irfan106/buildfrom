@@ -2,6 +2,7 @@ import { Firestore } from "firebase-admin/firestore";
 import { GraphQLError } from "graphql";
 import { BuilderProfileRecord, Skill, ExperienceLevel, Availability, CollaborationType } from "../types.js";
 import { getUserById } from "./users.js";
+import { listProjectsByBuilder } from "./projects.js";
 
 const VALID_SKILLS = new Set<string>([
   "FRONTEND", "BACKEND", "FULLSTACK", "MOBILE",
@@ -10,7 +11,16 @@ const VALID_SKILLS = new Set<string>([
 
 export type BuilderProfileGQL = BuilderProfileRecord & {
   user: () => ReturnType<typeof getUserById>;
+  projects: (args: unknown, context: { auth: { userId: string } | null }) => ReturnType<typeof listProjectsByBuilder>;
 };
+
+export function toBuilderGQL(record: BuilderProfileRecord, db: Firestore): BuilderProfileGQL {
+  return {
+    ...record,
+    user: () => getUserById(record.userId, db),
+    projects: (_args, context) => listProjectsByBuilder(record.userId, context.auth?.userId ?? null, db),
+  };
+}
 
 export async function upsertBuilderProfile(
   input: {
@@ -71,10 +81,10 @@ export async function upsertBuilderProfile(
   };
 
   await ref.set(record);
-  return { ...record, user: () => getUserById(userId, db) };
+  return toBuilderGQL(record, db);
 }
 
-function normalizeProfile(data: BuilderProfileRecord): BuilderProfileRecord {
+export function normalizeProfile(data: BuilderProfileRecord): BuilderProfileRecord {
   return {
     ...data,
     lookingFor: data.lookingFor ?? [],
@@ -89,8 +99,7 @@ export async function getBuilderProfile(
 ): Promise<BuilderProfileGQL | null> {
   const doc = await db.collection("builderProfiles").doc(userId).get();
   if (!doc.exists) return null;
-  const data = normalizeProfile(doc.data() as BuilderProfileRecord);
-  return { ...data, user: () => getUserById(data.userId, db) };
+  return toBuilderGQL(normalizeProfile(doc.data() as BuilderProfileRecord), db);
 }
 
 export async function listBuilders(
@@ -112,8 +121,5 @@ export async function listBuilders(
   if (availability) query = query.where("availability", "==", availability);
   query = query.orderBy("updatedAt", "desc").limit(limit).offset(offset);
   const snap = await query.get();
-  return snap.docs.map((d) => {
-    const data = normalizeProfile(d.data() as BuilderProfileRecord);
-    return { ...data, user: () => getUserById(data.userId, db) };
-  });
+  return snap.docs.map((d) => toBuilderGQL(normalizeProfile(d.data() as BuilderProfileRecord), db));
 }

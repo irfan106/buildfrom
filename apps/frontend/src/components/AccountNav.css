@@ -1,0 +1,6 @@
+.account-nav { position: relative; display: flex; gap: var(--sp-7); margin-bottom: var(--sp-10); border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+.account-nav a { flex-shrink: 0; padding: var(--sp-2) 0 var(--sp-3); border-bottom: 2px solid transparent; font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--ink-2); white-space: nowrap; }
+.account-nav a:hover { color: var(--brand); }
+.account-nav a[aria-current="page"] { border-color: var(--brand); color: var(--ink); font-weight: var(--fw-semibold); }
+.account-nav a:focus-visible { outline-offset: -2px; }
+@media (max-width: 640px) { .account-nav { gap: var(--sp-5); margin: 0 -1rem var(--sp-6); padding-inline: 1rem; } }

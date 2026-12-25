@@ -1,11 +1,17 @@
+import "./ProjectUpdate.css";
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useMutation } from "@apollo/client/react";
-import { MilestoneTypeBadge, UpdateType } from "./MilestoneTypeBadge";
+import { MilestoneTypeBadge, UPDATE_TYPE_OPTIONS, type UpdateType } from "./MilestoneTypeBadge";
 import { Button } from "./Button";
+import { Select } from "./Select";
 import { ImageGrid } from "./ImageGrid";
 import { LinkList } from "./LinkList";
 import { useToast } from "../context/ToastContext";
 import { EDIT_PROJECT_UPDATE, DELETE_PROJECT_UPDATE } from "../graphql/mutations";
+import { CloseIcon } from "./CloseIcon";
+import { CodeText } from "./CodeText";
+import { shortDate } from "../lib/format";
 
 type ProjectUpdate = {
   id: string;
@@ -24,18 +30,15 @@ type ProjectUpdate = {
 type Props = {
   update: ProjectUpdate;
   isAuthor: boolean;
+  /** Set when the update has a page of its own, where its title is the main heading */
+  page?: boolean;
   onDeleted: (id: string) => void;
   onUpdated: (u: ProjectUpdate) => void;
 };
 
-const TYPE_OPTIONS: UpdateType[] = ["GENERIC", "MILESTONE_DAY1", "MILESTONE_MVP", "MILESTONE_LAUNCH", "MILESTONE_OTHER"];
 const URL_RE = /^https?:\/\//;
 
-function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-}
-
-export function ProjectUpdateCard({ update, isAuthor, onDeleted, onUpdated }: Props) {
+export function ProjectUpdateCard({ update, isAuthor, page = false, onDeleted, onUpdated }: Props) {
   const { showToast } = useToast();
 
   const [editing, setEditing] = useState(false);
@@ -66,8 +69,8 @@ export function ProjectUpdateCard({ update, isAuthor, onDeleted, onUpdated }: Pr
     setEditError(null);
     const title = editTitle.trim();
     const body = editBody.trim();
-    if (title.length < 5 || title.length > 120) { setEditError("Title must be 5–120 characters"); return; }
-    if (body.length < 20 || body.length > 5000) { setEditError("Body must be 20–5000 characters"); return; }
+    if (title.length < 5 || title.length > 120) { setEditError("Title needs 5 to 120 characters"); return; }
+    if (body.length < 20 || body.length > 5000) { setEditError("Body needs 20 to 5000 characters"); return; }
     const imageUrls = editImageUrls.filter(Boolean);
     const links = editLinks.filter(Boolean);
     for (const u of [...imageUrls, ...links]) {
@@ -113,49 +116,47 @@ export function ProjectUpdateCard({ update, isAuthor, onDeleted, onUpdated }: Pr
           {editError && <p className="form-error" role="alert">{editError}</p>}
 
           <div className="form-field">
-            <label className="form-label">Type</label>
-            <select className="form-input" value={editType} onChange={(e) => setEditType(e.target.value as UpdateType)}>
-              {TYPE_OPTIONS.map((t) => <option key={t} value={t}>{t.replace("MILESTONE_", "Milestone: ").replace("_", " ")}</option>)}
-            </select>
+            <label className="form-label" htmlFor="project-update-card-1">Type</label>
+            <Select id="project-update-card-1" value={editType} options={UPDATE_TYPE_OPTIONS} onChange={setEditType} />
           </div>
 
           <div className="form-field">
-            <label className="form-label">Title <span className="form-label-hint">(5–120)</span></label>
-            <input className="form-input" value={editTitle} onChange={(e) => setEditTitle(e.target.value)} maxLength={120} />
+            <label className="form-label" htmlFor="project-update-card-2">Title <span className="form-label-hint">5 to 120 characters</span></label>
+            <input id="project-update-card-2" className="form-input" value={editTitle} onChange={(e) => setEditTitle(e.target.value)} maxLength={120} />
           </div>
 
           <div className="form-field">
-            <label className="form-label">Body <span className="form-label-hint">(20–5000)</span></label>
-            <textarea className="form-textarea" value={editBody} onChange={(e) => setEditBody(e.target.value)} rows={5} maxLength={5000} />
+            <label className="form-label" htmlFor="project-update-card-3">Body <span className="form-label-hint">20 to 5000 characters</span></label>
+            <textarea id="project-update-card-3" className="form-textarea" value={editBody} onChange={(e) => setEditBody(e.target.value)} rows={5} maxLength={5000} />
             <span className="form-label-hint">{editBody.length}/5000</span>
           </div>
 
           <div className="form-field">
-            <label className="form-label">Image URLs <span className="form-label-hint">(max 4)</span></label>
-            <div className="url-input-list">
+            <span className="form-label" id="project-update-card-4">Images <span className="form-label-hint">Up to 4</span></span>
+            <div role="group" aria-labelledby="project-update-card-4" className="url-input-list">
               {editImageUrls.map((url, i) => (
                 <div key={i} className="url-list-item">
                   <input className="form-input" value={url} onChange={(e) => setUrl(editImageUrls, setEditImageUrls, i, e.target.value)} placeholder="https://" />
-                  <button type="button" className="url-list-remove" onClick={() => removeUrl(editImageUrls, setEditImageUrls, i)} aria-label="Remove">✕</button>
+                  <button type="button" className="url-list-remove" onClick={() => removeUrl(editImageUrls, setEditImageUrls, i)} aria-label="Remove"><CloseIcon /></button>
                 </div>
               ))}
               {editImageUrls.length < 4 && (
-                <button type="button" className="url-list-add" onClick={() => setEditImageUrls([...editImageUrls, ""])}>+ Add image URL</button>
+                <button type="button" className="url-list-add" onClick={() => setEditImageUrls([...editImageUrls, ""])}>Add an image link</button>
               )}
             </div>
           </div>
 
           <div className="form-field">
-            <label className="form-label">Links <span className="form-label-hint">(max 6)</span></label>
-            <div className="url-input-list">
+            <span className="form-label" id="project-update-card-5">Links <span className="form-label-hint">Up to 6</span></span>
+            <div role="group" aria-labelledby="project-update-card-5" className="url-input-list">
               {editLinks.map((url, i) => (
                 <div key={i} className="url-list-item">
                   <input className="form-input" value={url} onChange={(e) => setUrl(editLinks, setEditLinks, i, e.target.value)} placeholder="https://" />
-                  <button type="button" className="url-list-remove" onClick={() => removeUrl(editLinks, setEditLinks, i)} aria-label="Remove">✕</button>
+                  <button type="button" className="url-list-remove" onClick={() => removeUrl(editLinks, setEditLinks, i)} aria-label="Remove"><CloseIcon /></button>
                 </div>
               ))}
               {editLinks.length < 6 && (
-                <button type="button" className="url-list-add" onClick={() => setEditLinks([...editLinks, ""])}>+ Add link</button>
+                <button type="button" className="url-list-add" onClick={() => setEditLinks([...editLinks, ""])}>Add a link</button>
               )}
             </div>
           </div>
@@ -170,32 +171,29 @@ export function ProjectUpdateCard({ update, isAuthor, onDeleted, onUpdated }: Pr
   }
 
   return (
-    <div className={`update-card${isMilestone ? " is-milestone" : ""}`}>
+    <article className={`update-card${isMilestone ? " is-milestone" : ""}${page ? " update-card--page" : ""}`}>
       <div className="update-card-header">
-        <MilestoneTypeBadge type={update.type} />
+        <p className="detail-meta">
+          {isMilestone && <MilestoneTypeBadge type={update.type} />}
+          <span>{shortDate(update.createdAt)}</span>
+          {update.author && <Link to={`/profile/${update.author.id}`}>{update.author.displayName}</Link>}
+          {update.updatedAt !== update.createdAt && <span>Edited</span>}
+        </p>
         {isAuthor && (
           <div className="update-card-actions">
-            <Button variant="outlined" size="sm" onClick={startEdit}>Edit</Button>
-            <Button variant="outlined" size="sm" destructive onClick={handleDelete} disabled={deleting}>
-              {deleting ? "Deleting…" : "Delete"}
-            </Button>
+            <button type="button" className="text-btn" onClick={startEdit}>Edit</button>
+            <button type="button" className="text-btn" onClick={handleDelete} disabled={deleting}>{deleting ? "Deleting…" : "Delete"}</button>
           </div>
         )}
       </div>
 
-      <h4 className="update-card-title">{update.title}</h4>
-      <p className="update-card-body">{update.body}</p>
-
+      {page
+        ? <h1>{update.title}</h1>
+        : <h3><Link to={`/projects/${update.projectId}/updates/${update.id}`}>{update.title}</Link></h3>}
+      <p className="update-card-body"><CodeText text={update.body} /></p>
       {update.imageUrls.length > 0 && <ImageGrid urls={update.imageUrls} />}
-      {update.links.length > 0 && <LinkList links={update.links} />}
-
-      <div className="update-card-meta">
-        {update.author && <span>{update.author.displayName}</span>}
-        <span>·</span>
-        <span>{formatDate(update.createdAt)}</span>
-        {update.updatedAt !== update.createdAt && <span>(edited)</span>}
-      </div>
-    </div>
+      <LinkList links={update.links} />
+    </article>
   );
 }
 

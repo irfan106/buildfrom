@@ -1,0 +1,67 @@
+.policy-head h1 { max-width: 16ch; font-size: var(--fs-3xl); font-weight: var(--fw-bold); word-spacing: 0.05em; line-height: 1.02; letter-spacing: var(--ls-tight); }
+.policy-lede { margin-top: var(--sp-5); max-width: 56ch; color: var(--ink-2); font-size: var(--fs-lg); line-height: 1.55; }
+.policy-meta { margin-top: var(--sp-4); color: var(--ink-3); font-size: var(--fs-sm); }
+
+.policy-switch { position: relative; display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-8); }
+.policy-switch a { display: flex; align-items: center; height: 36px; padding: 0 var(--sp-4); border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: var(--surface); color: var(--ink-2); font-size: var(--fs-sm); font-weight: var(--fw-medium); white-space: nowrap; }
+.policy-switch a:hover { border-color: var(--brand-line); background: var(--brand-tint); color: var(--ink); }
+.policy-switch a[aria-current="page"] { border-color: var(--action); background: var(--action); color: var(--on-brand); }
+
+.policy-short { margin-top: var(--sp-5); padding: var(--sp-8); border: 1px solid var(--line); border-radius: var(--radius-2xl); background: var(--surface); box-shadow: var(--shadow-panel); }
+.policy-short h2 { font-size: var(--fs-lg); font-weight: var(--fw-semibold); }
+.policy-short ul { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-10); margin: var(--sp-5) 0 var(--sp-6); }
+.policy-short li { color: var(--ink-2); }
+.policy-short strong { display: block; margin-bottom: var(--sp-2); color: var(--ink); font-size: var(--fs-xl); font-weight: var(--fw-semibold); line-height: 1.2; letter-spacing: var(--ls-snug); }
+.policy-short > p { color: var(--ink-3); font-size: var(--fs-sm); }
+
+.policy-layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: var(--sp-24); margin-top: var(--sp-20); }
+.policy-contents { position: sticky; top: calc(var(--nav-h) + var(--sp-8)); align-self: start; max-height: calc(100vh - var(--nav-h) - 4rem); overflow-y: auto; font-size: var(--fs-sm); }
+.policy-contents button { display: none; }
+.policy-contents p { margin-bottom: var(--sp-3); padding-left: var(--sp-4); font-weight: var(--fw-semibold); }
+.policy-contents a { display: block; padding: 7px var(--sp-4); border-radius: var(--radius-pill); color: var(--ink-2); }
+.policy-contents a:hover { color: var(--brand); }
+.policy-contents a[aria-current] { background: var(--brand-tint); color: var(--brand-strong); font-weight: var(--fw-semibold); }
+
+.policy-body { min-width: 0; color: var(--ink-2); font-size: 1.0625rem; line-height: 1.68; }
+.policy-body > section { padding-bottom: var(--sp-12); scroll-margin-top: calc(var(--nav-h) + var(--sp-8)); }
+.policy-body h2 { margin-bottom: var(--sp-4); color: var(--ink); font-size: 1.75rem; font-weight: var(--fw-semibold); font-stretch: 106%; line-height: 1.18; letter-spacing: -0.034em; }
+.policy-body p, .policy-body section > ul { max-width: 66ch; }
+.policy-body p + p, .policy-body p + ul { margin-top: var(--sp-4); }
+.policy-body strong { color: var(--ink); font-weight: var(--fw-semibold); }
+.policy-body p a:not(.btn), .policy-body li a { color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
+.policy-body li { position: relative; padding-left: var(--sp-6); }
+.policy-body li + li { margin-top: var(--sp-2); }
+.policy-body li::before { content: ""; position: absolute; top: 0.7em; left: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--brand); }
+
+/* Named parts of one section, side by side */
+.policy-groups { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-8) var(--sp-10); margin-top: var(--sp-6); font-size: var(--fs-md); line-height: 1.6; }
+.policy-groups > div { padding-top: var(--sp-5); border-top: 1px solid var(--line-strong); }
+.policy-groups h3 { margin-bottom: var(--sp-3); color: var(--ink); font-size: var(--fs-lg); font-weight: var(--fw-semibold); letter-spacing: -0.018em; }
+
+.policy-contact { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--sp-3) var(--sp-8); padding: var(--sp-8); border-radius: var(--radius-2xl); background: var(--canvas); font-size: var(--fs-base); }
+.policy-contact h2 { margin-bottom: var(--sp-1); font-size: var(--fs-xl); }
+.policy-contact > div { grid-row: span 2; }
+.policy-contact > a:last-child { color: var(--ink-2); font-size: var(--fs-sm); text-align: center; }
+.policy-contact > a:last-child:hover { color: var(--brand); }
+
+@media (max-width: 1100px) { .policy-layout { grid-template-columns: 210px minmax(0, 1fr); gap: var(--sp-12); } .policy-groups { gap: var(--sp-6) var(--sp-8); } }
+@media (max-width: 920px) {
+  .policy-short ul { grid-template-columns: minmax(0, 1fr); gap: var(--sp-5); }
+  .policy-layout { grid-template-columns: minmax(0, 1fr); gap: var(--sp-10); margin-top: var(--sp-8); }
+  .policy-contents { position: static; max-height: none; padding: var(--sp-1) 0; border: 1px solid var(--line-strong); border-radius: 23px; overflow: hidden; }
+  .policy-contents button { display: flex; align-items: center; justify-content: space-between; width: 100%; height: 42px; padding: 0 var(--sp-5); border-radius: var(--radius-pill); font-size: var(--fs-base); font-weight: var(--fw-semibold); }
+  .policy-contents button svg { transition: rotate var(--dur-base); }
+  .policy-contents.is-open button svg { rotate: 180deg; }
+  .policy-contents p, .policy-contents:not(.is-open) ol { display: none; }
+  .policy-contents ol { padding: var(--sp-1) var(--sp-1) var(--sp-3); font-size: var(--fs-base); }
+}
+@media (max-width: 640px) {
+  .policy-switch { flex-wrap: nowrap; margin-inline: calc(var(--sp-4) * -1); padding-inline: var(--sp-4); overflow-x: auto; scrollbar-width: none; }
+  .policy-switch a { flex-shrink: 0; }
+  .policy-short, .policy-contact { padding: var(--sp-5); }
+  .policy-body { font-size: var(--fs-md); }
+  .policy-body h2 { font-size: 1.5rem; }
+  .policy-body > section { padding-bottom: var(--sp-10); }
+  .policy-groups, .policy-contact { grid-template-columns: minmax(0, 1fr); }
+  .policy-contact > div { grid-row: auto; }
+}

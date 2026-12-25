@@ -1,37 +1,9 @@
-/* ── Update detail page ──────────────────────────────── */
-
-.update-detail-project-header {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-3);
-  margin-bottom: var(--sp-4);
-}
-
-.update-detail-project-title {
-  font-family: var(--font-display);
-  font-size: var(--fs-lg);
-  font-weight: var(--fw-bold);
-  color: var(--light-text);
-  text-decoration: none;
-  letter-spacing: var(--ls-snug);
-}
-
-.update-detail-project-title:hover {
-  color: var(--blue);
-  text-decoration: underline;
-}
-
-.update-detail-card-wrap .update-card::before {
-  display: none;
-}
-
-.update-detail-actions {
-  display: flex;
-  gap: var(--sp-3);
-  margin-top: var(--sp-4);
-}
-
-.btn-copied {
-  color: var(--success, #16a34a);
-  border-color: var(--success, #16a34a);
-}
+.update-page { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: var(--sp-12); align-items: start; }
+.update-page--alone { grid-template-columns: minmax(0, 860px); }
+.update-page > .detail-aside { padding: var(--sp-6); border: 1px solid var(--line); border-radius: var(--radius-xl); background: var(--surface); box-shadow: var(--shadow-panel); }
+.update-page > .detail-aside li:last-child { border-bottom: 0; }
+.update-page > .detail-aside li:last-child a { padding-bottom: 0; }
+.update-page > .panel { padding: var(--sp-12); }
+@media (max-width: 1100px) { .update-page { gap: var(--sp-8); } .update-page > .panel { padding: var(--sp-8); } }
+@media (max-width: 920px) { .update-page { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) { .update-page > .panel { padding: var(--sp-6) var(--sp-5); } }

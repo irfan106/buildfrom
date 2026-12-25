@@ -1,7 +1,11 @@
 import "../styles/detail-page.css";
 import { useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useNavigate, useParams, Link } from "react-router-dom";
+import { Avatar } from "../components/Avatar";
 import { Button } from "../components/Button";
+import { CodeText } from "../components/CodeText";
+import { ListSkeleton } from "../components/ListSkeleton";
+import { PeopleDots, SilkMeter } from "../components/SilkMeter";
 import { useQuery, useMutation } from "@apollo/client/react";
 import { Navbar } from "../components/Navbar";
 import { Footer } from "../components/Footer";
@@ -9,11 +13,17 @@ import { CommentThread } from "../components/CommentThread";
 import { IdeaCard, Idea } from "../components/IdeaCard";
 import { PostIdeaForm } from "../components/PostIdeaForm";
 import { EmptyState } from "../components/EmptyState";
+import { ProblemSuggestions } from "../components/Suggestions";
 import { MentionTextarea, type MentionUser } from "../components/MentionTextarea";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
-import { GET_PROBLEM, GET_COMMENTS, GET_IDEAS } from "../graphql/queries";
-import { VALIDATE_PROBLEM, ADD_COMMENT, VOTE_IDEA, MARK_BEST_IDEA } from "../graphql/mutations";
+import { usePageTitle } from "../hooks/usePageTitle";
+import { SaveButton, ShareButton, VoteButton, useValidate, type Validation } from "../components/ProblemActions";
+import { ProjectStatusBadge } from "../components/ProjectStatusBadge";
+import { ReportButton } from "../components/ReportModal";
+import { categoryLabel, hueClass, plural, shortDate } from "../lib/format";
+import { GET_PROBLEM, GET_COMMENTS, GET_IDEAS, GET_SIMILAR_PROBLEMS } from "../graphql/queries";
+import { ADD_COMMENT, VOTE_IDEA, MARK_BEST_IDEA } from "../graphql/mutations";
 
 type ProblemData = {
   problem: {
@@ -29,8 +39,22 @@ type ProblemData = {
     bestIdeaId?: string | null;
     userId?: string | null;
     createdAt: string;
+    myValidation?: Validation | null;
+    audience?: string | null;
+    frequency?: string | null;
+    severity?: string | null;
+    workaround?: string | null;
+    projects: { id: string; title: string; status: string }[];
   } | null;
 };
+type SimilarData = { similarProblems: { id: string; title: string; validationCount: number }[] };
+
+/** Dots are drawn for one person each until there are too many to fit. */
+const MAX_DOTS = 520;
+const PER_DOT = [1, 2, 5, 10, 25, 50, 100, 250, 500, 1000];
+
+const FREQUENCY_LABELS: Record<string, string> = { DAILY: "Every day", WEEKLY: "A few times a week", MONTHLY: "A few times a month", RARELY: "Now and then" };
+const SEVERITY_LABELS: Record<string, string> = { LOW: "Minor annoyance", MEDIUM: "Slows people down", HIGH: "Costs time or money", BLOCKING: "Stops the work" };
 type CommentsData = {
   comments: {
     id: string;
@@ -48,16 +72,22 @@ export function ProblemDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { currentUser } = useAuth();
   const { showToast } = useToast();
+  const navigate = useNavigate();
+  const [proposing, setProposing] = useState(false);
   const [commentText, setCommentText] = useState("");
   const [commentMentions, setCommentMentions] = useState<MentionUser[]>([]);
 
   const { data: problemData, loading } = useQuery(GET_PROBLEM, { variables: { id } });
+  const summary = (problemData as ProblemData | undefined)?.problem;
+  usePageTitle(summary?.title);
+  const { validate, loading: validating } = useValidate(id ?? "");
+  const { data: similarData } = useQuery<SimilarData>(GET_SIMILAR_PROBLEMS, {
+    variables: { text: `${summary?.title ?? ""} ${(summary?.tags ?? []).join(" ")}`, limit: 4, excludeId: id },
+    skip: !summary,
+  });
   const { data: commentsData, loading: commentsLoading } = useQuery(GET_COMMENTS, { variables: { problemId: id } });
   const { data: ideasData, loading: ideasLoading } = useQuery(GET_IDEAS, { variables: { problemId: id } });
 
-  const [validateProblem] = useMutation(VALIDATE_PROBLEM, {
-    refetchQueries: [{ query: GET_PROBLEM, variables: { id } }],
-  });
   const [addComment, { loading: commentLoading }] = useMutation(ADD_COMMENT, {
     refetchQueries: [{ query: GET_COMMENTS, variables: { problemId: id } }],
   });
@@ -69,15 +99,6 @@ export function ProblemDetailPage() {
     ],
   });
 
-  async function handleValidate(type: "FACE_THIS" | "NOT_RELEVANT") {
-    if (!currentUser) return;
-    try {
-      await validateProblem({ variables: { problemId: id, type } });
-    } catch {
-      showToast("Failed to submit validation", "error");
-    }
-  }
-
   async function handleComment(e: React.FormEvent) {
     e.preventDefault();
     if (!commentText.trim() || !currentUser) return;
@@ -86,7 +107,7 @@ export function ProblemDetailPage() {
       setCommentText("");
       setCommentMentions([]);
     } catch {
-      showToast("Failed to post comment", "error");
+      showToast("Your comment was not posted. Try again.", "error");
     }
   }
 
@@ -95,16 +116,19 @@ export function ProblemDetailPage() {
     try {
       await addComment({ variables: { problemId: id, text, parentId, mentionedUserIds } });
     } catch {
-      showToast("Failed to post reply", "error");
+      showToast("Your reply was not posted. Try again.", "error");
     }
   }
 
   async function handleVote(ideaId: string) {
-    if (!currentUser) return;
+    if (!currentUser) {
+      navigate(`/login?next=${encodeURIComponent(`/problems/${id}`)}`);
+      return;
+    }
     try {
       await voteIdea({ variables: { ideaId } });
     } catch {
-      showToast("Failed to vote", "error");
+      showToast("Your vote was not saved. Try again.", "error");
     }
   }
 
@@ -113,7 +137,7 @@ export function ProblemDetailPage() {
       await markBestIdea({ variables: { problemId: id, ideaId } });
       showToast(ideaId ? "Best idea marked" : "Best idea cleared", "success");
     } catch {
-      showToast("Failed to update best idea", "error");
+      showToast("The best idea was not changed. Try again.", "error");
     }
   }
 
@@ -121,206 +145,177 @@ export function ProblemDetailPage() {
     return (
       <>
         <Navbar />
-        <div className="page-shell"><div className="spinner" /></div>
+        <div className="page-shell"><ListSkeleton rows={4} /></div>
       </>
     );
   }
 
-  const problem = (problemData as ProblemData)?.problem;
+  const problem = summary;
   if (!problem) {
     return (
       <>
         <Navbar />
         <div className="page-shell">
-          <EmptyState icon="🔍" title="Problem not found" description="This problem may have been removed or the link is incorrect." />
+          <EmptyState page title="This problem is not here" description="It may have been removed, or the link may be wrong." action={<Button to="/feed">Browse problems</Button>} />
+          <ProblemSuggestions />
         </div>
+        <Footer />
       </>
     );
   }
 
   const ideas = (ideasData as IdeasData | undefined)?.ideas ?? [];
   const comments = (commentsData as CommentsData | undefined)?.comments ?? [];
+  const mostIdeaVotes = Math.max(0, ...ideas.map((i) => i.voteCount));
   const isOwner = !!currentUser && currentUser.uid === problem.userId;
-  const postedDate = new Date(problem.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  const related = similarData?.similarProblems ?? [];
+  const mostVotes = Math.max(problem.validationCount, ...related.map((r) => r.validationCount));
+  const perDot = PER_DOT.find((per) => problem.validationCount / per <= MAX_DOTS) ?? 1000;
+  const facts = [
+    ["Who has it", problem.audience],
+    ["How often", problem.frequency && FREQUENCY_LABELS[problem.frequency]],
+    ["How bad", problem.severity && SEVERITY_LABELS[problem.severity]],
+    ["What they do today", problem.workaround],
+  ].filter((fact): fact is [string, string] => Boolean(fact[1]));
+  const loginPath = `/login?next=/problems/${problem.id}`;
 
   return (
     <>
       <Navbar />
       <div className="page-shell">
-        <Link to="/feed" className="detail-back">← Back to feed</Link>
+        <Link to="/feed" className="detail-back">All problems</Link>
 
-        {/* Hero */}
-        <article className="detail-hero">
-          <div className="detail-hero-top">
-            <div className="detail-hero-meta">
-              {problem.category && <span className="tag-pill">{problem.category}</span>}
+        <article className="detail-head">
+          <div className="detail-head-main">
+            <p className="detail-meta">
+              {problem.category && (
+                <Link to={`/feed?category=${encodeURIComponent(problem.category)}`} className={`cat ${hueClass(problem.category)}`}>{categoryLabel(problem.category)}</Link>
+              )}
+              <span>Posted {shortDate(problem.createdAt)}</span>
+            </p>
+            <h1 className="detail-title">{problem.title}</h1>
+            <p className="detail-text"><CodeText text={problem.description} /></p>
+
+            {facts.length > 0 && (
+              <dl className="detail-facts">
+                {facts.map(([term, value]) => (
+                  <div key={term}><dt>{term}</dt><dd>{value}</dd></div>
+                ))}
+              </dl>
+            )}
+            {problem.tags.length > 0 && (
+              <div className="detail-tags">
+                {problem.tags.map((t) => <Link key={t} to={`/feed?tag=${encodeURIComponent(t)}`}>{categoryLabel(t)}</Link>)}
+              </div>
+            )}
+
+            <div className="detail-actions">
+              <SaveButton problemId={problem.id} boxed />
+              <ShareButton path={`/problems/${problem.id}`} title={problem.title} />
+              <div className="detail-actions-quiet">
+                <button
+                  type="button"
+                  className="action-btn"
+                  onClick={() => validate("NOT_RELEVANT")}
+                  disabled={validating || problem.myValidation === "NOT_RELEVANT"}
+                >
+                  {problem.myValidation === "NOT_RELEVANT" ? "You said this is not your problem" : "Not my problem"}
+                </button>
+                <ReportButton targetType="PROBLEM" targetId={problem.id} className="action-btn" />
+              </div>
             </div>
-            <span className="detail-hero-date">{postedDate}</span>
           </div>
 
-          <h1 className="detail-hero-title">{problem.title}</h1>
-          <p className="detail-hero-desc">{problem.description}</p>
-
-          <div className="detail-validate">
-            <button
-              className="validate-btn-face"
-              onClick={() => handleValidate("FACE_THIS")}
-              disabled={!currentUser}
-              title={!currentUser ? "Sign in to validate" : undefined}
-            >
-              <svg width="11" height="11" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
-                <path d="M6 1L11.196 9.5H0.804L6 1Z"/>
-              </svg>
-              I face this too ({problem.validationCount})
-            </button>
-            <button
-              className="validate-btn-irrelevant"
-              onClick={() => handleValidate("NOT_RELEVANT")}
-              disabled={!currentUser}
-              title={!currentUser ? "Sign in to validate" : undefined}
-            >
-              Not relevant ({problem.notRelevantCount})
-            </button>
+          <div className="detail-head-side">
+            <p className="detail-number"><strong>{problem.validationCount.toLocaleString("en-US")}</strong> {problem.validationCount === 1 ? "person has" : "people have"} this problem</p>
+            <PeopleDots count={problem.validationCount} per={perDot} tone="blue" />
+            <p className="detail-note">
+              {problem.validationCount > 0 && (perDot === 1 ? "Each dot is one person. " : `Each dot is ${perDot.toLocaleString("en-US")} people. `)}
+              {problem.notRelevantCount > 0 && `${plural(problem.notRelevantCount, "person", "people")} said it is not theirs.`}
+            </p>
+            <VoteButton problemId={problem.id} count={problem.validationCount} mine={problem.myValidation} wide />
           </div>
         </article>
 
-        {/* Body */}
+        <section className="page-section" aria-labelledby="ideas-title">
+          <div className="detail-section-head">
+            <h2 className="page-section-title" id="ideas-title">Ideas to fix it {ideas.length > 0 && <span>{ideas.length}</span>}</h2>
+            {!proposing && (currentUser
+              ? <Button onClick={() => setProposing(true)}>Propose a fix</Button>
+              : <Button to={loginPath}>Sign in to propose a fix</Button>)}
+          </div>
+          {proposing && <PostIdeaForm problemId={problem.id} onClose={() => setProposing(false)} />}
+          {ideasLoading ? (
+            <ListSkeleton rows={2} />
+          ) : ideas.length === 0 ? (
+            <EmptyState title="No ideas yet" description="Say how you would fix it. The person who posted the problem can pick the best one." />
+          ) : (
+            <div className="problem-list">
+              {ideas.map((idea) => (
+                <IdeaCard key={idea.id} idea={idea} most={mostIdeaVotes} onVote={handleVote} onMarkBest={handleMarkBest} isOwner={isOwner} />
+              ))}
+            </div>
+          )}
+        </section>
+
         <div className="detail-body">
-          <div className="detail-main">
-
-            {/* Ideas */}
-            <section aria-label="Ideas">
-              <div className="detail-section-head">
-                <h2 className="detail-section-title">Ideas</h2>
-                <span className="detail-section-count">{problem.ideaCount}</span>
-              </div>
-
-              {currentUser ? (
-                <div className="detail-idea-form-wrap">
-                  <PostIdeaForm problemId={id!} />
-                </div>
-              ) : (
-                <p className="detail-signin-nudge">
-                  <Link to="/login">Sign in</Link> to share an idea.
-                </p>
-              )}
-
-              {ideasLoading ? (
-                <div className="idea-list" aria-label="Loading ideas">
-                  {Array.from({ length: 2 }).map((_, i) => (
-                    <div key={i} className="idea-card" aria-hidden="true">
-                      <div className="skeleton skel-line skel-line--lg skel-line--w-60" />
-                      <div className="skeleton skel-line skel-line--w-full" />
-                      <div className="skeleton skel-line skel-line--w-75" />
-                    </div>
-                  ))}
-                </div>
-              ) : ideas.length === 0 ? (
-                <EmptyState icon="💡" title="No ideas yet" description="Be the first to propose a solution for this problem." />
-              ) : (
-                <div className="idea-list">
-                  {ideas.map((idea) => (
-                    <IdeaCard
-                      key={idea.id}
-                      idea={idea}
-                      onVote={handleVote}
-                      onMarkBest={handleMarkBest}
-                      isOwner={isOwner}
-                      isLoggedIn={!!currentUser}
-                    />
-                  ))}
-                </div>
-              )}
-            </section>
-
-            {/* Comments */}
-            <section aria-label="Comments">
-              <div className="detail-section-head">
-                <h2 className="detail-section-title">Comments</h2>
-                <span className="detail-section-count">{problem.commentCount}</span>
-              </div>
-
-              {currentUser ? (
-                <form className="detail-comment-form" onSubmit={handleComment}>
+          <section aria-labelledby="comments-title">
+            <h2 className="page-section-title" id="comments-title">Comments {comments.length > 0 && <span>{comments.length}</span>}</h2>
+            {currentUser ? (
+              <form className="comment-write" onSubmit={handleComment}>
+                <Avatar name={currentUser.displayName ?? currentUser.email ?? "You"} />
+                <div>
                   <MentionTextarea
                     className="form-textarea"
                     value={commentText}
                     onChange={setCommentText}
                     onMentionsChange={setCommentMentions}
-                    placeholder="Add a comment… Use @name to mention someone"
+                    placeholder="How does it show up for you? Type @ to mention someone"
                     rows={3}
                   />
-                  <div>
-                    <Button
-                      type="submit"
-                      disabled={commentLoading || !commentText.trim()}
-                      loading={commentLoading}
-                    >
-                      {commentLoading ? "Posting..." : "Post comment"}
-                    </Button>
-                  </div>
-                </form>
-              ) : (
-                <p className="detail-signin-nudge">
-                  <Link to="/login">Sign in</Link> to leave a comment.
-                </p>
-              )}
-
-              {commentsLoading ? (
-                <div className="comment-thread" aria-label="Loading comments">
-                  {Array.from({ length: 2 }).map((_, i) => (
-                    <div key={i} className="comment" aria-hidden="true">
-                      <div className="skeleton skel-line skel-line--w-30" />
-                      <div className="skeleton skel-line skel-line--w-full" />
-                      <div className="skeleton skel-line skel-line--w-60" />
-                    </div>
-                  ))}
+                  <Button type="submit" disabled={!commentText.trim()} loading={commentLoading}>Post comment</Button>
                 </div>
-              ) : comments.length === 0 ? (
-                <EmptyState icon="💬" title="No comments yet" description="Be the first to share your thoughts on this problem." />
+              </form>
+            ) : (
+              <p className="detail-note"><Link to={loginPath}>Sign in</Link> to leave a comment.</p>
+            )}
+            {commentsLoading ? (
+              <ListSkeleton rows={2} />
+            ) : comments.length === 0 ? (
+              <p className="detail-note">No comments yet.</p>
+            ) : (
+              <CommentThread comments={comments} onReply={handleReply} isLoggedIn={!!currentUser} />
+            )}
+          </section>
+
+          <aside className="detail-aside">
+            <section>
+              <h2>Being built</h2>
+              {problem.projects.length > 0 ? (
+                <ul className="side-links">
+                  {problem.projects.map((p) => (
+                    <li key={p.id}><Link to={`/projects/${p.id}`}><b>{p.title}</b><ProjectStatusBadge status={p.status} /></Link></li>
+                  ))}
+                </ul>
               ) : (
-                <CommentThread comments={comments} onReply={handleReply} isLoggedIn={!!currentUser} />
+                <p className="detail-note">Nobody is building a fix yet. Claim an idea to start one.</p>
               )}
             </section>
-          </div>
-
-          {/* Sidebar */}
-          <aside className="detail-sidebar">
-            <div className="detail-stat-card">
-              <p className="detail-stat-card-title">Community signal</p>
-              <div className="detail-stats-list">
-                <div className="detail-stat-row">
-                  <span className="detail-stat-label">Validations</span>
-                  <span className="detail-stat-value">{problem.validationCount}</span>
-                </div>
-                <div className="detail-stat-row">
-                  <span className="detail-stat-label">Not relevant</span>
-                  <span className="detail-stat-value">{problem.notRelevantCount}</span>
-                </div>
-                <div className="detail-stat-row">
-                  <span className="detail-stat-label">Ideas</span>
-                  <span className="detail-stat-value">{problem.ideaCount}</span>
-                </div>
-                <div className="detail-stat-row">
-                  <span className="detail-stat-label">Comments</span>
-                  <span className="detail-stat-value">{problem.commentCount}</span>
-                </div>
-                <div className="detail-stat-row">
-                  <span className="detail-stat-label">Posted</span>
-                  <span className="detail-stat-value">{postedDate}</span>
-                </div>
-              </div>
-            </div>
-
-            {problem.tags?.length > 0 && (
-              <div className="detail-stat-card">
-                <p className="detail-stat-card-title">Tags</p>
-                <div className="detail-tags-list">
-                  {problem.tags.map((t: string) => (
-                    <span key={t} className="tag-pill tag-pill--cyan">{t.startsWith("#") ? t : `#${t}`}</span>
+            {related.length > 0 && (
+              <section>
+                <h2>Similar problems</h2>
+                <ul className="side-links">
+                  {related.map((r) => (
+                    <li key={r.id}>
+                      <Link to={`/problems/${r.id}`}>
+                        <b>{r.title}</b>
+                        <SilkMeter value={r.validationCount} max={mostVotes} />
+                        <span>{plural(r.validationCount, "person has", "people have")} it</span>
+                      </Link>
+                    </li>
                   ))}
-                </div>
-              </div>
+                </ul>
+              </section>
             )}
           </aside>
         </div>

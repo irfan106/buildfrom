@@ -26,20 +26,19 @@ export function PayIntentBadge({ projectId, intent, onUpdated, onCleared }: Prop
   const [clearPayIntent, { loading: clearing }] = useMutation(CLEAR_PAY_INTENT);
 
   async function handleClear() {
-    if (!window.confirm("Clear your pay intent?")) return;
+    if (!window.confirm("Take back that you would pay?")) return;
     try {
       await clearPayIntent({ variables: { projectId } });
-      showToast("Pay intent cleared", "success");
+      showToast("Removed.", "success");
       onCleared();
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : "Failed to clear intent", "error");
+      showToast(err instanceof Error ? err.message : "Could not remove it. Try again.", "error");
     }
   }
 
   return (
     <>
       <div className="pay-intent-active-badge">
-        <span className="pay-intent-active-icon" aria-hidden="true">💰</span>
         <div className="pay-intent-active-body">
           <span className="pay-intent-active-text">You'd pay for this</span>
           {intent.priceWillingness && (
@@ -61,7 +60,7 @@ export function PayIntentBadge({ projectId, intent, onUpdated, onCleared }: Prop
           onClick={handleClear}
           disabled={clearing}
         >
-          {clearing ? "…" : "Clear"}
+          Remove
         </button>
       </div>
 

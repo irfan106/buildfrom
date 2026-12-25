@@ -1,4 +1,8 @@
+import "./CommentThread.css";
+import { Avatar } from "./Avatar";
+import { shortDate } from "../lib/format";
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { Button } from "./Button";
 import { MentionText } from "./MentionText";
 import { MentionTextarea, type MentionUser } from "./MentionTextarea";
@@ -52,7 +56,7 @@ function ReplyForm({ onSubmit, onCancel }: ReplyFormProps) {
       />
       <div className="comment-reply-actions">
         <Button type="submit" size="sm" disabled={loading || !text.trim()} loading={loading}>
-          {loading ? "Posting..." : "Reply"}
+          {loading ? "Posting…" : "Reply"}
         </Button>
         <Button variant="outlined" size="sm" onClick={onCancel}>
           Cancel
@@ -83,47 +87,53 @@ function CommentNode({ comment, allComments, activeReplyId, setActiveReplyId, on
 
   return (
     <div className="comment">
-      <div className="comment-author">{displayName}</div>
-      <div className="comment-text">
-        <MentionText text={comment.text} mentions={comment.mentions} />
-      </div>
-      <div className="comment-footer">
-        <span className="comment-meta">{new Date(comment.createdAt).toLocaleDateString()}</span>
-        {isLoggedIn && (
-          <button
-            className="comment-reply-btn"
-            onClick={() => setActiveReplyId(isReplying ? null : comment.id)}
-            aria-label="Reply to this comment"
-            aria-expanded={isReplying}
-          >
-            Reply
-          </button>
-        )}
-        {isLoggedIn && (
-          <ReportButton targetType="COMMENT" targetId={comment.id} />
-        )}
-      </div>
-      {isReplying && (
-        <ReplyForm
-          onSubmit={handleReplySubmit}
-          onCancel={() => setActiveReplyId(null)}
-        />
-      )}
-      {childReplies.length > 0 && (
-        <div className="comment-replies">
-          {childReplies.map((r) => (
-            <CommentNode
-              key={r.id}
-              comment={r}
-              allComments={allComments}
-              activeReplyId={activeReplyId}
-              setActiveReplyId={setActiveReplyId}
-              onReply={onReply}
-              isLoggedIn={isLoggedIn}
-            />
-          ))}
+      <Avatar name={displayName} size={comment.parentId ? "sm" : "md"} />
+      <div>
+        <p className="comment-head">
+          {comment.author ? <Link to={`/profile/${comment.author.id}`}>{displayName}</Link> : <b>{displayName}</b>}
+          <span>{shortDate(comment.createdAt)}</span>
+        </p>
+        <div className="comment-text">
+          <MentionText text={comment.text} mentions={comment.mentions} />
         </div>
-      )}
+        <div className="comment-footer">
+          {isLoggedIn && (
+            <button
+              type="button"
+              className="text-btn"
+              onClick={() => setActiveReplyId(isReplying ? null : comment.id)}
+              aria-label="Reply to this comment"
+              aria-expanded={isReplying}
+            >
+              Reply
+            </button>
+          )}
+          {isLoggedIn && (
+            <ReportButton targetType="COMMENT" targetId={comment.id} />
+          )}
+        </div>
+        {isReplying && (
+          <ReplyForm
+            onSubmit={handleReplySubmit}
+            onCancel={() => setActiveReplyId(null)}
+          />
+        )}
+        {childReplies.length > 0 && (
+          <div className="comment-replies">
+            {childReplies.map((r) => (
+              <CommentNode
+                key={r.id}
+                comment={r}
+                allComments={allComments}
+                activeReplyId={activeReplyId}
+                setActiveReplyId={setActiveReplyId}
+                onReply={onReply}
+                isLoggedIn={isLoggedIn}
+              />
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

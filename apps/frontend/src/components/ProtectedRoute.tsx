@@ -6,6 +6,6 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const location = useLocation();
 
   if (loading) return <div className="spinner" />;
-  if (!currentUser) return <Navigate to={`/login?next=${location.pathname}`} replace />;
+  if (!currentUser) return <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
   return <>{children}</>;
 }

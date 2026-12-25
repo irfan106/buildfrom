@@ -1,190 +1,21 @@
-/* ── Post page layout ─────────────────────────────────── */
+.post-similar { margin-top: var(--sp-3); padding: var(--sp-5); border-radius: var(--radius-xl); background: var(--brand-tint); font-size: var(--fs-sm); }
+.post-similar p { font-weight: var(--fw-semibold); }
+.post-similar li { display: flex; justify-content: space-between; gap: var(--sp-4); margin-top: var(--sp-2); }
+.post-similar a { text-decoration: underline; text-decoration-color: var(--brand-line); text-underline-offset: 3px; }
+.post-similar a:hover { color: var(--brand); }
+.post-similar span { flex-shrink: 0; color: var(--demand); font-weight: var(--fw-semibold); }
 
-.post-layout {
-  display: grid;
-  grid-template-columns: 1fr 300px;
-  gap: var(--sp-6);
-  align-items: start;
-}
+/* The feed's own row, in one column so it fits beside the form */
+.post-preview .demand-row { grid-template-columns: minmax(0, 1fr); gap: var(--sp-5); padding: var(--sp-6); }
+.post-preview .demand-row h2 { margin-bottom: 0; color: var(--ink); font-size: 1.375rem; font-weight: var(--fw-semibold); overflow-wrap: anywhere; }
+.post-preview .is-empty h2 { color: var(--ink-3); }
+.post-preview .demand-row-foot { display: none; }
 
-/* ── Form card ────────────────────────────────────────── */
-
-.post-form-card {
-  background: var(--light-surface);
-  border: 1px solid var(--light-border-soft);
-  border-top: 3px solid var(--emerald);
-  border-radius: var(--radius-2xl);
-  padding: var(--sp-8);
-  box-shadow: var(--light-shadow-sm);
-}
-
-.post-form-header {
-  margin-bottom: var(--sp-7);
-}
-
-.post-form-title {
-  font-family: var(--font-display);
-  font-size: clamp(1.5rem, 2.5vw, 2rem);
-  font-weight: var(--fw-extrabold);
-  color: var(--light-text);
-  letter-spacing: var(--ls-tight);
-  margin: var(--sp-3) 0 var(--sp-2);
-}
-
-.post-form-subtitle {
-  font-size: var(--fs-sm);
-  color: var(--light-text-sec);
-  margin: 0;
-  line-height: var(--lh-relaxed);
-}
-
-.post-form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-6);
-}
-
-.form-textarea--sm {
-  min-height: 80px;
-}
-
-/* ── Frequency / severity two-col ─────────────────────── */
-
-.post-two-col {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--sp-5);
-}
-
-/* Severity color accents when active */
-.option-pill--severity-high.active,
-.option-pill--severity-blocking.active {
-  border-color: var(--coral);
-  background: color-mix(in srgb, var(--coral) 8%, transparent);
-}
-
-.option-pill--severity-high.active .option-pill-label,
-.option-pill--severity-blocking.active .option-pill-label {
-  color: var(--coral);
-}
-
-.option-pill--severity-high.active .option-pill-sub,
-.option-pill--severity-blocking.active .option-pill-sub {
-  color: var(--coral);
-}
-
-
-/* ── Sidebar ──────────────────────────────────────────── */
-
-.post-sidebar {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-4);
-  position: sticky;
-  top: calc(var(--nav-h) + var(--sp-4));
-}
-
-.post-tips-card {
-  background: var(--light-surface);
-  border: 1px solid var(--light-border-soft);
-  border-top: 3px solid var(--emerald-lighter);
-  border-radius: var(--radius-xl);
-  padding: var(--sp-6);
-  box-shadow: var(--light-shadow-sm);
-}
-
-.post-tips-card--categories {
-  border-top-color: var(--light-border-soft);
-}
-
-.post-tips-title {
-  font-size: 0.7rem;
-  font-weight: var(--fw-bold);
-  color: var(--light-text-muted);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  margin: 0 0 var(--sp-4);
-}
-
-.post-tips-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-4);
-}
-
-.post-tips-list li {
-  display: flex;
-  gap: var(--sp-3);
-  align-items: flex-start;
-}
-
-.post-tip-icon {
-  font-size: 1rem;
-  flex-shrink: 0;
-  margin-top: 1px;
-}
-
-.post-tips-list li div strong {
-  display: block;
-  font-size: var(--fs-sm);
-  font-weight: var(--fw-semibold);
-  color: var(--light-text);
-  margin-bottom: var(--sp-1);
-}
-
-.post-tips-list li div p {
-  font-size: var(--fs-xs);
-  color: var(--light-text-sec);
-  margin: 0;
-  line-height: 1.5;
-}
-
-/* ── Category guide ───────────────────────────────────── */
-
-.post-category-guide {
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
-}
-
-.post-category-guide dt {
-  font-size: var(--fs-sm);
-  font-weight: var(--fw-semibold);
-  color: var(--light-text);
-}
-
-.post-category-guide dd {
-  font-size: var(--fs-xs);
-  color: var(--light-text-sec);
-  margin: 0 0 var(--sp-1);
-  line-height: 1.4;
-}
-
-/* ── Responsive ──────────────────────────────────────── */
-
-@media (max-width: 920px) {
-  .post-layout {
-    grid-template-columns: 1fr;
-  }
-
-  .post-sidebar {
-    position: static;
-    order: -1;
-  }
-
-  .post-tips-card--categories { display: none; }
-}
-
-@media (max-width: 640px) {
-  .post-two-col {
-    grid-template-columns: 1fr;
-  }
-
-  .post-form-card {
-    padding: var(--sp-6);
-  }
-}
+.post-checks { display: grid; gap: var(--sp-3); }
+.post-checks li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: var(--sp-3); color: var(--ink-3); font-size: var(--fs-sm); transition: color var(--dur-base); }
+.post-checks svg { width: 22px; height: 22px; fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: fill var(--dur-base), stroke var(--dur-base); }
+.post-checks path { stroke: transparent; fill: none; }
+.post-checks .is-done { color: var(--ink); font-weight: var(--fw-medium); }
+.post-checks .is-done svg { fill: var(--brand); stroke: var(--brand); }
+.post-checks .is-done path { stroke: var(--on-brand); }
+@media (max-width: 920px) { .post-preview { display: none; } }

@@ -1,3 +1,4 @@
+import { normalizeTags } from "../../lib/tags.js";
 import { Firestore } from "firebase-admin/firestore";
 import { GraphQLError } from "graphql";
 import { ProjectRecord, ProjectStatus, IdeaRecord, ProblemRecord, JoinRequestRecord } from "../types.js";
@@ -7,9 +8,11 @@ import { isFollowing, listProjectFollowerIds } from "./projectFollowers.js";
 import { listProjectUpdates } from "./projectUpdates.js";
 import { isOnWaitlist as checkIsOnWaitlist, getProjectWaitlist } from "./waitlist.js";
 import { getMyPayIntent, getProjectPayIntents } from "./payIntents.js";
+import { docToProblem, toProblemGQL } from "./problems.js";
 import { computeScore } from "../lib/validationScore.js";
 
-export type ProjectGQL = ProjectRecord & {
+export type ProjectGQL = Omit<ProjectRecord, "validationScore"> & {
+  validationScore: () => Promise<number>;
   isBuilder: boolean;
   isCollaborator: boolean;
   isFollowing: boolean | (() => Promise<boolean>);
@@ -40,7 +43,7 @@ function shapeJoinRequest(
   };
 }
 
-function docToProject(id: string, data: Record<string, unknown>): ProjectRecord {
+export function docToProject(id: string, data: Record<string, unknown>): ProjectRecord {
   return {
     id,
     problemId: data.problemId as string,
@@ -49,7 +52,7 @@ function docToProject(id: string, data: Record<string, unknown>): ProjectRecord 
     status: data.status as ProjectRecord["status"],
     title: data.title as string,
     description: data.description as string,
-    tags: (data.tags as string[]) ?? [],
+    tags: normalizeTags(data.tags as string[] | undefined),
     collaboratorIds: (data.collaboratorIds as string[]) ?? [],
     followerCount: (data.followerCount as number) ?? 0,
     updateCount: (data.updateCount as number) ?? 0,
@@ -63,11 +66,30 @@ function docToProject(id: string, data: Record<string, unknown>): ProjectRecord 
   };
 }
 
-function toProjectGQL(
+/** The stored score goes stale when votes or comments change, so anything shown is worked out from live counts. */
+async function scoreProject(record: ProjectRecord, db: Firestore) {
+  const [ideaSnap, problemSnap] = await Promise.all([
+    record.ideaId ? db.collection("ideas").doc(record.ideaId).get() : null,
+    record.problemId ? db.collection("problems").doc(record.problemId).get() : null,
+  ]);
+  const inputs = {
+    voteCount: (ideaSnap?.data()?.voteCount as number | undefined) ?? 0,
+    waitlistCount: record.waitlistCount,
+    followerCount: record.followerCount,
+    commentCount: (problemSnap?.data()?.commentCount as number | undefined) ?? 0,
+    payIntentCount: record.payIntentCount,
+  };
+  return { ...computeScore(inputs), inputs };
+}
+
+export function toProjectGQL(
   record: ProjectRecord,
   viewerId: string | null,
-  db: Firestore
+  db: Firestore,
+  knownScore?: ReturnType<typeof scoreProject>
 ): ProjectGQL {
+  let scoring = knownScore;
+  const score = () => (scoring ??= scoreProject(record, db));
   const isBuilderFlag = viewerId === record.builderId;
   const isCollaborator = record.collaboratorIds.includes(viewerId ?? "");
 
@@ -82,33 +104,11 @@ function toProjectGQL(
           intent ? { ...intent, user: () => getUserById(intent.userId, db) } : null
         )
       : null,
-    scoreBreakdown: async () => {
-      const [ideaSnap, problemSnap] = await Promise.all([
-        db.collection("ideas").doc(record.ideaId).get(),
-        db.collection("problems").doc(record.problemId).get(),
-      ]);
-      const inputs = {
-        voteCount: ideaSnap.exists ? ((ideaSnap.data()!.voteCount as number) ?? 0) : 0,
-        waitlistCount: record.waitlistCount,
-        followerCount: record.followerCount,
-        commentCount: problemSnap.exists ? ((problemSnap.data()!.commentCount as number) ?? 0) : 0,
-        payIntentCount: record.payIntentCount,
-      };
-      const { total, voteScore, waitlistScore, engagementScore } = computeScore(inputs);
-      return { total, voteScore, waitlistScore, engagementScore, inputs };
-    },
+    validationScore: async () => (await score()).total,
+    scoreBreakdown: score,
     problem: async () => {
       const doc = await db.collection("problems").doc(record.problemId).get();
-      if (!doc.exists) return null;
-      const data = doc.data() as Omit<ProblemRecord, "id">;
-      return {
-        id: doc.id,
-        ...data,
-        bestIdeaId: data.bestIdeaId ?? null,
-        ideaCount: data.ideaCount ?? 0,
-        ideas: () => [],
-        projects: () => listProjectsByProblem(record.problemId, viewerId, db),
-      };
+      return doc.exists ? toProblemGQL(docToProblem(doc), viewerId, db) : null;
     },
     idea: () => getIdea(record.ideaId, viewerId, db),
     builder: () => getUserById(record.builderId, db),
@@ -221,16 +221,21 @@ export async function claimIdea(
   return toProjectGQL(project!, userId, db);
 }
 
-export async function listMyProjects(
-  userId: string,
+export async function listProjectsByBuilder(
+  builderId: string,
+  viewerId: string | null,
   db: Firestore
 ): Promise<ProjectGQL[]> {
   const snap = await db
     .collection("projects")
-    .where("builderId", "==", userId)
+    .where("builderId", "==", builderId)
     .orderBy("createdAt", "desc")
     .get();
-  return snap.docs.map((d) => toProjectGQL(docToProject(d.id, d.data()!), userId, db));
+  return snap.docs.map((d) => toProjectGQL(docToProject(d.id, d.data()!), viewerId, db));
+}
+
+export function listMyProjects(userId: string, db: Firestore): Promise<ProjectGQL[]> {
+  return listProjectsByBuilder(userId, userId, db);
 }
 
 export async function listMyCollaborations(
@@ -342,20 +347,27 @@ export async function leaveProject(
   return toProjectGQL(updated!, userId, db);
 }
 
+// Ranking happens in memory, so it only looks at the newest projects.
+const RANKING_POOL = 200;
+
 export async function topValidatedProjects(
   limit: number = 20,
   offset: number = 0,
   viewerId: string | null,
   db: Firestore
 ): Promise<ProjectGQL[]> {
-  const snap = await db
-    .collection("projects")
-    .orderBy("validationScore", "desc")
-    .orderBy("createdAt", "desc")
-    .limit(limit)
-    .offset(offset)
-    .get();
-  return snap.docs.map((d) => toProjectGQL(docToProject(d.id, d.data()!), viewerId, db));
+  const snap = await db.collection("projects").orderBy("createdAt", "desc").limit(RANKING_POOL).get();
+  const scored = await Promise.all(
+    snap.docs.map(async (d) => {
+      const record = docToProject(d.id, d.data());
+      return { record, score: await scoreProject(record, db) };
+    })
+  );
+  // sort() is stable, so equal scores stay newest first.
+  return scored
+    .sort((a, b) => b.score.total - a.score.total)
+    .slice(offset, offset + limit)
+    .map(({ record, score }) => toProjectGQL(record, viewerId, db, Promise.resolve(score)));
 }
 
 export async function abandonProject(

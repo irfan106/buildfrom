@@ -4,8 +4,12 @@ import { listIdeas, IdeaGQL } from "./ideas.js";
 import { listProjectsByProblem, ProjectGQL } from "./projects.js";
 import { createNotification } from "./notifications.js";
 import { containsBlockedContent, checkRateLimit } from "../../lib/moderation.js";
+import { normalizeTags, tagVariants } from "../../lib/tags.js";
+
+type ValidationType = "FACE_THIS" | "NOT_RELEVANT";
 
 type ProblemGQL = ProblemRecord & {
+  myValidation: () => Promise<ValidationType | null>;
   ideas: () => Promise<IdeaGQL[]>;
   projects: () => Promise<ProjectGQL[]>;
 };
@@ -51,33 +55,47 @@ const seedProblems: ProblemRecord[] = [
   }
 ];
 
-function docToProblem(doc: FirebaseFirestore.DocumentSnapshot): ProblemRecord {
+export function docToProblem(doc: FirebaseFirestore.DocumentSnapshot): ProblemRecord {
   const data = doc.data() as Omit<ProblemRecord, "id">;
   return {
     id: doc.id,
     ...data,
+    tags: data.tags ?? [],
     bestIdeaId: data.bestIdeaId ?? null,
     ideaCount: data.ideaCount ?? 0,
+    validationCount: data.validationCount ?? 0,
+    notRelevantCount: data.notRelevantCount ?? 0,
+    commentCount: data.commentCount ?? 0,
     audience: data.audience ?? null,
     frequency: data.frequency ?? null,
     severity: data.severity ?? null,
     workaround: data.workaround ?? null,
+    category: data.category ?? null,
+    userId: data.userId ?? null,
   };
 }
 
-function toProblemGQL(
+export function toProblemGQL(
   record: ProblemRecord,
   viewerId: string | null,
   db: Firestore | null
 ): ProblemGQL {
   return {
     ...record,
+    tags: normalizeTags(record.tags),
+    myValidation: async () => {
+      if (!db || !viewerId) return null;
+      const doc = await db.collection("problems").doc(record.id).collection("validations").doc(viewerId).get();
+      return doc.exists ? (doc.data() as { type: ValidationType }).type : null;
+    },
     ideas: () => listIdeas(record.id, viewerId, db),
     projects: () => db ? listProjectsByProblem(record.id, viewerId, db) : Promise.resolve([]),
   };
 }
 
 const TRENDING_GRAVITY = 1.8;
+// Ranking happens in memory, so it only looks at the newest problems.
+const RANKING_POOL = 500;
 
 function computeTrendingScore(p: ProblemRecord): number {
   const ageHours = (Date.now() - new Date(p.createdAt).getTime()) / 3_600_000;
@@ -85,74 +103,138 @@ function computeTrendingScore(p: ProblemRecord): number {
   return signal / Math.pow(ageHours + 2, TRENDING_GRAVITY);
 }
 
+function sortProblems(records: ProblemRecord[], sort: string): ProblemRecord[] {
+  if (sort === "LATEST") return records.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  if (sort === "MOST_VALIDATED") return records.sort((a, b) => b.validationCount - a.validationCount);
+  return records.sort((a, b) => computeTrendingScore(b) - computeTrendingScore(a));
+}
+
+async function fetchPool(db: Firestore, tag?: string | null): Promise<ProblemRecord[]> {
+  let query: FirebaseFirestore.Query = db.collection("problems");
+  if (tag) query = query.where("tags", "array-contains-any", tagVariants(tag));
+  const snapshot = await query.orderBy("createdAt", "desc").limit(RANKING_POOL).get();
+  return snapshot.docs.map(docToProblem);
+}
+
+function inCategory(category?: string | null) {
+  const wanted = category?.toLowerCase();
+  return (p: ProblemRecord) => !wanted || (p.category ?? "").toLowerCase() === wanted;
+}
+
+export type ProblemFilter = { tag?: string | null; category?: string | null };
+
 export async function listProblems(
   sort: string,
   limit: number,
   offset: number,
   viewerId: string | null,
   db: Firestore | null,
-  tag?: string | null
+  { tag, category }: ProblemFilter = {}
 ): Promise<ProblemGQL[]> {
   if (!db) {
-    const base = tag
-      ? seedProblems.filter((p) => p.tags.includes(tag))
-      : seedProblems;
-    return base.slice(offset, offset + limit).map((p) => toProblemGQL(p, viewerId, db));
+    const [plain] = tag ? tagVariants(tag) : [null];
+    return seedProblems
+      .filter((p) => !plain || p.tags.includes(plain))
+      .filter(inCategory(category))
+      .slice(offset, offset + limit)
+      .map((p) => toProblemGQL(p, viewerId, db));
   }
 
-  let query: FirebaseFirestore.Query = db.collection("problems");
-
-  if (tag) {
-    query = query.where("tags", "array-contains", tag).orderBy("createdAt", "desc");
-    const snapshot = await query.limit(limit).offset(offset).get();
+  // Unfiltered date and vote sorts can page inside Firestore.
+  if (!tag && !category && sort !== "TRENDING") {
+    const field = sort === "LATEST" ? "createdAt" : "validationCount";
+    const snapshot = await db.collection("problems").orderBy(field, "desc").limit(limit).offset(offset).get();
     return snapshot.docs.map((d) => toProblemGQL(docToProblem(d), viewerId, db));
   }
 
-  if (sort === "LATEST") {
-    const snapshot = await query.orderBy("createdAt", "desc").limit(limit).offset(offset).get();
-    return snapshot.docs.map((d) => toProblemGQL(docToProblem(d), viewerId, db));
-  }
-
-  if (sort === "MOST_VALIDATED") {
-    const snapshot = await query.orderBy("validationCount", "desc").limit(limit).offset(offset).get();
-    return snapshot.docs.map((d) => toProblemGQL(docToProblem(d), viewerId, db));
-  }
-
-  // TRENDING: fetch recent 90 days, score in-memory, sort, paginate
-  const ninetyDaysAgo = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000);
-  const snapshot = await query
-    .where("createdAt", ">=", ninetyDaysAgo.toISOString())
-    .orderBy("createdAt", "desc")
-    .limit(500)
-    .get();
-
-  const records = snapshot.docs.map((d) => docToProblem(d));
-  records.sort((a, b) => computeTrendingScore(b) - computeTrendingScore(a));
-  return records.slice(offset, offset + limit).map((p) => toProblemGQL(p, viewerId, db));
+  // Trending has no age cutoff: the score already pushes old problems down,
+  // and a cutoff leaves the feed empty whenever posting slows.
+  const records = (await fetchPool(db, tag)).filter(inCategory(category));
+  return sortProblems(records, sort)
+    .slice(offset, offset + limit)
+    .map((p) => toProblemGQL(p, viewerId, db));
 }
 
 export async function countProblems(
   sort: string,
   db: Firestore | null,
-  tag?: string | null
+  { tag, category }: ProblemFilter = {}
 ): Promise<number> {
   if (!db) {
-    return tag
-      ? seedProblems.filter((p) => p.tags.includes(tag)).length
-      : seedProblems.length;
+    const [plain] = tag ? tagVariants(tag) : [null];
+    return seedProblems.filter((p) => !plain || p.tags.includes(plain)).filter(inCategory(category)).length;
   }
+  if (tag || category) return (await fetchPool(db, tag)).filter(inCategory(category)).length;
 
-  let query: FirebaseFirestore.Query = db.collection("problems");
+  const total = (await db.collection("problems").count().get()).data().count;
+  return sort === "TRENDING" ? Math.min(total, RANKING_POOL) : total;
+}
 
-  if (tag) {
-    query = query.where("tags", "array-contains", tag);
-  } else if (sort === "TRENDING") {
-    const ninetyDaysAgo = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000);
-    query = query.where("createdAt", ">=", ninetyDaysAgo.toISOString());
-  }
+type Facet = { name: string; count: number };
 
-  const snapshot = await query.select().get();
-  return snapshot.size;
+function tally(names: string[], limit: number): Facet[] {
+  const counts = new Map<string, number>();
+  for (const name of names) counts.set(name, (counts.get(name) ?? 0) + 1);
+  return [...counts]
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+    .slice(0, limit);
+}
+
+/** Tags and categories that really have problems behind them, for the feed filters. */
+export async function getFeedFacets(db: Firestore | null): Promise<{ tags: Facet[]; categories: Facet[] }> {
+  const pool = db ? await fetchPool(db) : seedProblems;
+  return {
+    tags: tally(pool.flatMap((p) => normalizeTags(p.tags)), 12),
+    categories: tally(pool.flatMap((p) => (p.category ? [p.category] : [])), 12),
+  };
+}
+
+const STOPWORDS = new Set(
+  "a an and are as at be but by can cant do does dont for from get has have how i in into is it its just my need needs no not of on or our so still take takes that the their there they this to too up want we when who with without you your".split(" ")
+);
+
+function keywords(text: string): Set<string> {
+  return new Set(
+    text
+      .toLowerCase()
+      .replace(/['’]/g, "")
+      .split(/[^a-z0-9]+/)
+      .filter((w) => w.length > 2 && !STOPWORDS.has(w))
+      .map((w) => w.replace(/(ing|ers|er|es|s)$/, "") || w)
+  );
+}
+
+/** Also matches a word that is still being typed, or a longer form of the same word. */
+function hasWord(words: Set<string>, wanted: string): boolean {
+  if (words.has(wanted)) return true;
+  return wanted.length >= 4 && [...words].some((w) => w.startsWith(wanted) || (w.length >= 4 && wanted.startsWith(w)));
+}
+
+export async function similarProblems(
+  text: string,
+  limit: number,
+  excludeId: string | null,
+  viewerId: string | null,
+  db: Firestore | null
+): Promise<ProblemGQL[]> {
+  const wanted = keywords(text);
+  if (wanted.size === 0) return [];
+  const pool = db ? await fetchPool(db) : seedProblems;
+
+  return pool
+    .filter((p) => p.id !== excludeId)
+    .map((p) => {
+      const title = keywords(p.title);
+      const rest = keywords(`${p.description} ${normalizeTags(p.tags).join(" ")}`);
+      let score = 0;
+      for (const word of wanted) score += hasWord(title, word) ? 2 : hasWord(rest, word) ? 1 : 0;
+      return { p, score };
+    })
+    .filter(({ score }) => score >= 2)
+    .sort((a, b) => b.score - a.score || b.p.validationCount - a.p.validationCount)
+    .slice(0, limit)
+    .map(({ p }) => toProblemGQL(p, viewerId, db));
 }
 
 export async function getProblem(
@@ -185,7 +267,7 @@ export async function createProblem(
     title: input.title,
     description: input.description,
     category: input.category ?? null,
-    tags: input.tags ?? [],
+    tags: normalizeTags(input.tags),
     audience: input.audience ?? null,
     frequency: (input.frequency as ProblemRecord["frequency"]) ?? null,
     severity: (input.severity as ProblemRecord["severity"]) ?? null,
@@ -213,34 +295,29 @@ export async function trendingProblems(
   viewerId: string | null,
   db: Firestore | null
 ): Promise<ProblemGQL[]> {
-  if (!db) return seedProblems.slice(0, limit).map((p) => toProblemGQL(p, viewerId, db));
-
-  const ninetyDaysAgo = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000);
-  const snapshot = await db
-    .collection("problems")
-    .where("createdAt", ">=", ninetyDaysAgo.toISOString())
-    .orderBy("createdAt", "desc")
-    .limit(500)
-    .get();
-
-  const records = snapshot.docs.map((d) => docToProblem(d));
-  records.sort((a, b) => computeTrendingScore(b) - computeTrendingScore(a));
-  return records.slice(0, limit).map((p) => toProblemGQL(p, viewerId, db));
+  return listProblems("TRENDING", limit, 0, viewerId, db);
 }
 
+/** Hand-picked problems first, topped up with the most validated ones. */
 export async function featuredProblems(
   limit: number,
   viewerId: string | null,
   db: Firestore | null
 ): Promise<ProblemGQL[]> {
-  if (!db) return [];
+  if (!db) return listProblems("MOST_VALIDATED", limit, 0, viewerId, db);
+
   const snapshot = await db
     .collection("problems")
     .where("featured", "==", true)
     .orderBy("createdAt", "desc")
     .limit(limit)
     .get();
-  return snapshot.docs.map((d) => toProblemGQL(docToProblem(d), viewerId, db));
+  const picked = snapshot.docs.map((d) => toProblemGQL(docToProblem(d), viewerId, db));
+  if (picked.length >= limit) return picked;
+
+  const pickedIds = new Set(picked.map((p) => p.id));
+  const top = await listProblems("MOST_VALIDATED", limit + picked.length, 0, viewerId, db);
+  return [...picked, ...top.filter((p) => !pickedIds.has(p.id))].slice(0, limit);
 }
 
 export async function validateProblem(

@@ -12,7 +12,8 @@ export function containsBlockedContent(text: string): boolean {
   const lower = text.toLowerCase().replace(/[^a-z0-9\s]/g, " ");
   const words = new Set(lower.split(/\s+/));
   for (const blocked of BLOCKED) {
-    if (words.has(blocked) || lower.includes(blocked)) return true;
+    // Single words must match whole, or "suspicious" trips on a slur inside it.
+    if (blocked.includes(" ") ? lower.includes(blocked) : words.has(blocked)) return true;
   }
   return false;
 }

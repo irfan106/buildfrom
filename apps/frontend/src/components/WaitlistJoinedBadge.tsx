@@ -27,7 +27,6 @@ export function WaitlistJoinedBadge({ projectId, email, onLeft }: Props) {
 
   return (
     <div className="waitlist-joined-badge">
-      <span className="waitlist-joined-check" aria-hidden="true">✓</span>
       <div className="waitlist-joined-body">
         <span className="waitlist-joined-text">You're on the waitlist</span>
         <span className="waitlist-joined-email">{email}</span>

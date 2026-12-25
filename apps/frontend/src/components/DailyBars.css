@@ -1,0 +1,12 @@
+.daily { display: flex; flex-direction: column; padding: var(--sp-6) var(--sp-8); }
+.daily h2 { color: var(--ink-2); font-size: var(--fs-sm); font-weight: var(--fw-medium); }
+.daily > strong { margin-top: var(--sp-1); font-size: 2.75rem; font-weight: var(--fw-bold); font-stretch: var(--wide); line-height: 1.05; letter-spacing: -0.058em; }
+.daily > p { min-height: 1.5em; color: var(--ink-3); font-size: var(--fs-sm); }
+.daily > p b { color: var(--ink); font-weight: var(--fw-semibold); }
+.daily svg { display: block; width: 100%; margin-top: var(--sp-4); }
+.daily-track { fill: var(--surface-2); }
+.daily-bar { fill: var(--silk-blue); }
+.daily-hit { fill: transparent; }
+.daily g:hover .daily-track { fill: var(--line-strong); }
+.daily g:hover .daily-bar { fill: var(--ink); }
+.daily-dates { display: flex; justify-content: space-between; margin-top: var(--sp-2); color: var(--ink-3); font-size: var(--fs-xs); }

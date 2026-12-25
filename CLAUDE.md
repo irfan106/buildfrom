@@ -47,6 +47,8 @@ Monorepo, two apps under `apps/`. No shared package — types are duplicated bet
   - `projects.ts`, `projectFollowers.ts`, `projectUpdates.ts`
   - `joinRequests.ts`, `waitlist.ts`, `payIntents.ts`
   - `builders.ts`, `activityFeed.ts`, `analytics.ts`
+  - `stats.ts` (live platform counts), `savedProblems.ts`, `search.ts`
+- `lib/tags.ts` — stored tags come in several spellings (`#SaaS`, `saas`). Always go through `normalizeTags`.
 - `lib/firebase.ts` — initializes `firebase-admin` only when all three env vars are present. Exports `{ app, db, auth, configured }`. Resolvers check `db` and branch to seed data when null.
 - `middleware/auth.ts` — `getAuthContext(req)` verifies the Firebase ID token from `Authorization: Bearer …` and returns `{ userId, email } | null`. Threaded into every resolver via the GraphQL `context`.
 - `config/env.ts` — single source for env vars.
@@ -58,15 +60,17 @@ GraphQL pattern: every resolver receives `viewerId` (from the auth context) so q
 React 19 SPA. Apollo Client + Firebase auth. React Router v6.
 
 - `main.tsx` — wraps `<App />` in `BrowserRouter` → `ApolloProvider` → `AuthProvider` → `ToastProvider`. Imports the four global CSS files.
-- `App.tsx` — single `<Routes>` block + `<ScrollToTop />`.
-- `pages/` — 27 pages. Each typically owns a sibling `<PageName>.css`.
-- `components/` — 40+ components. Notable: `Button.tsx` (polymorphic, pill-shaped), `Navbar.tsx` (cream pill masthead), `Footer.tsx` (auth-aware), `ScrollToTop.tsx`, `ProtectedRoute.tsx`, plus all the cards / badges / forms.
+- `App.tsx` — single `<Routes>` block, `<ScrollToTop />`, `ErrorBoundary`. Pages load on demand with `React.lazy`. It renders the only `<main>`, so pages use `div`.
+- `pages/` — 33 pages. Each typically owns a sibling `<PageName>.css`.
+- `components/` — notable: `Button`, `Avatar`, `Modal` (native dialog), `Select` (dropdown, used in place of native `<select>`), `ProblemActions` (vote, save, share), `ProblemDemandRow`, `ProjectDemandRow` and `BuilderCard` (the three main lists), `EmptyState`, `Suggestions` (real problems or projects under an empty personal page), `AccountNav` (links the personal pages), `Choices` (pick one or many in a form), `Navbar`, `Footer`, `ProtectedRoute`, `Silk` (page ribbon), `SilkMeter` (demand visuals), `Threads`, `ScoreRows` and `DailyBars` (waitlist, score parts and daily counts on project pages), `ProblemExplorer` and `ProjectShowcase` (homepage), `PolicyPage` (all seven policy pages, listed in `lib/policies.ts`).
+- `hooks/` — `usePageTitle`, `useSavedProblems`, `useCountUp`.
+- `lib/format.ts` — dates, plurals, category names and colors. `lib/csv.ts` — CSV export. `lib/silk.ts` — WebGL ribbon.
 - `context/AuthContext.tsx` — wraps Firebase auth, exposes `{ currentUser, signIn, signUp, signInWithGoogle, signOut }`.
 - `context/ToastContext.tsx` — toast notifications.
 - `graphql/queries.ts` + `graphql/mutations.ts` — every Apollo document.
 - `lib/apolloClient.ts` — Apollo Client. Attaches the Firebase ID token via auth link.
 - `lib/firebaseClient.ts` — initializes Firebase Web SDK.
-- `styles/` — four global CSS files (see Design System below).
+- `styles/` — `design-tokens.css`, `base.css`, `page-primitives.css`, `components.css`, and `detail-page.css` for problem, project and profile pages.
 
 Routing notes:
 - `<ProtectedRoute>` guards routes that require an authed user. Redirects to `/login?next=<path>`.
@@ -85,24 +89,24 @@ Routing notes:
 
 Key rules (summary):
 
-- **Theme**: sage green + warm gold, two-zone (dark + light). Dark zones for navbar mast, hero bands, footer, brand panels, CTA cards.
-- **Colors**: emerald `#6b8f71`, dark `#2c3a2c`, cream `#fefae0`, warm gold `#d4a373`. Page bg `#fffef6`. Cards `#ffffff`.
-- **Fonts**: Lora (display serif) for headings + Inter (body) for everything else. No other fonts.
-- **Buttons are pill-shaped** (`border-radius: 999px`) at every size.
-- **Glassmorphism is allowed** only via the four `--glass-*` tokens (`--glass-dark`, `--glass-dark-border`, `--glass-light`, `--glass-light-border`). `backdrop-filter` only on those surfaces.
-- **No inline `style={{ ... }}`** — always a CSS class.
-- **No hardcoded hex values** in component CSS — use tokens. Exception: SVG fills inline in JSX for logo badges.
-- **No emoji in primary UI chrome** (navbar, buttons, h1/h2). SVG only.
-- **Breakpoints**: 920px (tablet → mobile), 640px (phone).
-- **Layout**: page shell width `min(var(--max-w), calc(100% - 2rem))`. `--max-w: 1120px`.
-- **Navbar**: `position: fixed`, floats at `top: 1.6rem`. `--nav-h: 92px` for the offset.
+- **Theme**: light only. White pages, navy ink, navy buttons that turn blue on hover, a silk ribbon behind every page.
+- **Blue (`--brand`, `--demand`) means links, selected states, votes and scores.** The silk gradient is for the ribbon, demand bars and logo only.
+- **Font**: Mona Sans for everything, set wide (`--wide`) for headlines and big numbers. Sentence case, no all caps.
+- **Shape**: controls are pills (`--radius-pill`), panels have soft corners.
+- **Working lists are one panel with divided rows.** Few facts per row.
+- **Numbers are drawn from real data** (`SilkMeter`, `ScoreArc`, `PeopleDots`). Never made up.
+- **People are circles, projects are rounded squares** (`Avatar`). Categories get a dot via `hueClass()`.
+- **No inline `style={{ ... }}`**, no hex values in component CSS, no emoji, gradient text, glass or dark sections.
+- **Breakpoints**: 920px (tablet to mobile), 640px (phone).
+- **Navbar**: fixed, full width, `--nav-h: 72px`.
 - **Product name**: **BuildFrom**.
 
 ## Conventions
 
 - Types are duplicated between backend (`graphql/types.ts`) and frontend (inline in pages/components). When a shape changes, update both sides.
-- Resolvers operate on `*Record` types (raw Firestore shape) and convert to GraphQL types via `docTo*` helpers. New fields default safely for legacy docs.
+- Resolvers operate on `*Record` types (raw Firestore shape) and convert to GraphQL types via `docTo*` helpers. New fields default safely for legacy docs. Reuse `docToProblem`/`toProblemGQL` and `docToProject`/`toProjectGQL` instead of mapping documents by hand.
+- A project's stored `validationScore` goes stale; the API works it out from live counts.
 - All Apollo documents live in `graphql/queries.ts` / `graphql/mutations.ts` — no inline `gql` in components.
-- New pages always include Navbar + Footer unless they're a full-bleed split layout (LoginPage style — ContactPage now follows the same pattern but with the Navbar overlaying the brand panel).
+- New pages include Navbar + Footer, except `LoginPage`, and call `usePageTitle`.
 - New pages get a route in `App.tsx` and (where relevant) a link added to `Navbar.tsx` `navLinks` and/or `Footer.tsx`.
 - Use `useToast()` for mutation feedback. Toast variants: `success`, `error`, `info`.

@@ -1,0 +1,10 @@
+/* Sits behind the page. Moving and full on home and sign-in, still and soft elsewhere. */
+.silk { position: absolute; top: 0; left: 0; z-index: -1; width: 100%; pointer-events: none; }
+.silk--home { height: 1040px; }
+.silk--login { position: fixed; left: 50%; width: 50%; height: 100%; }
+@media (max-width: 920px) { .silk--login { left: 0; width: 100%; height: 300px; opacity: 0.45; } }
+.silk--page { height: 440px; opacity: 0.6; mask-image: linear-gradient(to bottom, black 45%, transparent), linear-gradient(to right, transparent 12%, black 45%); mask-composite: intersect; }
+/* Long text runs straight on the page, so the ribbon stays above it */
+@media (max-width: 640px) { .silk--page { height: 300px; opacity: 0.45; } }
+/* On a phone the ribbon passes right behind the opening text */
+@media (max-width: 640px) { .silk--home { opacity: 0.5; } }

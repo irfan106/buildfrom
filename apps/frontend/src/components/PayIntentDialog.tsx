@@ -3,9 +3,11 @@ import { useMutation } from "@apollo/client/react";
 import { useToast } from "../context/ToastContext";
 import { RECORD_PAY_INTENT } from "../graphql/mutations";
 import { Button } from "./Button";
+import { Modal } from "./Modal";
+import { Select } from "./Select";
 
 const PRICE_OPTIONS = [
-  { value: "", label: "— Not sure yet —" },
+  { value: "", label: "Not sure yet" },
   { value: "FREE_ONLY", label: "Free only" },
   { value: "UNDER_10", label: "Under $10/mo" },
   { value: "UNDER_50", label: "Under $50/mo" },
@@ -36,7 +38,7 @@ export function PayIntentDialog({ projectId, existing, onRecorded, onClose }: Pr
     e.preventDefault();
     const trimmedNote = note.trim();
     if (trimmedNote.length > 500) {
-      showToast("Note must be ≤500 characters", "error");
+      showToast("Keep the note under 500 characters.", "error");
       return;
     }
     try {
@@ -50,64 +52,45 @@ export function PayIntentDialog({ projectId, existing, onRecorded, onClose }: Pr
         },
       });
       const intent = (result.data as { recordPayIntent: PayIntentResult }).recordPayIntent;
-      showToast("Recorded — thanks for the signal!", "success");
+      showToast("Saved. The builder can see it.", "success");
       onRecorded(intent);
     } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : "Failed to record intent", "error");
+      showToast(err instanceof Error ? err.message : "Could not save. Try again.", "error");
     }
   }
 
   return (
-    <div
-      className="modal-overlay"
-      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
-    >
-      <div className="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="pay-intent-title">
-        <div className="modal-header">
-          <h3 id="pay-intent-title" className="modal-title">💰 I'd pay for this</h3>
-          <button type="button" className="modal-close" onClick={onClose} aria-label="Close">✕</button>
-        </div>
-
+    <Modal title="Would you pay for this?" onClose={onClose}>
         <form onSubmit={handleSubmit} noValidate>
           <div className="form-field">
-            <label className="form-label">
+            <label className="form-label" htmlFor="pay-intent-dialog-1">
               How much would you pay?{" "}
-              <span className="form-label-hint">(optional)</span>
+              <span className="form-label-hint">Optional</span>
             </label>
-            <select
-              className="form-input"
-              value={priceWillingness}
-              onChange={(e) => setPriceWillingness(e.target.value)}
-            >
-              {PRICE_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>{o.label}</option>
-              ))}
-            </select>
+            <Select id="pay-intent-dialog-1" value={priceWillingness} options={PRICE_OPTIONS} onChange={setPriceWillingness} />
           </div>
 
           <div className="form-field">
-            <label className="form-label">
-              Anything else?{" "}
-              <span className="form-label-hint">(optional, ≤500 chars)</span>
+            <label className="form-label" htmlFor="pay-intent-dialog-2">
+              What would make it worth it?{" "}
+              <span className="form-label-hint">Optional</span>
             </label>
-            <textarea
+            <textarea id="pay-intent-dialog-2"
               className="form-textarea"
               value={note}
               onChange={(e) => setNote(e.target.value)}
               rows={3}
               maxLength={500}
-              placeholder="What would make this worth paying for?"
             />
           </div>
 
           <div className="modal-actions">
             <Button variant="outlined" onClick={onClose}>Cancel</Button>
             <Button type="submit" loading={loading}>
-              {loading ? "Saving…" : existing ? "Update intent" : "Record intent"}
+              Save
             </Button>
           </div>
         </form>
-      </div>
-    </div>
+    </Modal>
   );
 }

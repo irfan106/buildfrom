@@ -6,21 +6,6 @@ type Props = {
   currentUserId: string | null;
 };
 
-function TimelineSkeleton() {
-  return (
-    <div className="project-timeline">
-      {[0, 1, 2].map((i) => (
-        <div key={i} className="update-card skeleton-card">
-          <div className="skel-line skel-line--lg skel-line--w-30" />
-          <div className="skel-line skel-line--lg skel-line--w-75 skel-mt" />
-          <div className="skel-line skel-line--w-full" />
-          <div className="skel-line skel-line--w-60" />
-        </div>
-      ))}
-    </div>
-  );
-}
-
 export function ProjectTimeline({ updates, currentUserId }: Props) {
   const [items, setItems] = useState<ProjectUpdate[]>(updates);
 
@@ -38,7 +23,7 @@ export function ProjectTimeline({ updates, currentUserId }: Props) {
   }
 
   if (items.length === 0) {
-    return <p className="timeline-empty">No updates posted yet.</p>;
+    return <p className="detail-note">No updates yet. Follow the project to hear about the first one.</p>;
   }
 
   return (
@@ -55,5 +40,3 @@ export function ProjectTimeline({ updates, currentUserId }: Props) {
     </div>
   );
 }
-
-export { TimelineSkeleton };

@@ -5,13 +5,10 @@ import { Button } from "./Button";
 import { GET_IDEAS } from "../graphql/queries";
 import { useToast } from "../context/ToastContext";
 
-type PostIdeaFormProps = {
-  problemId: string;
-};
+type Props = { problemId: string; onClose: () => void };
 
-export function PostIdeaForm({ problemId }: PostIdeaFormProps) {
+export function PostIdeaForm({ problemId, onClose }: Props) {
   const { showToast } = useToast();
-  const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [link, setLink] = useState("");
@@ -20,14 +17,6 @@ export function PostIdeaForm({ problemId }: PostIdeaFormProps) {
   const [postIdea, { loading }] = useMutation(POST_IDEA, {
     refetchQueries: [{ query: GET_IDEAS, variables: { problemId } }],
   });
-
-  function resetForm() {
-    setTitle("");
-    setDescription("");
-    setLink("");
-    setError(null);
-    setOpen(false);
-  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -38,11 +27,11 @@ export function PostIdeaForm({ problemId }: PostIdeaFormProps) {
     const trimLink = link.trim() || undefined;
 
     if (trimTitle.length < 5 || trimTitle.length > 120) {
-      setError("Title must be 5–120 characters");
+      setError("Title needs 5 to 120 characters");
       return;
     }
     if (trimDesc.length < 20 || trimDesc.length > 2000) {
-      setError("Description must be 20–2000 characters");
+      setError("Description needs 20 to 2000 characters");
       return;
     }
     if (trimLink && !/^https?:\/\//.test(trimLink)) {
@@ -54,8 +43,8 @@ export function PostIdeaForm({ problemId }: PostIdeaFormProps) {
       await postIdea({
         variables: { input: { problemId, title: trimTitle, description: trimDesc, link: trimLink } },
       });
-      showToast("Idea posted!", "success");
-      resetForm();
+      showToast("Idea posted.", "success");
+      onClose();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to post idea";
       setError(msg);
@@ -63,43 +52,36 @@ export function PostIdeaForm({ problemId }: PostIdeaFormProps) {
     }
   }
 
-  if (!open) {
-    return (
-      <Button onClick={() => setOpen(true)}>
-        + Share your idea
-      </Button>
-    );
-  }
-
   return (
     <form className="idea-form" onSubmit={handleSubmit} noValidate>
-      <h4 className="idea-form-title">Share your idea</h4>
+      <h3>Propose a fix</h3>
 
       {error && <p className="form-error" role="alert">{error}</p>}
 
       <div className="form-field">
-        <label className="form-label">
-          Title <span className="form-label-hint">(5–120 chars)</span>
+        <label className="form-label" htmlFor="post-idea-form-1">
+          Title <span className="form-label-hint">5 to 120 characters</span>
         </label>
-        <input
+        <input id="post-idea-form-1"
           className="form-input"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder="A concise name for your solution"
+          autoFocus
+          placeholder="A short name for your fix"
           maxLength={120}
           aria-required="true"
         />
       </div>
 
       <div className="form-field">
-        <label className="form-label">
-          Description <span className="form-label-hint">(20–2000 chars)</span>
+        <label className="form-label" htmlFor="post-idea-form-2">
+          Description <span className="form-label-hint">20 to 2000 characters</span>
         </label>
-        <textarea
+        <textarea id="post-idea-form-2"
           className="form-textarea"
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          placeholder="Describe how your idea solves this problem"
+          placeholder="How it works, and why it fixes the problem"
           rows={4}
           maxLength={2000}
           aria-required="true"
@@ -107,10 +89,10 @@ export function PostIdeaForm({ problemId }: PostIdeaFormProps) {
       </div>
 
       <div className="form-field">
-        <label className="form-label">
-          Link <span className="form-label-hint">(optional)</span>
+        <label className="form-label" htmlFor="post-idea-form-3">
+          Link <span className="form-label-hint">Optional</span>
         </label>
-        <input
+        <input id="post-idea-form-3"
           className="form-input"
           value={link}
           onChange={(e) => setLink(e.target.value)}
@@ -120,9 +102,9 @@ export function PostIdeaForm({ problemId }: PostIdeaFormProps) {
 
       <div className="idea-form-actions">
         <Button type="submit" loading={loading}>
-          {loading ? "Posting..." : "Post idea"}
+          {loading ? "Posting…" : "Post idea"}
         </Button>
-        <Button variant="outlined" onClick={resetForm}>
+        <Button variant="outlined" onClick={onClose}>
           Cancel
         </Button>
       </div>
