@@ -26,7 +26,7 @@ import { submitFeedback } from "./resolvers/feedback.js";
 import { topValidatedProjects } from "./resolvers/projects.js";
 import type { Skill, Availability, ProjectStatus, JoinRequestStatus, ProjectUpdateType, WaitlistSource, PriceWillingness } from "./types.js";
 
-type Context = { auth: { userId: string; email: string } | null };
+type Context = { auth: { userId: string; email: string } | null; ip: string | null };
 
 function requireAuth(auth: Context["auth"]): asserts auth is NonNullable<Context["auth"]> {
   if (!auth) throw new GraphQLError("Not authenticated", { extensions: { code: "UNAUTHENTICATED" } });
@@ -403,12 +403,12 @@ export const root = {
   },
   submitContactMessage: (
     { input }: { input: { name: string; email: string; subject?: string; message: string } },
-    _context: Context
-  ) => submitContactMessage(input, firebase.db),
+    context: Context
+  ) => submitContactMessage(input, { userId: context.auth?.userId ?? null, ip: context.ip }, firebase.db),
   submitFeedback: (
     { input }: { input: { type: string; title?: string; message: string } },
     context: Context
-  ) => submitFeedback(input, context.auth?.userId ?? null, firebase.db),
+  ) => submitFeedback(input, { userId: context.auth?.userId ?? null, ip: context.ip }, firebase.db),
   completeOnboarding: (
     { interests }: { interests: string[] },
     context: Context

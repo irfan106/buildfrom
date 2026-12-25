@@ -1,4 +1,3 @@
-import type { Firestore } from "firebase-admin/firestore";
 import { GraphQLError, type ASTVisitor, type SelectionSetNode, type ValidationContext } from "graphql";
 
 const MAX_OFFSET = 5000;
@@ -26,20 +25,11 @@ export function checkText(value: string | null | undefined, label: string, max: 
   return text;
 }
 
-/** Refuses a new document once `max` of them came in over the last day. */
-export async function checkDailyTotal(collection: string, max: number, db: Firestore, match?: { field: string; value: string }): Promise<void> {
-  const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-  let query: FirebaseFirestore.Query = db.collection(collection).where("createdAt", ">=", since);
-  if (match) query = query.where(match.field, "==", match.value);
-  const total = (await query.count().get()).data().count;
-  if (total >= max) {
-    throw new GraphQLError("Too many messages today. Try again tomorrow.", { extensions: { code: "RATE_LIMITED" } });
-  }
-}
-
 const MAX_DEPTH = 8;
 const MAX_FIELDS = 400;
 const MAX_ROOT_FIELDS = 15;
+// Fragments can include each other, so a short query can take very long to walk. This stops the walk itself.
+const MAX_VISITED = 2000;
 
 /** Refuses queries that nest too deep or ask for too much at once, before anything is read from the database. */
 export function queryLimitsRule(context: ValidationContext): ASTVisitor {
@@ -47,11 +37,14 @@ export function queryLimitsRule(context: ValidationContext): ASTVisitor {
     OperationDefinition(operation) {
       let fields = 0;
       let rootFields = 0;
+      let visited = 0;
       let tooBig = false;
 
       function walk(set: SelectionSetNode, depth: number, spreads: string[]) {
         for (const node of set.selections) {
           if (tooBig) return;
+          visited += 1;
+          if (visited > MAX_VISITED) { tooBig = true; return; }
           if (node.kind === "Field") {
             fields += 1;
             if (depth === 1) rootFields += 1;

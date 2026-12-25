@@ -10,6 +10,6 @@ export const graphqlOptions = {
   validationRules: (_req: unknown, _args: unknown, specified: readonly ValidationRule[]) => [...specified, queryLimitsRule],
 };
 
-export async function graphqlContext(authorization: string | null | undefined) {
-  return { auth: await getAuthContext(authorization) };
+export async function graphqlContext(authorization: string | null | undefined, ip: string | null | undefined) {
+  return { auth: await getAuthContext(authorization), ip: ip ?? null };
 }

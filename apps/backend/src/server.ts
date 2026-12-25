@@ -32,7 +32,7 @@ export async function startServer() {
     "/graphql",
     createHandler({
       ...graphqlOptions,
-      context: (req) => graphqlContext(req.raw.headers.authorization)
+      context: (req) => graphqlContext(req.raw.headers.authorization, req.raw.ip)
     })
   );
 

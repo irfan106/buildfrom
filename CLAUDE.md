@@ -50,7 +50,8 @@ Monorepo, two apps under `apps/`. No shared package — types are duplicated bet
   - `stats.ts` (live platform counts), `savedProblems.ts`, `search.ts`
 - `graphql/http.ts` — schema, root, validation rules and context shared by Express and the Netlify function.
 - `lib/privacy.ts` — who may open a profile (`profileVisibility`). Every query that returns a person or a builder goes through it or through `getUserById`, which hides details of non-public people.
-- `lib/limits.ts` — `clampLimit`, `clampOffset`, `checkText`, `checkDailyTotal` and the query size rule. Clamp every new `limit` argument in `root.ts`.
+- `lib/limits.ts` — `clampLimit`, `clampOffset`, `checkText` and the query size rule. Clamp every new `limit` argument in `root.ts`.
+- `lib/messageQuota.ts` — daily limit for the contact and feedback forms, by account or by a hashed address.
 - `lib/background.ts` — wrap work nobody waits for (notifications, emails, scores) in `inBackground`. On Netlify, a plain un-awaited promise is cut off.
 - `scripts/seed.ts` — writes the sample data in `sampleProblems.ts` and `sampleProjects.ts` to Firestore.
 - `lib/tags.ts` — stored tags come in several spellings (`#SaaS`, `saas`). Always go through `normalizeTags`.
@@ -90,7 +91,7 @@ Routing notes:
 
 ## Deployment
 
-One Netlify site (`buildfrom`). `netlify.toml` builds the frontend; `netlify/functions/graphql.mts` serves the backend at `/graphql` on the same address, so there is no CORS in production. Firebase values are set in the Netlify site settings, never in the repo. The weekly email (`lib/cron.ts`) only runs with the local Express server.
+One Netlify site (`buildfrom`). `netlify.toml` builds the frontend; `netlify/functions/graphql.mts` serves the backend at `/graphql` on the same address, so there is no CORS in production. Firebase values are set in the Netlify site settings, never in the repo. Functions there cannot `require()` an ES module, which is why `package.json` overrides `jwks-rsa` to version 3. Local Node allows it, so test new backend packages with `node --no-experimental-require-module`. The weekly email (`lib/cron.ts`) only runs with the local Express server.
 
 ## Design System
 

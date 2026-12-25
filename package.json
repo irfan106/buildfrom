@@ -15,5 +15,8 @@
   "devDependencies": {
     "@netlify/functions": "^7.1.1",
     "concurrently": "^9.2.1"
+  },
+  "overrides": {
+    "jwks-rsa": "^3.2.2"
   }
 }

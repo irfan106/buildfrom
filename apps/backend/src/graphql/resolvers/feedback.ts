@@ -1,10 +1,8 @@
 import type { Firestore } from "firebase-admin/firestore";
 import { inBackground } from "../../lib/background.js";
 import { escapeHtml, sendEmail } from "../../lib/email.js";
-import { checkDailyTotal, checkText } from "../../lib/limits.js";
-
-const MAX_PER_PERSON = 10;
-const MAX_PER_DAY = 200;
+import { checkText } from "../../lib/limits.js";
+import { useMessageQuota, type Sender } from "../../lib/messageQuota.js";
 
 interface FeedbackInput {
   type: string;
@@ -14,20 +12,19 @@ interface FeedbackInput {
 
 export async function submitFeedback(
   input: FeedbackInput,
-  userId: string | null,
+  sender: Sender,
   db: Firestore | null
 ): Promise<boolean> {
   const doc = {
     type: checkText(input.type, "Type", 40),
     title: checkText(input.title, "Title", 150, 0),
     message: checkText(input.message, "Details", 5000),
-    userId: userId ?? null,
+    userId: sender.userId,
     createdAt: new Date().toISOString(),
   };
 
   if (db) {
-    if (userId) await checkDailyTotal("feedback", MAX_PER_PERSON, db, { field: "userId", value: userId });
-    await checkDailyTotal("feedback", MAX_PER_DAY, db);
+    await useMessageQuota("feedback", sender, db);
     await db.collection("feedback").add(doc);
   }
 

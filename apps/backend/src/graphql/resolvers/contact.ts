@@ -2,11 +2,10 @@ import type { Firestore } from "firebase-admin/firestore";
 import { GraphQLError } from "graphql";
 import { inBackground } from "../../lib/background.js";
 import { escapeHtml, sendEmail } from "../../lib/email.js";
-import { checkDailyTotal, checkText } from "../../lib/limits.js";
+import { checkText } from "../../lib/limits.js";
+import { useMessageQuota, type Sender } from "../../lib/messageQuota.js";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const MAX_PER_SENDER = 5;
-const MAX_PER_DAY = 200;
 
 interface ContactInput {
   name: string;
@@ -17,6 +16,7 @@ interface ContactInput {
 
 export async function submitContactMessage(
   input: ContactInput,
+  sender: Sender,
   db: Firestore | null
 ): Promise<boolean> {
   const doc = {
@@ -32,8 +32,7 @@ export async function submitContactMessage(
   }
 
   if (db) {
-    await checkDailyTotal("support", MAX_PER_SENDER, db, { field: "email", value: doc.email });
-    await checkDailyTotal("support", MAX_PER_DAY, db);
+    await useMessageQuota("contact", sender, db);
     await db.collection("support").add(doc);
   }
 
